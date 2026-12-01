@@ -1,22 +1,45 @@
-# 🧠 Shared State Store Bunker
+# @floripa-dignidade/shared-state-store
 
-**Rol:** Gestión de memoria global, resiliencia offline y gobernanza de identidad. **Estatus:**
-Enterprise Global (Nominal) **Tags:** `scope:shared`, `type:logic`, `platform:web`
+**Versión:** `1.1.0`  
+**Estándar:** OEDP-V18.1 · ISO/IEC 11179 · ISO/IEC 25010 · ADR 0025 · ADR 0030  
+**Etiquetas Nx:** `scope:shared` · `type:logic` · `platform:web`
 
-## 🎯 Misión Ontológica
+## 1. Propósito Arquitectónico
 
-Este búnker es la fuente única de verdad para el estado de la aplicación. Orquesta la persistencia
-del ciudadano siguiendo la pirámide de memoria: Volátil (Zustand) y Resiliente (LocalStorage). Su
-objetivo es garantizar que ninguna acción de impacto social se pierda por fallos de conectividad.
+Almacén global reactivo en cliente basado en **Zustand 5** con persistencia selectiva en
+`localStorage`, adaptador isomórfico seguro para SSR/Edge (`ResolveSafeClientStorage`), migración
+transparente de claves históricas (`ReadStorageWithLegacyMigration`), auditoría post-rehidratación
+(`StateHydrationAuditor`) y sensores pasivos de conectividad y presencia ciudadana.
 
-## 🏗️ Arquitectura de Slices
+## 2. Arquitectura y Flujo de Datos
 
-1. **Identity Slice:** Reputación bayesiana y autoridad.
-2. **Governance Slice:** Delegación de voto y Action Hubs.
-3. **Presence Slice:** Heartbeats y hardware PWA.
-4. **Sync Slice:** Sentry de red y encolamiento offline.
+```mermaid
+flowchart LR
+  C["@floripa-dignidade/contracts"] --> SS["@floripa-dignidade/shared-state-store"]
+  U["@floripa-dignidade/shared-utility"] --> SS
+  T["@floripa-dignidade/telemetry"] --> SS
+  SS --> APP["apps/floripa-dignidade (PersistenceGuardian)"]
+  SS --> MOD["libs/modules/* (Hooks de Dominio)"]
+```
 
-## 🛡️ Estándares ISO
+## 3. Superficie Pública Exportada (`src/index.ts`)
 
-- **ADR 0025:** Estrategia de persistencia multi-capa.
-- **ISO 25010:** Confiabilidad y tolerancia a fallos.
+- **`SHARED_STATE_STORE_VERSION`** (`'1.1.0'`)
+- **Store y Contratos:** `useGlobalStateStore`, `IGlobalInfrastructureStore`, `GlobalStateSchema`,
+  `IGlobalStateADN` y sub-esquemas/tipos de identidad, presencia, gobernanza, caché de impacto y
+  sincronización.
+- **Proveedores y Sensores React:** `PersistenceGuardian` (listeners pasivos `online` / `offline`),
+  `usePresenceSentry` (presencia y heartbeat cada `120s`).
+- **Slices Activos:** `ui` (volátil), `reputation` (identidad + caché `[0, 1]`), `sync`
+  (conectividad + cola offline), `presence` (disponibilidad + push token) y `governance` (delegación
+  de voto + grupos favoritos).
+
+## 4. Verificación Terminal (`pnpm`)
+
+```bash
+pnpm exec nx typecheck @floripa-dignidade/shared-state-store
+pnpm exec nx lint @floripa-dignidade/shared-state-store
+pnpm exec nx build @floripa-dignidade/shared-state-store
+pnpm weaver:build
+pnpm format:check
+```

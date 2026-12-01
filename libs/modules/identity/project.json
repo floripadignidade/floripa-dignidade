@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/modules/identity"],
       "options": {
-        "command": "tsc -p libs/modules/identity/tsconfig.lib.json"
+        "command": "tsc -p libs/modules/identity/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

@@ -1,11 +1,11 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Newsletter Subscription Form (Orchestrator)
+ * @file NewsletterSubscriptionForm.tsx
+ * @section Shared UI Foundry - Newsletter Subscription Form
  * @description Organismo cliente para la captación ciudadana en la red de transparencia.
- * Coordina el hook `useNewsletterSubscription` con los componentes atómicos de entrada,
- * consentimiento LGPD, estado de éxito y alertas de infraestructura, mapeando los códigos
- * de error Zod a mensajes localizados y emitiendo telemetría conforme a `TelemetrySignalSchema`.
+ * Coordina `useNewsletterSubscription` con los componentes de entrada, consentimiento LGPD,
+ * estado de éxito y alertas de infraestructura bajo `TelemetrySignalSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
@@ -26,7 +26,9 @@ import {
   EmitTelemetrySignal,
   GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
 import { NewsletterInfrastructureAlert } from './newsletter-form/components/NewsletterInfrastructureAlert';
@@ -35,7 +37,13 @@ import { SubscriptionInputGroup } from './newsletter-form/components/Subscriptio
 import { SubscriptionSuccessState } from './newsletter-form/components/SubscriptionSuccessState';
 import { useNewsletterSubscription } from './newsletter-form/hooks/useNewsletterSubscription';
 
-const FORM_ORCHESTRATOR_IDENTIFIER = 'NEWSLETTER_FORM_ORCHESTRATOR' as ModuleIdentifier;
+const FORM_ORCHESTRATOR_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'NEWSLETTER_FORM_ORCHESTRATOR',
+);
+
+const FORM_MOUNTED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'FORM_ORCHESTRATOR_MOUNTED',
+);
 
 /**
  * @interface IGlobalNewsletterSubscriptionFormProperties
@@ -67,21 +75,29 @@ const resolveEmailValidationMessageLiteral = (
 export const NewsletterSubscriptionForm: React.FC<IGlobalNewsletterSubscriptionFormProperties> = (
   propertiesSnapshot,
 ) => {
-  const { translationDictionary, preferredLinguisticLocaleIdentifier } = propertiesSnapshot;
-
-  const serializedPropertiesKeyLiteral = JSON.stringify({
-    targetApiEndpointPathLiteral: propertiesSnapshot.targetApiEndpointPathLiteral,
-    visualVariantLiteral: propertiesSnapshot.visualVariantLiteral,
-    externalClassName: propertiesSnapshot.externalClassName,
-    forensicTestIdentifier: propertiesSnapshot.forensicTestIdentifier,
-  });
+  const {
+    translationDictionary,
+    preferredLinguisticLocaleIdentifier,
+    targetApiEndpointPathLiteral,
+    visualVariantLiteral: rawVisualVariantLiteral,
+    externalClassName,
+    forensicTestIdentifier: rawForensicTestIdentifier,
+  } = propertiesSnapshot;
 
   const formConfigurationSnapshot = useMemo(
     () =>
-      NewsletterSubscriptionFormPropertiesSchema.parse(
-        JSON.parse(serializedPropertiesKeyLiteral) as unknown,
-      ),
-    [serializedPropertiesKeyLiteral],
+      NewsletterSubscriptionFormPropertiesSchema.parse({
+        targetApiEndpointPathLiteral,
+        visualVariantLiteral: rawVisualVariantLiteral,
+        externalClassName,
+        forensicTestIdentifier: rawForensicTestIdentifier,
+      }),
+    [
+      targetApiEndpointPathLiteral,
+      rawVisualVariantLiteral,
+      externalClassName,
+      rawForensicTestIdentifier,
+    ],
   );
 
   const hasEmittedMountSignalBooleanReference = useRef(false);
@@ -95,14 +111,14 @@ export const NewsletterSubscriptionForm: React.FC<IGlobalNewsletterSubscriptionF
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'INFO',
       moduleIdentifierLiteral: FORM_ORCHESTRATOR_IDENTIFIER,
-      operationCodeLiteral: 'FORM_ORCHESTRATOR_MOUNTED' as OperationCode,
+      operationCodeLiteral: FORM_MOUNTED_OPERATION_CODE,
       correlationIdentifier: GenerateCorrelationIdentifier(),
       messageContentLiteral: `Formulario de captación activo. Variante:[${visualVariantLiteral}]`,
       semanticIntentTag: 'UI_CONVERSION_MOUNT',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         visualVariantLiteral,
         ...(forensicTestIdentifier !== undefined && { forensicTestIdentifier }),
-      },
+      }),
     });
   }, [visualVariantLiteral, forensicTestIdentifier]);
 
@@ -145,12 +161,11 @@ export const NewsletterSubscriptionForm: React.FC<IGlobalNewsletterSubscriptionF
   }
 
   const hasEmailErrorBoolean = Boolean(errors.electronicMailAddressLiteral);
-  const hasConsentErrorBoolean = Boolean(errors.hasGivenPrivacyConsentBoolean);
   const resolvedEmailErrorMessageLiteral = resolveEmailValidationMessageLiteral(
     errors.electronicMailAddressLiteral?.message,
     translationDictionary.validation,
   );
-  const resolvedConsentErrorMessageLiteral = hasConsentErrorBoolean
+  const resolvedConsentErrorMessageLiteral = errors.hasGivenPrivacyConsentBoolean
     ? translationDictionary.validation.consentRequiredLiteral
     : '';
 

@@ -1,14 +1,18 @@
 /**
- * @section Adversarial DNA - Malicious Payload Schema
- * @description Define el contrato estructural de un vector de ataque.
- * Garantiza que cada "arma" del simulador incluya la metadata táctica necesaria
- * para que la IA (Shannon) pueda generar reportes explicativos detallados.
+ * @file libs/engines/adversarial-simulation-engine/src/lib/generators/schemas/AdversarialPayload.schema.ts
+ * @section Adversarial Contracts - Payload Vector Schema
+ * @description Define el contrato estructural inmutable de un vector de prueba
+ * adversaria para garantizar trazabilidad e informes explicativos reproducibles.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & Forensic Transparency.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
+
 import { ThreatSeverityLevelSchema } from '../../schemas/AdversarialVulnerability.schema';
 
 /**
@@ -17,23 +21,18 @@ import { ThreatSeverityLevelSchema } from '../../schemas/AdversarialVulnerabilit
  */
 export const AdversarialPayloadSchema = z
   .object({
-    /** Identificador técnico del arma. */
     payloadIdentifier: z.string().uuid(),
 
-    /** El dato corrupto real que será inyectado en el sistema (String o JSON). */
     maliciousPayloadContentSnapshot: z
       .unknown()
-      .describe('El contenido del ataque que se enviará a la aduana Zod o función.'),
+      .describe('Contenido de prueba enviado hacia el esquema Zod bajo evaluación.'),
 
-    /** Descripción de la técnica de hacking utilizada. */
     attackTechniqueDescriptionLiteral: z
       .string()
-      .describe('Explicación técnica de la evasión (Ej: "Mutación de prototipo JSON").'),
+      .describe('Explicación técnica del vector (por ejemplo, inyección SQL o XSS).'),
 
-    /** Severidad inherente al payload si lograse ejecutarse. */
     intrinsicThreatSeverityLevel: ThreatSeverityLevelSchema,
   })
   .readonly();
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type IAdversarialPayload = z.infer<typeof AdversarialPayloadSchema>;

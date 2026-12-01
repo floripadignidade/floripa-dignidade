@@ -1,191 +1,164 @@
 /**
+ * @file libs/modules/interaction-engine/src/lib/logic/atomic/ExecutePublicReactionFlow.ts
  * @section Interaction Logic - Public Reaction Execution Flow (Orchestrator)
- * @description Motor de ejecución encargado de la transacción íntegra de una reacción.
- * Gestiona el ciclo de vida: Validación de Entrada -> Construcción de ADN ->
- * Triaje de Resiliencia (SRE) -> Transmisión Cloud.
+ * @description Orquestador de ejecución íntegra de reacciones cívicas: valida parámetros
+ * (incluidos endpoints relativos `/api/...`), ensambla y procesa el payload bajo ISO 20488,
+ * persiste payloads en modo offline para reconciliación posterior y despacha por red sin
+ * duplicar reportes forenses.
  *
- * Isola la lógica de negocio de los ciclos de vida de React para garantizar
- * la testabilidad y la soberanía del flujo de datos.
- *
- * Protocolo OEDP-V17.0 - High Performance SRE & Swarm Intelligence.
- * SANEADO Zenith: Solución al error TS2379 y blindaje mediante Aduana de Parámetros.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { z } from 'zod';
+import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
-import type { IUserIdentity } from '@floripa-dignidade/identity';
-
-/* 1. Enjambre Atómico Local (Sub-Atoms) */
-import { BuildPublicReactionPayload } from './BuildPublicReactionPayload';
+import { ResolveInteractionDictionary } from '../../i18n/ResolveInteractionDictionary';
 import { ProcessPublicReactionTransaction } from '../ProcessPublicReactionTransaction';
+import { BuildPublicReactionPayload } from './BuildPublicReactionPayload';
+import {
+  DEFERRED_OFFLINE_OPERATION_CODE,
+  ExecuteReactionParametersSchema,
+  FLOW_ORCHESTRATOR_MODULE_IDENTIFIER,
+  FLOW_TRACE_OPERATION_CODE,
+  type IExecuteReactionFlowResult,
+  type IExecuteReactionParameters,
+  normalizeReactionFlowErrorAction,
+  TRANSACTION_NOMINAL_OPERATION_CODE,
+} from './ExecutePublicReactionFlowHelpers';
+import { EnqueueOfflineReactionAction } from './OfflineReactionQueueStorage';
 import { TransmitPublicReactionToCloud } from './TransmitPublicReactionToCloud';
 
-/**
- * @name ExecuteReactionParametersSchema
- * @description Aduana de ADN para los parámetros de ejecución del flujo.
- * Protege al motor contra datos de entrada malformados desde la interfaz.
- */
-const ExecuteReactionParametersSchema = z
-  .object({
-    targetEntityIdentifier: z.string().uuid(),
-    polarityNumeric: z.number().min(-1).max(1),
-    targetApiEndpointLiteral: z.string().url(),
-    isNetworkOnlineBoolean: z.boolean(),
-    activeCitizenIdentitySnapshot: z.any().optional(), // Validado profundamente por ProcessPublicReactionTransaction
-    emoticonIntentionLiteral: z.string().optional(),
-    IncrementPendingQueueAction: z.function(),
-  })
-  .readonly();
+export type { IExecuteReactionFlowResult, IExecuteReactionParameters };
 
 /**
- * @interface IExecuteReactionParameters
- * @description Contrato inmutable para la ejecución del flujo de interacción.
- * 🛡️ SANEADO Zenith: Se incluye '| undefined' para cumplimiento estricto de
- * la regla 'exactOptionalPropertyTypes: true'.
- */
-export interface IExecuteReactionParameters {
-  readonly targetEntityIdentifier: string;
-  readonly polarityNumeric: number;
-  readonly targetApiEndpointLiteral: string;
-  readonly isNetworkOnlineBoolean: boolean;
-  readonly activeCitizenIdentitySnapshot?: IUserIdentity | undefined;
-  readonly emoticonIntentionLiteral?: string | undefined;
-  /** Acción delegada para el encolamiento de resiliencia SRE */
-  readonly IncrementPendingQueueAction: () => void;
-}
-
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const ORCHESTRATOR_IDENTIFIER = 'EXECUTE_PUBLIC_REACTION_FLOW_ORCHESTRATOR';
-
-/**
- * Ejecuta el pipeline de procesamiento de una reacción ciudadana.
- * Implementa el patrón "Sovereign Ingestion" con rastro forense inalterable.
+ * Ejecuta el pipeline de procesamiento, persistencia offline o transmisión cloud de una reacción.
  *
- * @param executionParametersSnapshot - Snapshot de parámetros validados por la interfaz.
- * @returns {Promise<{ readonly calculatedImpactWeightNumeric: number }>} Peso del impacto consolidado.
- * @throws {ValidationException} Si los parámetros violan el contrato de entrada.
- * @throws {InternalSystemException} Si ocurre un colapso en el Tier de Datos o Criptografía.
+ * @param executionParametersSnapshot - Parámetros validados de la interacción ciudadana.
+ * @returns {Promise<IExecuteReactionFlowResult>} Peso calculado e indicador de diferimiento offline.
+ * @throws {ValidationException} Si los parámetros incumplen `ExecuteReactionParametersSchema`.
+ * @throws {InternalSystemException} Si ocurre un colapso de red o transporte.
  */
 export const ExecutePublicReactionFlow = async (
   executionParametersSnapshot: IExecuteReactionParameters,
-): Promise<{ readonly calculatedImpactWeightNumeric: number }> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+): Promise<IExecuteReactionFlowResult> => {
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    executionParametersSnapshot?.correlationIdentifier,
+  );
 
   return await TraceExecutionTime(
-    ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_REACTION_TRANSACTION_PIPELINE',
+    FLOW_ORCHESTRATOR_MODULE_IDENTIFIER,
+    FLOW_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
-      // 1. ADUANA DE ENTRADA (Input Boundary Protection)
+    async (): Promise<IExecuteReactionFlowResult> => {
       const inputValidationResult = ExecuteReactionParametersSchema.safeParse(
         executionParametersSnapshot,
       );
 
       if (!inputValidationResult.success) {
-        throw new ValidationException('PARAMETROS_DE_EJECUCION_DE_REACCION_INVALIDOS', {
-          structuralIssuesCollection: inputValidationResult.error.flatten(),
-          correlationIdentifier,
-        });
+        const validationException = new ValidationException(
+          'PARAMETROS_DE_EJECUCION_DE_REACCION_INVALIDOS',
+          {
+            structuralIssuesCollection: inputValidationResult.error.flatten(),
+            correlationIdentifier,
+          },
+        );
+        ReportForensicException(validationException, correlationIdentifier);
+        throw validationException;
       }
 
-      try {
-        const {
-          targetEntityIdentifier,
-          polarityNumeric,
-          targetApiEndpointLiteral,
-          isNetworkOnlineBoolean,
-          activeCitizenIdentitySnapshot,
-          emoticonIntentionLiteral,
-          IncrementPendingQueueAction,
-        } = inputValidationResult.data;
+      const {
+        targetEntityIdentifier,
+        polarityNumeric,
+        targetApiEndpointLiteral,
+        isNetworkOnlineBoolean,
+        activeCitizenIdentitySnapshot,
+        emoticonIntentionLiteral,
+        territorialContextLiteral,
+        localeIdentifier,
+        IncrementPendingQueueAction,
+      } = inputValidationResult.data;
 
-        // 2. CONSTRUCCIÓN DE ADN (Delegación Atómica)
-        /**
-         * 🛡️ LEY ZENITH: Utilizamos inyección condicional para evitar
-         * pasar 'undefined' a átomos que esperan valores definidos.
-         */
+      try {
         const rawPayloadSnapshot = BuildPublicReactionPayload(
           targetEntityIdentifier,
           polarityNumeric,
           activeCitizenIdentitySnapshot,
           emoticonIntentionLiteral,
+          territorialContextLiteral,
         );
-
-        // 3. PROCESAMIENTO Y PONDERACIÓN (Aduana Zod e Identidad)
-        /**
-         * Transforma la interacción cruda en un rastro con peso bayesiano.
-         */
         const validatedReactionSnapshot = await ProcessPublicReactionTransaction(
           rawPayloadSnapshot,
           activeCitizenIdentitySnapshot,
+          correlationIdentifier,
+          localeIdentifier,
         );
+        const dictionarySnapshot = ResolveInteractionDictionary(localeIdentifier);
 
-        // 4. TRIAJE DE RESILIENCIA SRE (Cloud Sovereign Strategy)
         if (!isNetworkOnlineBoolean) {
+          EnqueueOfflineReactionAction({
+            targetApiEndpointLiteral,
+            reactionSnapshot: validatedReactionSnapshot,
+            enqueuedAtTimestampISO: new Date().toISOString(),
+            correlationIdentifier,
+          });
           IncrementPendingQueueAction();
 
           void EmitTelemetrySignal({
+            occurrenceTimestampISO: new Date().toISOString(),
             severityLevelLiteral: 'WARNING',
-            moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-            operationCodeLiteral: 'REACTION_DEFERRED_OFFLINE',
+            moduleIdentifierLiteral: FLOW_ORCHESTRATOR_MODULE_IDENTIFIER,
+            operationCodeLiteral: DEFERRED_OFFLINE_OPERATION_CODE,
             correlationIdentifier,
-            messageContentLiteral: 'INTERACTION.LOGS.OFFLINE_DEFERRAL',
+            messageContentLiteral: dictionarySnapshot.logs.OFFLINE_DEFERRAL,
             semanticIntentTag: 'OFFLINE_STATE_RECOVERY',
-            contextMetadataSnapshot: { targetId: targetEntityIdentifier },
+            contextMetadataSnapshot: Object.freeze({ targetEntityIdentifier }),
           });
 
-          return {
+          return Object.freeze({
             calculatedImpactWeightNumeric: validatedReactionSnapshot.calculatedImpactWeightNumeric,
-          };
+            isQueuedOfflineBoolean: true,
+          });
         }
 
-        // 5. TRANSMISIÓN FÍSICA (I/O Cloud Delegation)
-        /**
-         * Ejecuta el despacho hacia el Tier de Datos en la nube.
-         */
-        await TransmitPublicReactionToCloud(targetApiEndpointLiteral, validatedReactionSnapshot);
+        await TransmitPublicReactionToCloud(
+          targetApiEndpointLiteral,
+          validatedReactionSnapshot,
+          correlationIdentifier,
+        );
 
-        // 6. REPORTE DE ÉXITO OPERACIONAL
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'REACTION_TRANSACTION_NOMINAL',
+          moduleIdentifierLiteral: FLOW_ORCHESTRATOR_MODULE_IDENTIFIER,
+          operationCodeLiteral: TRANSACTION_NOMINAL_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral: 'Transacción de reacción pública completada y persistida.',
+          messageContentLiteral: dictionarySnapshot.logs.REACTION_RECEIVED,
           semanticIntentTag: 'DATA_LAKE_INGESTION',
+          contextMetadataSnapshot: Object.freeze({
+            targetEntityIdentifier,
+            calculatedImpactWeightNumeric: validatedReactionSnapshot.calculatedImpactWeightNumeric,
+          }),
         });
 
-        return {
+        return Object.freeze({
           calculatedImpactWeightNumeric: validatedReactionSnapshot.calculatedImpactWeightNumeric,
-        };
-      } catch (caughtError: unknown) {
-        // 7. GESTIÓN FORENSE DE COLAPSO (Resilience Layer)
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : String(caughtError);
-
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'REACTION_PIPELINE_COLLAPSE',
-          correlationIdentifier,
-          messageContentLiteral: 'Fallo catastrófico en el flujo de ejecución de la reacción.',
-          contextMetadataSnapshot: { errorTrace: errorDescriptionLiteral },
+          isQueuedOfflineBoolean: false,
         });
-
-        throw new InternalSystemException('FALLO_EN_FLUJO_DE_REACCION_SOBERANA', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          entityIdentifier: executionParametersSnapshot.targetEntityIdentifier,
+      } catch (caughtExecutionError: unknown) {
+        throw normalizeReactionFlowErrorAction(
+          caughtExecutionError,
+          targetEntityIdentifier,
           correlationIdentifier,
-        });
+        );
       }
     },
   );

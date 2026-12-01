@@ -1,9 +1,9 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/ClassifyGeminiHttpErrorStatus.ts
  * @section AI Providers - Google Gemini HTTP Error Status Classifier (Atom)
- * @description Átomo encargado de clasificar códigos de error HTTP de Google Gemini API
- * (`400/401/403` Auth, `404` Modelo retirado, `429` Cuota excedida, `5xx` Servidor),
- * registrar evidencia mediante `MapHttpErrorToException` + `ReportForensicException`,
- * emitir telemetría SRE conforme a `TelemetrySignalSchema` y sellar la respuesta degradada.
+ * @description Átomo encargado de clasificar códigos HTTP no exitosos de Google Gemini API,
+ * registrar evidencia mediante `MapHttpErrorToException` + `ReportForensicException`, emitir
+ * telemetría SRE y sellar la respuesta degradada contra `InferenceResponseSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Seguridad).
@@ -29,7 +29,6 @@ import { type IInferenceResponse, InferenceResponseSchema } from '../../schemas/
 const INFERENCE_FAILURE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'GEMINI_INFERENCE_HTTP_ERROR',
 );
-
 const MAXIMUM_ERROR_SNIPPET_LENGTH_QUANTITY = 256;
 
 export interface IClassifyGeminiHttpErrorParameters {
@@ -85,7 +84,7 @@ const resolveErrorSpecification = (
 };
 
 /**
- * Clasifica la respuesta de error HTTP, reporta evidencia forense y construye respuesta degradada.
+ * Clasifica la respuesta de error HTTP de Gemini, reporta evidencia forense y sella respuesta.
  *
  * @param parametersSnapshot - Respuesta HTTP, latencia, modelo y diccionario localizado.
  * @returns {Promise<IInferenceResponse>} Respuesta degradada validada contra `InferenceResponseSchema`.
@@ -114,17 +113,14 @@ export const ClassifyGeminiHttpErrorStatus = async (
     dictionarySnapshot.observations,
   );
 
-  const mappedException = MapHttpErrorToException(
-    httpStatusCodeNumeric,
-    `GEMINI_API_HTTP_${httpStatusCodeNumeric}`,
-    {
+  ReportForensicException(
+    MapHttpErrorToException(httpStatusCodeNumeric, `GEMINI_API_HTTP_${httpStatusCodeNumeric}`, {
       modelIdentifierLiteral,
       targetEndpointUrlLiteral,
       ...(rawErrorTextLiteral.length > 0 && { rawErrorTextLiteral }),
-    },
+    }),
+    correlationIdentifier,
   );
-
-  ReportForensicException(mappedException, correlationIdentifier);
 
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),

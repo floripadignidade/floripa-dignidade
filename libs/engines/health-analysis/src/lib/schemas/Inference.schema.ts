@@ -1,13 +1,11 @@
-// libs/engines/health-analysis/src/lib/schemas/Inference.schema.ts
-
 /**
- * @section Health Analysis DNA - Cognitive Inference Schema
- * @description Define el contrato soberano para la comunicación con modelos de IA
- * y la estructura de las directivas de auto-sanación.
+ * @file libs/engines/health-analysis/src/lib/schemas/Inference.schema.ts
+ * @section Health Analysis - Cognitive Inference Schema
+ * @description Contrato SSOT inmutable para el catálogo de proveedores cognitivos
+ * autorizados y la estructura de respuestas del motor de análisis de salud.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Multi-Cloud).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Portabilidad).
- * SANEADO: Incorporación formal de GOOGLE_GEMINI al catálogo oficial de proveedores.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -15,21 +13,16 @@
 
 import { z } from 'zod';
 
-/**
- * @section Esquema de Proveedores
- * Define el ecosistema multi-modelo autorizado por el motor de análisis cognitivo.
- */
+/** Catálogo oficial de proveedores de inferencia cognitiva autorizados. */
 export const AIProviderSchema = z
   .enum(['OPENAI', 'ANTHROPIC', 'HUGGING_FACE', 'LOCAL_SLM', 'GOOGLE_GEMINI'])
   .describe('Identificadores de proveedores de inferencia cognitiva autorizados.');
 
-/** Representación literal del proveedor autorizado. */
 export type TAIProvider = z.infer<typeof AIProviderSchema>;
 
 /**
  * @name InferenceResponseSchema
- * @description Contrato maestro de respuesta cognitiva inmutable.
- * Transforma respuestas crudas de IA en directivas de acción estructuradas.
+ * @description Contrato maestro inmutable de respuesta de inferencia cognitiva.
  */
 export const InferenceResponseSchema = z
   .object({
@@ -46,20 +39,23 @@ export const InferenceResponseSchema = z
 
     observation: z
       .string()
-      .describe('Razonamiento lógico detallado generado por la entidad cognitiva.'),
+      .describe('Razonamiento textual o JSON generado por el proveedor cognitivo.'),
 
     suggestedAction: z
       .enum(['NONE', 'RESTART_MODULE', 'CACHE_PURGE', 'CODE_REFACTOR_REQUIRED'])
-      .describe('Directiva técnica de sanación recomendada para el ecosistema.'),
+      .describe('Directiva técnica recomendada para el componente evaluado.'),
 
     detectedAnomalies: z
       .array(z.string())
-      .describe('Colección de patrones de fallo o desviaciones lógicas identificadas.'),
+      .readonly()
+      .describe('Colección inmutable de anomalías o desviaciones identificadas.'),
 
     metadata: z
       .record(z.string(), z.unknown())
-      .describe('Metadatos técnicos del proveedor (tokens, latencia interna, versión del modelo).'),
+      .readonly()
+      .describe('Metadatos técnicos del proveedor (modelo, latencia, tokens, JSON estructurado).'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de respuesta de inferencia cognitiva.');
 
 export type IInferenceResponse = z.infer<typeof InferenceResponseSchema>;

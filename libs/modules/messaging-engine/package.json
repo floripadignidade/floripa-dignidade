@@ -1,8 +1,8 @@
 {
   "name": "@floripa-dignidade/messaging-engine",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "private": true,
-  "description": "ISO-Standard: Bunker de Mensajeria, Comunicacion Soberana y Presencia Cognitiva. Orquestra notificaciones PWA y buzon unificado.",
+  "description": "Módulo institucional de mensajería directa, alertas de sistema, notificaciones Web Push, presencia y gobernanza grupal.",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podesta - MetaShark Tech",
@@ -15,15 +15,17 @@
     }
   },
   "dependencies": {
+    "@floripa-dignidade/contracts": "workspace:*",
     "@floripa-dignidade/environment-validator": "workspace:*",
     "@floripa-dignidade/exceptions": "workspace:*",
     "@floripa-dignidade/identity": "workspace:*",
-    "@floripa-dignidade/shared-utility": "workspace:*",
     "@floripa-dignidade/shared-state-store": "workspace:*",
-    "@floripa-dignidade/shared-ui-foundry": "workspace:*",
     "@floripa-dignidade/telemetry": "workspace:*",
     "@swc/helpers": "~0.5.18",
     "zod": "^3.25.76"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
   },
   "nx": {
     "tags": [

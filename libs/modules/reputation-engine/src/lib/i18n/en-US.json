@@ -5,7 +5,7 @@
     "ANOMALY_DETECTED": "Anomaly detected in evaluation behavior: possible automation blocked."
   },
   "errors": {
-    "REPUTATION_PULSE_ADN_CORRUPTO": "Evaluation DNA is invalid or contaminated.",
+    "REPUTATION_PULSE_ADN_CORRUPTO": "The evaluation payload structure is invalid or corrupted.",
     "COMMENTARY_TOO_SHORT": "The argumentative commentary must be at least 10 characters long.",
     "COMMENTARY_EXCEEDS_MAXIMUM_LENGTH": "The commentary exceeds the technical limit of 1000 characters."
   }

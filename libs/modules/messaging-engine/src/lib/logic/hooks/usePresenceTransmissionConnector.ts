@@ -1,66 +1,79 @@
 'use client';
 
 /**
+ * @file libs/modules/messaging-engine/src/lib/logic/hooks/usePresenceTransmissionConnector.ts
  * @section Messaging Logic - Presence Transmission (Hook)
- * @description Orquestador sensorial encargado de vincular la memoria volátil del
- * ciudadano (State Store) con el Ledger de persistencia inmutable en la nube.
- * Implementa una estrategia de sincronización debounced para proteger el ancho
- * de banda y garantizar la integridad de la cadena de custodia.
+ * @description Orquestador sensorial en navegador encargado de vincular la memoria reactiva
+ * del ciudadano (`IGlobalInfrastructureStore`) con el endpoint servidor `/api/presence/sync`
+ * sin importar ni exponer credenciales de servidor en el bundle cliente.
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & Swarm Intelligence.
- * SANEADO Zenith: Resolución de TS2379 (Exact Optional Types), erradicación de
- * rastro muerto (TS6133) e integración de telemetría forense activa.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Browser Isolation).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
- * @author  Raz Podestá - Metashark Tech
+ * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
 import { useEffect, useRef } from 'react';
 
-/* 1. Infraestructura Core y Shared (Sovereign Boundaries) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
+import {
+  type IGlobalInfrastructureStore,
+  useGlobalStateStore,
+} from '@floripa-dignidade/shared-state-store';
+import {
+  EmitTelemetrySignal,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
 
-import { useGlobalStateStore } from '@floripa-dignidade/shared-state-store';
+import { CalculatePresenceStateSignature } from '../atomic/CalculatePresenceStateSignature';
+import { IdentifyHardwarePlatform } from '../atomic/IdentifyHardwarePlatform';
 
-import type { IGlobalSovereignStore } from '@floripa-dignidade/shared-state-store';
+const HOOK_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'PRESENCE_TRANSMISSION_CONNECTOR_HOOK',
+);
 
-/* 2. Enjambre Atómico Local (Internal Swarm) */
-import { CalculatePresenceSovereignSignature } from '../atomic/CalculatePresenceSovereignSignature';
-import { ExecutePresenceSyncTransaction } from '../mutators/atomic/ExecutePresenceSyncTransaction';
+const PRESENCE_SYNC_STARTED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('PRESENCE_SYNC_STARTED');
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const HOOK_IDENTIFIER = 'PRESENCE_TRANSMISSION_CONNECTOR_HOOK';
+const PRESENCE_SYNC_COMPLETED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('PRESENCE_SYNC_COMPLETED');
+
+const PRESENCE_SYNC_FAILED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'PRESENCE_SYNC_CLIENT_FAULT',
+);
+
+const PRESENCE_DEBOUNCE_DELAY_IN_MILLISECONDS_QUANTITY = 1_500;
+const PRESENCE_GATEWAY_TIMEOUT_IN_MILLISECONDS_QUANTITY = 8_000;
+const PRESENCE_GATEWAY_ENDPOINT_LITERAL = '/api/presence/sync';
 
 /**
- * Hook encargado de la vigilancia y sincronización del pulso de vida ciudadano.
- * Implementa el patrón "Passive Persistence Sentry" con rastro forense.
+ * Hook React encargado de vigilar y sincronizar el pulso de presencia ciudadana vía HTTP.
  *
- * @param citizenIdentifierLiteral - UUID del ciudadano activo (semilla de soberanía).
+ * @param citizenIdentifierLiteral - UUID v4 del ciudadano activo.
  */
 export const usePresenceTransmissionConnector = (
   citizenIdentifierLiteral: string | undefined,
 ): void => {
-  // --- 1. SELECCIÓN DE MEMORIA SOBERANA (Atomic Selectors) ---
-  const {
-    activePushTokenSecret,
-    availabilityStatus,
-    customStatusMessageLiteral,
-    lastHeartbeatTimestampISO,
-  } = useGlobalStateStore((state: IGlobalSovereignStore) => ({
-    activePushTokenSecret: state.activePushTokenSecret,
-    availabilityStatus: state.availabilityStatus,
-    customStatusMessageLiteral: state.customStatusMessageLiteral,
-    lastHeartbeatTimestampISO: state.lastHeartbeatTimestampISO,
-  }));
+  const activePushTokenSecret = useGlobalStateStore(
+    (state: IGlobalInfrastructureStore) => state.activePushTokenSecret,
+  );
+  const availabilityStatus = useGlobalStateStore(
+    (state: IGlobalInfrastructureStore) => state.availabilityStatus,
+  );
+  const customStatusMessageLiteral = useGlobalStateStore(
+    (state: IGlobalInfrastructureStore) => state.customStatusMessageLiteral,
+  );
+  const lastHeartbeatTimestampISO = useGlobalStateStore(
+    (state: IGlobalInfrastructureStore) => state.lastHeartbeatTimestampISO,
+  );
 
-  // --- 2. REFERENCIAS DE CONTROL DE HARDWARE ---
   const lastSynchronizedSignatureReference = useRef<string>('');
   const isComponentMountedBooleanReference = useRef<boolean>(true);
 
-  /**
-   * @section Ciclo de Vigilancia de Presencia
-   * 🛡️ LEY ZENITH: El rastro de vida solo se emite si existe una identidad legítima.
-   */
   useEffect(() => {
     isComponentMountedBooleanReference.current = true;
 
@@ -68,81 +81,103 @@ export const usePresenceTransmissionConnector = (
       return;
     }
 
-    // 1. GENERACIÓN DE FIRMA DE SOBERANÍA (Idempotency Guard)
-    const currentStatusSignatureLiteral = CalculatePresenceSovereignSignature({
+    const currentStatusSignatureLiteral = CalculatePresenceStateSignature({
       availabilityStatusLiteral: availabilityStatus,
       customStatusMessageLiteral: customStatusMessageLiteral ?? '',
       pushSubscriptionTokenSecret: activePushTokenSecret ?? '',
     });
 
-    /**
-     * FILTRO DE IDEMPOTENCIA:
-     * Si el ADN del estado no ha mutado respecto a la última sincronización
-     * exitosa, abortamos el despacho para optimizar el Tier de Datos.
-     */
     if (currentStatusSignatureLiteral === lastSynchronizedSignatureReference.current) {
       return;
     }
 
-    /**
-     * @section Estrategia de Persistencia (SRE Debounce)
-     * Implementamos un retardo de 1500ms para asegurar que ráfagas de
-     * interacción no saturen la infraestructura cloud.
-     */
-    const synchronizationTimerReference = setTimeout(async () => {
-      // Verificamos que el hardware siga activo antes de iniciar la transacción.
-      if (!isComponentMountedBooleanReference.current) {
+    const synchronizePresenceAction = async (): Promise<void> => {
+      if (!isComponentMountedBooleanReference.current || typeof globalThis.fetch !== 'function') {
         return;
       }
 
-      const correlationIdentifier = GenerateCorrelationIdentifier();
+      const correlationIdentifier = ResolveCorrelationIdentifier();
+      const detectedPlatformLiteral = IdentifyHardwarePlatform();
 
-      // REPORTE DE INICIO DE SINCRONIZACIÓN (SRE Visibility)
       void EmitTelemetrySignal({
+        occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'INFO',
         moduleIdentifierLiteral: HOOK_IDENTIFIER,
-        operationCodeLiteral: 'PRESENCE_SYNC_STARTED',
+        operationCodeLiteral: PRESENCE_SYNC_STARTED_OPERATION_CODE,
         correlationIdentifier,
-        messageContentLiteral: 'Iniciando despacho de pulso de presencia hacia el Ledger.',
+        messageContentLiteral: 'Iniciando despacho de pulso de presencia hacia /api/presence/sync.',
+        semanticIntentTag: 'PRESENCE_HEARTBEAT_DISPATCH_START',
+        contextMetadataSnapshot: Object.freeze({
+          availabilityStatusLiteral: availabilityStatus,
+        }),
       });
 
       try {
-        /**
-         * 2. DESPACHO HACIA EL MUTADOR ATÓMICO
-         * 🛡️ SANEADO Zenith (Fix TS2379): Cumplimiento de 'exactOptionalPropertyTypes'.
-         * Utilizamos un objeto intermedio para evitar enviar propiedades con valor 'undefined'.
-         */
-        await ExecutePresenceSyncTransaction({
+        const requestPayloadSnapshot = {
           citizenIdentifier: citizenIdentifierLiteral,
           currentAvailabilityStatus: availabilityStatus,
+          lastActivePlatformLiteral: detectedPlatformLiteral,
           lastHeartbeatTimestampISO,
           correlationIdentifier,
-          // Inyección condicional: Solo existen en el payload si tienen valor real.
           ...(customStatusMessageLiteral !== undefined && { customStatusMessageLiteral }),
           ...(activePushTokenSecret !== undefined && { activePushTokenSecret }),
+        };
+
+        const timeoutSignal =
+          typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+            ? AbortSignal.timeout(PRESENCE_GATEWAY_TIMEOUT_IN_MILLISECONDS_QUANTITY)
+            : undefined;
+
+        const gatewayResponse = await globalThis.fetch(PRESENCE_GATEWAY_ENDPOINT_LITERAL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Floripa-Correlation-ID': correlationIdentifier,
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify(requestPayloadSnapshot),
+          ...(timeoutSignal !== undefined && { signal: timeoutSignal }),
         });
 
-        // 3. CONSOLIDACIÓN DE RASTRO
+        if (!gatewayResponse.ok) {
+          throw new Error(`PRESENCE_GATEWAY_HTTP_${gatewayResponse.status}`);
+        }
+
         lastSynchronizedSignatureReference.current = currentStatusSignatureLiteral;
 
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'DEBUG',
           moduleIdentifierLiteral: HOOK_IDENTIFIER,
-          operationCodeLiteral: 'PRESENCE_SYNC_COMPLETED',
+          operationCodeLiteral: PRESENCE_SYNC_COMPLETED_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral: 'Sincronización de presencia finalizada con éxito.',
+          semanticIntentTag: 'PRESENCE_HEARTBEAT_DISPATCH_COMPLETED',
+          contextMetadataSnapshot: Object.freeze({
+            availabilityStatusLiteral: availabilityStatus,
+          }),
         });
-      } catch (_ignoredAuditFault: unknown) {
-        /**
-         * El fallo ya es gestionado y reportado con rastro forense
-         * por el átomo 'ExecutePresenceSyncTransaction'.
-         */
+      } catch {
+        void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
+          severityLevelLiteral: 'WARNING',
+          moduleIdentifierLiteral: HOOK_IDENTIFIER,
+          operationCodeLiteral: PRESENCE_SYNC_FAILED_OPERATION_CODE,
+          correlationIdentifier,
+          messageContentLiteral:
+            'No se pudo sincronizar la presencia en el servidor; se reintentará en el próximo pulso.',
+          semanticIntentTag: 'PRESENCE_HEARTBEAT_DISPATCH_RETRY_PENDING',
+          contextMetadataSnapshot: Object.freeze({
+            availabilityStatusLiteral: availabilityStatus,
+          }),
+        });
       }
-    }, 1500);
+    };
 
-    /**
-     * @section Limpieza de Hardware
-     */
+    const synchronizationTimerReference = setTimeout(() => {
+      void synchronizePresenceAction();
+    }, PRESENCE_DEBOUNCE_DELAY_IN_MILLISECONDS_QUANTITY);
+
     return () => {
       clearTimeout(synchronizationTimerReference);
       isComponentMountedBooleanReference.current = false;

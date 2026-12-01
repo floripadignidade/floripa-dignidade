@@ -1,4 +1,5 @@
 /**
+ * @file libs/shared/utility/src/storage/logic/GenerateSovereignStoragePath.ts
  * @section Storage Logic - Enterprise Storage Path Generator (Orchestrator Atom)
  * @description Orquesta la generación determinista de claves jerárquicas S3-Compatible
  * (`{organizacion}/{categoria}/{añoUTC}/{mesUTC}/{uuid}-{nombre-saneado}`), validando
@@ -14,23 +15,21 @@
 
 import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
-  type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-import type { IMultimediaEvidencePayload } from '../schemas/MultimediaEvidence.schema';
 import {
   EnterpriseStoragePathLiteralSchema,
   GenerateEnterpriseStoragePathParametersSchema,
   type TEnterpriseStoragePathLiteral,
 } from '../schemas/EnterpriseStoragePath.schema';
+import type { IMultimediaEvidencePayload } from '../schemas/MultimediaEvidence.schema';
 import { SanitizeOrganizationPathSegment } from './SanitizeOrganizationPathSegment';
 import { SanitizeStorageFileName } from './SanitizeStorageFileName';
 
@@ -48,13 +47,6 @@ const PATH_VALIDATION_ERROR_OPERATION_CODE: OperationCode = OperationCodeSchema.
   'STORAGE_PATH_PARAMETERS_INVALID',
 );
 
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
-
 /**
  * Genera de forma síncrona y determinista una clave S3 segura, particionada en UTC y sellada.
  *
@@ -69,7 +61,7 @@ export const GenerateEnterpriseStoragePath = (
   uniqueIdentifierLiteral: string,
   correlationIdentifierFallback?: string,
 ): TEnterpriseStoragePathLiteral => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   const parametersValidationResult = GenerateEnterpriseStoragePathParametersSchema.safeParse({
     institutionalContextMetadata: evidencePayloadSnapshot?.institutionalContextMetadata,

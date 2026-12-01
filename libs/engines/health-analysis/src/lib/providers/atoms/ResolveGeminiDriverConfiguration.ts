@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/ResolveGeminiDriverConfiguration.ts
  * @section AI Providers - Google Gemini Configuration Resolver (Atom)
  * @description Extrae `GOOGLE_GEMINI_API_KEY` mediante `GatherEnvironmentMetadata`,
  * valida claves Standard (`AIza*`) y Auth Keys (`AQ.*`) de Google AI Studio y construye
@@ -69,5 +70,8 @@ export const ResolveGeminiDriverConfiguration = (
     timeoutInMillisecondsQuantity: validatedOptions.timeoutInMillisecondsQuantity,
     maxOutputTokensQuantity: validatedOptions.maxOutputTokensQuantity,
     temperatureNumeric: validatedOptions.temperatureNumeric,
+    ...(validatedOptions.responseMimeTypeLiteral !== undefined && {
+      responseMimeTypeLiteral: validatedOptions.responseMimeTypeLiteral,
+    }),
   });
 };

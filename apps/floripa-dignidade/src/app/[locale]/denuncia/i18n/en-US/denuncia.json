@@ -1,0 +1,72 @@
+{
+  "hero": {
+    "badgeLabelLiteral": "Civic Protection • LGPD Privacy • Florianópolis",
+    "headlineMainLiteral": "Safe channel for",
+    "headlineAccentLiteral": "reporting and rights defense",
+    "leadDescriptionLiteral": "Dedicated space for documenting human rights violations, institutional abuses, and critical municipal service failures under strict identity protection."
+  },
+  "privacyShield": {
+    "headlineLiteral": "Identity Shielding and LGPD Compliance",
+    "descriptionLiteral": "Our architecture applies proactive personal data masking and trace minimization from the very first interaction.",
+    "guaranteesCollection": [
+      {
+        "identifier": "PII_MASKING",
+        "titleLiteral": "Immediate PII Masking",
+        "descriptionLiteral": "Civil IDs, phone numbers, and email addresses are obfuscated before any operational telemetry record is written."
+      },
+      {
+        "identifier": "MERKLE_AUDIT",
+        "titleLiteral": "Tamper-Evident Chain of Custody",
+        "descriptionLiteral": "Every evidence record receives a SHA-256 cryptographic fingerprint to preserve documentary authenticity."
+      },
+      {
+        "identifier": "ZERO_RETAIL_TRACKING",
+        "titleLiteral": "Zero Commercial Tracking",
+        "descriptionLiteral": "We never share whistleblower records with third parties or deploy advertising trackers on the portal."
+      }
+    ]
+  },
+  "intakeChannels": {
+    "sectionHeadingLiteral": "Protection Protocols and Pathways",
+    "sectionSubtitleLiteral": "While we finalize activation of the encrypted web intake vault, use these verified resources to document incidents and inspect linked public contracts.",
+    "channelsCollection": [
+      {
+        "channelIdentifier": "EVIDENCE_CHECKLIST",
+        "titleLiteral": "Safe Evidence Preservation",
+        "descriptionLiteral": "Record the date, approximate area (district or landmark), and agency or contract involved while avoiding exposing faces or personal IDs on open networks.",
+        "statusBadgeLiteral": "Active Guidance",
+        "actionLabelLiteral": "Explore Our Governance",
+        "targetPathLiteral": "/identidad"
+      },
+      {
+        "channelIdentifier": "FISCAL_CROSSCHECK",
+        "titleLiteral": "Contract and Spending Verification",
+        "descriptionLiteral": "If the incident involves contracted services, public shelters, or food programs, cross-check amounts and responsible organizations in the Observatory.",
+        "statusBadgeLiteral": "Available Now",
+        "actionLabelLiteral": "Open Expenditure Observatory",
+        "targetPathLiteral": "/observatorio/gastos-publicos"
+      },
+      {
+        "channelIdentifier": "CIVIC_GAZETTE_LINK",
+        "titleLiteral": "Departmental Monitoring",
+        "descriptionLiteral": "Follow priority civic alerts and published technical notes covering sanitation, shelter, and public health in Florianópolis.",
+        "statusBadgeLiteral": "Updated",
+        "actionLabelLiteral": "View Secretariat Desks",
+        "targetPathLiteral": "/transparencia"
+      }
+    ]
+  },
+  "roadmapNotice": {
+    "titleLiteral": "Direct Encrypted Submission Pipeline Under Deployment",
+    "descriptionLiteral": "Protected web submission with direct S3 evidence vault storage and WhatsApp Business triage is in final operational provisioning.",
+    "legalBasisLiteral": "Law 13.709/2018 (LGPD) • Law 12.527/2011 (FOIA) • MROSC Framework"
+  },
+  "actions": {
+    "primaryCtaLabelLiteral": "View Departmental Transparency",
+    "secondaryCtaLabelLiteral": "Open Expenditure Observatory"
+  },
+  "metadata": {
+    "pageTitleLiteral": "Civic Reporting and Protection Channel",
+    "pageDescriptionLiteral": "Identity protection standards, evidence preservation guidance, and safe pathways for human rights reporting in Florianópolis."
+  }
+}

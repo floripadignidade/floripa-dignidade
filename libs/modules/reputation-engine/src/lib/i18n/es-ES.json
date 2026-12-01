@@ -5,7 +5,7 @@
     "ANOMALY_DETECTED": "Anomalía detectada en el comportamiento de evaluación: posible automatización bloqueada."
   },
   "errors": {
-    "REPUTATION_PULSE_ADN_CORRUPTO": "El ADN de la evaluación es inválido o está corrompido.",
+    "REPUTATION_PULSE_ADN_CORRUPTO": "La estructura de la evaluación es inválida o está corrompida.",
     "COMMENTARY_TOO_SHORT": "El comentario argumentativo debe tener al menos 10 caracteres.",
     "COMMENTARY_EXCEEDS_MAXIMUM_LENGTH": "El comentario excede el límite técnico de 1000 caracteres."
   }

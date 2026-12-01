@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/modules/whatsapp/communication-service"],
       "options": {
-        "command": "tsc -p libs/modules/whatsapp/communication-service/tsconfig.lib.json"
+        "command": "tsc -p libs/modules/whatsapp/communication-service/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

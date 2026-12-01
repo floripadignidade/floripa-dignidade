@@ -1,18 +1,20 @@
 /**
+ * @file apps/content-manager-system/src/infrastructure/CloudStoragePlugin.ts
  * @section CMS Infrastructure - Cloud Storage Plugin
- * @description Configura el adaptador de persistencia para objetos multimedia.
- * Utiliza el protocolo S3-Compatible de Supabase para operar con costo cero.
+ * @description Configura el adaptador de persistencia S3-Compatible sobre Supabase Storage
+ * para los objetos multimedia administrados por la colección `media-vault` (ADR 0015).
  *
- * Protocolo OEDP-V16.0 - High Performance SRE & Cloud Sovereign.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Portabilidad y Seguridad).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { s3Storage } from '@payloadcms/storage-s3';
+
 import { MediaVaultCollection } from '../collections/infrastructure/MediaVault.collection';
 
-/**
- * @interface ICloudStorageConfiguration
- * @description Contrato inmutable para la inyección de secretos de almacenamiento.
- */
 interface ICloudStorageConfiguration {
   readonly endpointLiteral: string;
   readonly accessKeyIdSecret: string;
@@ -22,10 +24,13 @@ interface ICloudStorageConfiguration {
 }
 
 /**
- * Genera la configuración del plugin de almacenamiento soberano.
+ * Genera la configuración del plugin de almacenamiento S3-Compatible en la nube.
+ *
+ * @param configuration - Credenciales y coordenadas del bucket S3 en Supabase.
+ * @returns Plugin configurado para Payload CMS.
  */
-export const CreateCloudStoragePlugin = (configuration: ICloudStorageConfiguration) => {
-  return s3Storage({
+export const CreateCloudStoragePlugin = (configuration: ICloudStorageConfiguration) =>
+  s3Storage({
     collections: {
       [MediaVaultCollection.slug]: true,
     },
@@ -37,7 +42,6 @@ export const CreateCloudStoragePlugin = (configuration: ICloudStorageConfigurati
         secretAccessKey: configuration.secretAccessKeySecret,
       },
       region: configuration.regionLiteral,
-      forcePathStyle: true, // Requerido para la compatibilidad con Supabase
+      forcePathStyle: true,
     },
   });
-};

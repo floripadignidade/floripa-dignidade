@@ -1,40 +1,55 @@
 /**
- * @section Impact Analytics DNA - Social Efficiency Schema
- * @description Define el contrato para el reporte de correlación entre gasto público
- * y percepción civil. Permite auditar si la inversión financiera en un territorio
- * se traduce en una mejora real de la reputación institucional.
+ * @file libs/engines/impact-analytics-engine/src/lib/schemas/SocialEfficiencyReport.schema.ts
+ * @section Impact Analytics - Social Efficiency Report Schema
+ * @description Contrato inmutable para la correlación entre ejecución presupuestaria
+ * y percepción comunitaria por jurisdicción territorial.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & Forensic Statistics.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Exactitud).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 export const SocialEfficiencyReportSchema = z
   .object({
-    /** Referencia al gasto de la PMF auditado. */
-    expenditureIdentifier: z.string().describe('Hash determinista del gasto (FD-XXXX).'),
+    expenditureIdentifier: z
+      .string()
+      .describe('Identificador de la partida presupuestaria auditada.'),
 
-    /** Datos del cruzamiento territorial. */
-    territorialContext: z.object({
-      ibgeIdentifier: z.string(),
-      territoryNameLiteral: z.string(),
-    }),
+    territorialContext: z
+      .object({
+        ibgeIdentifier: z.string(),
+        territoryNameLiteral: z.string(),
+      })
+      .readonly()
+      .describe('Contexto territorial asociado a la partida presupuestaria.'),
 
-    /** Métricas de Comparación (Cruce). */
-    analysisMetrics: z.object({
-      executedAmountNumeric: z.number().describe('Dinero invertido por la municipalidad.'),
-      communityTrustScoreNumeric: z.number().describe('Nivel de aprobación ciudadana (0-1).'),
-      efficiencyIndexNumeric: z
-        .number()
-        .describe('Ratio calculado: Impacto por cada Real invertido.'),
-    }),
+    analysisMetrics: z
+      .object({
+        executedAmountNumeric: z.number().describe('Monto ejecutado por la administración.'),
+        communityTrustScoreNumeric: z
+          .number()
+          .describe('Nivel agregado de aprobación ciudadana (0.0 a 1.0).'),
+        efficiencyIndexNumeric: z
+          .number()
+          .describe('Ratio calculado de eficiencia social por inversión.'),
+      })
+      .readonly()
+      .describe('Métricas inmutables resultantes del análisis de eficiencia.'),
 
-    /** Inferencia de la IA. */
     anomalyAlertBoolean: z
       .boolean()
-      .describe('Verdadero si el gasto es alto y la confianza es crítica.'),
-    generationTimestampISO: z.string().datetime(),
+      .describe('Verdadero si la inversión supera el umbral crítico con baja confianza.'),
+
+    generationTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de emisión del reporte.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable del reporte de eficiencia social.');
 
 export type ISocialEfficiencyReport = z.infer<typeof SocialEfficiencyReportSchema>;

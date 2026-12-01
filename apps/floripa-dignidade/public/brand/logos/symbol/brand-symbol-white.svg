@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-label="Floripa Dignidade — Símbolo Branco">
+  <defs>
+    <clipPath id="fdWhiteSymInteriorClip">
+      <circle cx="256" cy="256" r="224"/>
+    </clipPath>
+    <mask id="fdWhiteSymMask">
+      <rect x="0" y="0" width="512" height="512" fill="white"/>
+      <path d="M56 266 C70 338 140 374 226 378 L256 384 L286 378 C372 374 442 326 456 246 L460 442 L52 442 Z" fill="black"/>
+    </mask>
+  </defs>
+
+  <g clip-path="url(#fdWhiteSymInteriorClip)" transform="translate(0, 20)">
+    <path d="M188 64 Q124 148 64 202" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M214 66 Q330 144 452 158" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+    <g stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round">
+      <line x1="88" y1="184" x2="88" y2="212"/><line x1="106" y1="167" x2="106" y2="209"/>
+      <line x1="124" y1="148" x2="124" y2="206"/><line x1="142" y1="128" x2="142" y2="203"/>
+      <line x1="160" y1="104" x2="160" y2="200"/>
+      <line x1="236" y1="88" x2="236" y2="187"/><line x1="258" y1="106" x2="258" y2="184"/>
+      <line x1="280" y1="120" x2="280" y2="180"/><line x1="302" y1="131" x2="302" y2="177"/>
+      <line x1="324" y1="140" x2="324" y2="174"/><line x1="346" y1="146" x2="346" y2="171"/>
+      <line x1="368" y1="151" x2="368" y2="167"/><line x1="390" y1="154" x2="390" y2="164"/>
+      <line x1="412" y1="156" x2="412" y2="161"/>
+    </g>
+    <path d="M182 54 Q199 64 218 58 L215 69 Q199 74 185 65 Z" fill="#FFFFFF"/>
+    <path d="M185 62 L175 218 L185 218 L193 64 Z" fill="#FFFFFF"/>
+    <path d="M209 64 L214 212 L224 210 L217 61 Z" fill="#FFFFFF"/>
+    <path d="M56 216 L454 156 L455 164 L57 224 Z" fill="#FFFFFF"/>
+    <path d="M58 230 L455 170 L456 178 L59 238 Z" fill="#FFFFFF"/>
+    <g mask="url(#fdWhiteSymMask)" fill="#FFFFFF">
+      <circle cx="102" cy="248" r="14"/><path d="M70 332 C74 286 130 286 134 332 Z"/>
+      <circle cx="410" cy="232" r="14"/><path d="M378 316 C382 270 438 270 442 316 Z"/>
+      <circle cx="144" cy="260" r="15.5"/><path d="M107 348 C113 298 175 298 181 348 Z"/>
+      <circle cx="368" cy="248" r="15.5"/><path d="M331 336 C337 286 399 286 405 336 Z"/>
+      <circle cx="196" cy="272" r="17.5"/><path d="M151 364 C159 310 233 310 241 364 Z"/>
+      <circle cx="320" cy="266" r="17.5"/><path d="M275 358 C283 304 357 304 365 358 Z"/>
+      <circle cx="256" cy="284" r="20.5"/><path d="M199 382 C211 324 301 324 313 382 Z"/>
+    </g>
+    <path d="M56 276 C68 334 114 366 176 378 C202 383 226 385 236 390 C238 394 226 395 204 391 C222 397 238 402 240 406 C240 410 220 407 196 401 C216 409 234 415 236 419 C236 423 216 419 194 412 C210 420 224 426 226 430 C225 434 198 430 166 418 C114 398 76 364 56 306 Z" fill="#FFFFFF"/>
+    <path d="M52 292 C78 398 158 438 242 438 L242 446 L52 446 Z" fill="#FFFFFF"/>
+    <path d="M456 254 C446 318 400 362 336 376 C310 382 286 385 276 390 C274 394 286 395 308 391 C290 397 274 402 272 406 C272 410 292 407 316 401 C296 409 278 415 276 419 C276 423 296 419 318 412 C302 420 288 426 286 430 C287 434 314 430 346 418 C398 398 436 356 456 288 Z" fill="#FFFFFF"/>
+    <path d="M460 276 C434 394 354 438 270 438 L270 446 L460 446 Z" fill="#FFFFFF"/>
+    <g fill="#F5A623">
+      <circle cx="250" cy="396" r="3.6"/><circle cx="246" cy="408" r="3.6"/>
+      <circle cx="254" cy="408" r="3.6"/><circle cx="264" cy="397" r="3.6"/>
+      <circle cx="264" cy="409" r="3.6"/>
+    </g>
+  </g>
+  <circle cx="256" cy="256" r="226" stroke="#FFFFFF" stroke-width="14" fill="none"/>
+</svg>

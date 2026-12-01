@@ -1,39 +1,40 @@
 /**
- * @section State Store Logic - Persistence Filter (Sovereign Filter)
- * @description Átomo de lógica pura que define la estrategia de persistencia selectiva.
- * Determina qué dominios del estado global son 'Inmortales' (LocalStorage)
- * cumpliendo con el Manifiesto ADR 0025.
+ * @file libs/shared/state-store/src/lib/logic/StatePersistenceFilter.ts
+ * @section Shared State Store - Selective Persistence Filter
+ * @description Átomo de lógica pura que determina el subconjunto autorizado de
+ * propiedades persistibles en `localStorage`, excluyendo estado volátil de interfaz
+ * y manteniendo paridad exacta con `PersistedStateSnapshotSchema` (ADR 0025).
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & ISO Standards.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-import type { IGlobalSovereignStore } from '../GlobalInfrastructureStateStore';
+import type { IGlobalInfrastructureStore } from '../GlobalInfrastructureStateStore';
 
 /**
  * Filtra el estado global para retornar exclusivamente los campos autorizados
  * para persistencia en el almacenamiento local del ciudadano.
  *
- * @param stateSnapshot - Estado actual completo del enjambre.
- * @returns {Partial<IGlobalSovereignStore>} Fragmento de ADN para persistencia.
+ * @param stateSnapshot - Estado reactivo completo del almacén global.
+ * @returns {Partial<IGlobalInfrastructureStore>} Subconjunto serializable e inmutable para persistencia.
  */
 export const StatePersistenceFilter = (
-  stateSnapshot: IGlobalSovereignStore,
-): Partial<IGlobalSovereignStore> => {
+  stateSnapshot: IGlobalInfrastructureStore,
+): Partial<IGlobalInfrastructureStore> => {
   return {
-    // Dominio: Identidad & Reputación
     actorAuthorityWeightNumeric: stateSnapshot.actorAuthorityWeightNumeric,
     lastViewedIndicatorsMapping: stateSnapshot.lastViewedIndicatorsMapping,
 
-    // Dominio: Gobernanza & Democracia Líquida
     activeMandataryIdentifier: stateSnapshot.activeMandataryIdentifier,
     favoriteGroupsCollection: stateSnapshot.favoriteGroupsCollection,
     communitySeniorityLevelQuantity: stateSnapshot.communitySeniorityLevelQuantity,
 
-    // Dominio: Presencia & Hardware
     activePushTokenSecret: stateSnapshot.activePushTokenSecret,
     customStatusMessageLiteral: stateSnapshot.customStatusMessageLiteral,
 
-    // Dominio: Resiliencia SRE
     pendingActionsQueueQuantity: stateSnapshot.pendingActionsQueueQuantity,
     lastSuccessfulSyncTimestampISO: stateSnapshot.lastSuccessfulSyncTimestampISO,
   };

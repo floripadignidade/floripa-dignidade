@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Floripa Dignidade CMS">
+  <rect width="64" height="64" rx="16" fill="#003366"/>
+  <path d="M10 38c6-10 15-15 22-15s16 5 22 15" fill="none" stroke="#4A90E2" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M22 14v24M42 14v24" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12 38h40" stroke="#F5A623" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="32" cy="49" r="5" fill="#F5A623"/>
+</svg>

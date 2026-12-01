@@ -1,9 +1,9 @@
 /**
+ * @file libs/modules/newsletter/src/lib/logic/atomic/ProcessNewsletterSubscriptionRequest.ts
  * @section Newsletter Logic - Subscription Request Orchestrator
- * @description Orquestador de negocio encargado de procesar una solicitud de
- * suscripción ciudadana al boletín. Valida el payload entrante y el canal soportado,
- * enmascara la identidad para cumplir la LGPD, persiste la suscripción pendiente en
- * Supabase, carga el diccionario localizado (ADR 0030) y despacha el desafío Double Opt-In.
+ * @description Orquestador de negocio para el alta ciudadana al boletín: valida entrada
+ * y canal, protege identidad LGPD, persiste de forma idempotente en Supabase, carga
+ * diccionarios estáticos y despacha el correo Double Opt-In con enlace clicable.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
@@ -23,38 +23,27 @@ import {
 import { MaskCitizenIdentity } from '@floripa-dignidade/shared-utility';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
   ModuleIdentifierSchema,
-  type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import {
-  type INewsletterSubscriptionRequest,
-  NewsletterSubscriptionRequestSchema,
-} from '../../schemas/NewsletterSubscriptionRequest.schema';
+import { NewsletterSubscriptionRequestSchema } from '../../schemas/NewsletterSubscriptionRequest.schema';
 import { DispatchNewsletterVerification } from './DispatchNewsletterVerification';
 import { LoadNewsletterLinguisticDictionary } from './LoadNewsletterLinguisticDictionary';
 import { SavePendingSubscriptionToSupabase } from './SavePendingSubscriptionToSupabase';
 
-const ORCHESTRATOR_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+const ORCHESTRATOR_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
   'NEWSLETTER_SUBSCRIPTION_ORCHESTRATOR',
 );
-
-const ORCHESTRATION_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'EXECUTE_SUBSCRIPTION_FLOW',
-);
-
-const SUBSCRIPTION_REQUESTED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const ORCHESTRATION_TRACE_OPERATION_CODE = OperationCodeSchema.parse('EXECUTE_SUBSCRIPTION_FLOW');
+const SUBSCRIPTION_REQUESTED_OPERATION_CODE = OperationCodeSchema.parse(
   'CITIZEN_SUBSCRIPTION_REQUESTED',
 );
-
-const SUBSCRIPTION_FAULT_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const SUBSCRIPTION_FAULT_OPERATION_CODE = OperationCodeSchema.parse(
   'NEWSLETTER_SUBSCRIPTION_ORCHESTRATION_FAULT',
 );
 
@@ -64,25 +53,71 @@ const ElectronicMailAddressSchema = z
   .email({ message: 'INVALID_ELECTRONIC_MAIL_FORMAT' })
   .transform((emailInputLiteral: string) => emailInputLiteral.toLowerCase());
 
+const validateSubscriptionRequestAction = (
+  rawSubscriptionPayloadSnapshot: unknown,
+  correlationIdentifier: CorrelationIdentifier,
+) => {
+  const requestValidationResult = NewsletterSubscriptionRequestSchema.safeParse(
+    rawSubscriptionPayloadSnapshot,
+  );
+  if (!requestValidationResult.success) {
+    throw new ValidationException('NEWSLETTER_SUBSCRIPTION_CONTRACT_INVALID', {
+      validationIssuesCollection: requestValidationResult.error.flatten(),
+      correlationIdentifier,
+    });
+  }
+
+  const validatedRequest = requestValidationResult.data;
+  if (validatedRequest.verificationChannelPreference !== 'ELECTRONIC_MAIL') {
+    throw new ValidationException('NEWSLETTER_VERIFICATION_CHANNEL_NOT_SUPPORTED', {
+      attemptedChannelLiteral: validatedRequest.verificationChannelPreference,
+      correlationIdentifier,
+    });
+  }
+
+  const emailValidationResult = ElectronicMailAddressSchema.safeParse(
+    validatedRequest.communicationIdentifierLiteral,
+  );
+  if (!emailValidationResult.success) {
+    throw new ValidationException('INVALID_EMAIL_FORMAT', {
+      validationIssuesCollection: emailValidationResult.error.flatten(),
+      correlationIdentifier,
+    });
+  }
+
+  return {
+    validatedRequest,
+    normalizedEmailAddressLiteral: emailValidationResult.data,
+  };
+};
+
+const normalizeSubscriptionOrchestrationError = (
+  caughtExecutionError: unknown,
+  correlationIdentifier: CorrelationIdentifier,
+): GlobalBaseException => {
+  if (caughtExecutionError instanceof GlobalBaseException) {
+    return caughtExecutionError;
+  }
+
+  const originalErrorLiteral =
+    caughtExecutionError instanceof Error
+      ? caughtExecutionError.message
+      : String(caughtExecutionError);
+
+  return MapHttpErrorToException(500, 'NEWSLETTER_ORCHESTRATION_FAULT', {
+    originalErrorLiteral,
+    correlationIdentifier,
+  });
+};
+
 /**
- * Valida, persiste en estado pendiente y despacha la verificación de una suscripción ciudadana.
- *
- * @param rawSubscriptionPayloadSnapshot - Carga útil cruda recibida desde el gateway o interfaz.
- * @param correlationIdentifierFallback - Identificador UUID v4 opcional para propagar trazabilidad.
- * @returns {Promise<CorrelationIdentifier>} Identificador nominal de correlación de la transacción.
- * @throws {ValidationException} Si el payload incumple el contrato o el canal no es soportado.
- * @throws {GlobalBaseException} Si ocurre un fallo en infraestructura de persistencia o correo.
+ * Valida, persiste de forma idempotente y despacha la verificación de una suscripción ciudadana.
  */
 export const ProcessNewsletterSubscriptionRequest = async (
   rawSubscriptionPayloadSnapshot: unknown,
   correlationIdentifierFallback?: string,
 ): Promise<CorrelationIdentifier> => {
-  const correlationValidationResult = CorrelationIdentifierSchema.safeParse(
-    correlationIdentifierFallback,
-  );
-  const correlationIdentifier: CorrelationIdentifier = correlationValidationResult.success
-    ? correlationValidationResult.data
-    : GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     ORCHESTRATOR_MODULE_IDENTIFIER,
@@ -92,42 +127,12 @@ export const ProcessNewsletterSubscriptionRequest = async (
       let maskedCommunicationIdentifierLiteral = '***@***.***';
 
       try {
-        const validationResultSnapshot = NewsletterSubscriptionRequestSchema.safeParse(
-          rawSubscriptionPayloadSnapshot,
-        );
-
-        if (!validationResultSnapshot.success) {
-          throw new ValidationException('NEWSLETTER.ERRORS.ADN_CORRUPTED', {
-            validationIssuesCollection: validationResultSnapshot.error.flatten(),
-            correlationIdentifier,
-          });
-        }
-
-        const validatedRequest: INewsletterSubscriptionRequest = validationResultSnapshot.data;
-
-        if (validatedRequest.verificationChannelPreference !== 'ELECTRONIC_MAIL') {
-          throw new ValidationException('NEWSLETTER_VERIFICATION_CHANNEL_NOT_SUPPORTED', {
-            attemptedChannelLiteral: validatedRequest.verificationChannelPreference,
-            correlationIdentifier,
-          });
-        }
-
-        const emailValidationResult = ElectronicMailAddressSchema.safeParse(
-          validatedRequest.communicationIdentifierLiteral,
-        );
-
-        if (!emailValidationResult.success) {
-          throw new ValidationException('NEWSLETTER.ERRORS.INVALID_EMAIL_FORMAT', {
-            validationIssuesCollection: emailValidationResult.error.flatten(),
-            correlationIdentifier,
-          });
-        }
-
-        const normalizedEmailAddressLiteral = emailValidationResult.data;
+        const { validatedRequest, normalizedEmailAddressLiteral } =
+          validateSubscriptionRequestAction(rawSubscriptionPayloadSnapshot, correlationIdentifier);
         const securityVerificationTokenLiteral = crypto.randomUUID();
 
         const [infrastructureSnapshot, resolvedMaskedIdentityLiteral] = await Promise.all([
-          ValidateEnvironmentContract(),
+          ValidateEnvironmentContract(correlationIdentifier),
           MaskCitizenIdentity({
             rawIdentityLiteral: normalizedEmailAddressLiteral,
             maskingStrategyLiteral: 'ELECTRONIC_MAIL',
@@ -136,28 +141,33 @@ export const ProcessNewsletterSubscriptionRequest = async (
 
         maskedCommunicationIdentifierLiteral = resolvedMaskedIdentityLiteral;
 
-        await SavePendingSubscriptionToSupabase({
+        const persistenceOutcomeLiteral = await SavePendingSubscriptionToSupabase({
           emailAddressLiteral: normalizedEmailAddressLiteral,
           verificationTokenLiteral: securityVerificationTokenLiteral,
           localeIdentifier: validatedRequest.preferredLinguisticLocaleIdentifier,
           correlationIdentifier,
         });
 
-        const linguisticDictionarySnapshot = await LoadNewsletterLinguisticDictionary(
-          validatedRequest.preferredLinguisticLocaleIdentifier,
-        );
+        if (persistenceOutcomeLiteral !== 'ALREADY_ACTIVE') {
+          const linguisticDictionarySnapshot = await LoadNewsletterLinguisticDictionary(
+            validatedRequest.preferredLinguisticLocaleIdentifier,
+            correlationIdentifier,
+          );
 
-        await DispatchNewsletterVerification({
-          targetIdentifierLiteral: normalizedEmailAddressLiteral,
-          targetChannelLiteral: validatedRequest.verificationChannelPreference,
-          securityTokenLiteral: securityVerificationTokenLiteral,
-          linguisticDictionary: linguisticDictionarySnapshot,
-          correlationIdentifier,
-          infrastructureSecrets: {
-            resendApiKeySecret: infrastructureSnapshot.RESEND_API_KEY,
-            resendFromEmailLiteral: infrastructureSnapshot.RESEND_FROM_EMAIL,
-          },
-        });
+          await DispatchNewsletterVerification({
+            targetIdentifierLiteral: normalizedEmailAddressLiteral,
+            targetChannelLiteral: validatedRequest.verificationChannelPreference,
+            securityTokenLiteral: securityVerificationTokenLiteral,
+            linguisticDictionary: linguisticDictionarySnapshot,
+            correlationIdentifier,
+            localeIdentifier: validatedRequest.preferredLinguisticLocaleIdentifier,
+            siteBaseUrlLiteral: infrastructureSnapshot.NEXT_PUBLIC_SITE_URL,
+            infrastructureSecrets: {
+              resendApiKeySecret: infrastructureSnapshot.RESEND_API_KEY,
+              resendFromEmailLiteral: infrastructureSnapshot.RESEND_FROM_EMAIL,
+            },
+          });
+        }
 
         void EmitTelemetrySignal({
           occurrenceTimestampISO: new Date().toISOString(),
@@ -165,27 +175,21 @@ export const ProcessNewsletterSubscriptionRequest = async (
           moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
           operationCodeLiteral: SUBSCRIPTION_REQUESTED_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral: 'NEWSLETTER.LOGS.SUBSCRIPTION_REQUESTED',
+          messageContentLiteral: 'Solicitud de suscripción ciudadana procesada nominalmente.',
           semanticIntentTag: 'NEWSLETTER_CONVERSION_START',
           contextMetadataSnapshot: Object.freeze({
             preferredLocaleIdentifier: validatedRequest.preferredLinguisticLocaleIdentifier,
             citizenMaskLiteral: maskedCommunicationIdentifierLiteral,
+            persistenceOutcomeLiteral,
           }),
         });
 
         return correlationIdentifier;
       } catch (caughtExecutionError: unknown) {
-        const normalizedException =
-          caughtExecutionError instanceof GlobalBaseException
-            ? caughtExecutionError
-            : MapHttpErrorToException(500, 'NEWSLETTER.ERRORS.ORCHESTRATION_FAULT', {
-                originalErrorLiteral:
-                  caughtExecutionError instanceof Error
-                    ? caughtExecutionError.message
-                    : String(caughtExecutionError),
-                correlationIdentifier,
-              });
-
+        const normalizedException = normalizeSubscriptionOrchestrationError(
+          caughtExecutionError,
+          correlationIdentifier,
+        );
         const isClientFaultBoolean = normalizedException.httpStatusCodeNumeric < 500;
 
         void EmitTelemetrySignal({
@@ -206,7 +210,6 @@ export const ProcessNewsletterSubscriptionRequest = async (
         });
 
         ReportForensicException(normalizedException, correlationIdentifier);
-
         throw normalizedException;
       }
     },

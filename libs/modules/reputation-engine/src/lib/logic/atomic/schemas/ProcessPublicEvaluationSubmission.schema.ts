@@ -1,4 +1,5 @@
 /**
+ * @file libs/modules/reputation-engine/src/lib/logic/atomic/schemas/ProcessPublicEvaluationSubmission.schema.ts
  * @section Reputation Contracts - Evaluation Submission Result Schema (Atom)
  * @description Contrato Zod inmutable que estructura el resultado consolidado del
  * procesamiento de una evaluación ciudadana, integrando el pulso validado, el dictamen
@@ -17,22 +18,16 @@ import { PublicEvaluationPulseSchema } from '../../../schemas/PublicEvaluationPu
 import { VeracityAnalysisSchema } from '../../../schemas/VeracityAnalysis.schema';
 
 /**
- * @name PublicEvaluationSubmissionResultSchema
- * @description Contrato inmutable de salida emitido tras validar y auditar una evaluación pública.
+ * Contrato inmutable de salida emitido tras validar y auditar una evaluación pública.
  */
 export const PublicEvaluationSubmissionResultSchema = z
   .object({
-    /** Pulso de evaluación purificado mediante `PublicEvaluationPulseSchema`. */
     validatedPulseSnapshot: PublicEvaluationPulseSchema.describe(
       'Snapshot inmutable del pulso de evaluación ciudadana validado.',
     ),
-
-    /** Resultado de la auditoría ética y de veracidad cuando existe comentario cualitativo. */
     veracityAuditMetadata: VeracityAnalysisSchema.optional().describe(
       'Dictamen opcional de veracidad emitido por el motor de análisis cognitivo.',
     ),
-
-    /** Identificador UUID v4 único para trazabilidad forense distribuida. */
     correlationIdentifier: z
       .string()
       .trim()

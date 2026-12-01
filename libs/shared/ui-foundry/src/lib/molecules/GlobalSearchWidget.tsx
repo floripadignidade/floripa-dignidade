@@ -1,208 +1,238 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Global Search Widget (Orchestrator)
- * @description Orquestador de descubrimiento institucional. Ensambla el sensor de
- * hardware, la entrada de datos y los átomos de feedback visual. Implementa
- * el patrón 'Search-as-you-type' con telemetría de intención y protección
- * contra ráfagas de cómputo (SRE Performance).
+ * @file libs/shared/ui-foundry/src/lib/molecules/GlobalSearchWidget.tsx
+ * @section UI Foundry - Global Search Widget (Molecule)
+ * @description Campo de búsqueda ciudadana instantánea con atajo de teclado (`Ctrl/Cmd+K`),
+ * consulta debounced (`250 ms`) hacia `GET /api/search`, cancelación `AbortController`
+ * y telemetría SRE conforme a `TelemetrySignalSchema`.
  *
- * Protocolo OEDP-V17.0 - Swarm Intelligence & High Performance SRE.
- * SANEADO Zenith: Erradicación de entropía visual (Fix sort-imports),
- * purga definitiva de supresiones TS7016 y cumplimiento de Prosa ISO 11179.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
  *
- * @author Neural Sentinel (IA) en colaboración con Raz Podestá
+ * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-/**
- * 🛡️ LEY DE SOBERANÍA FÍSICA:
- * El Santuario de Tipos en 'index.d.ts' proporciona la resolución limpia
- * de las librerías de terceros, protegiendo el Main Thread.
- */
-import { Command, Loader2, Search as SearchIcon } from 'lucide-react';
-
-/* 1. Infraestructura Core y Utilidades (Sovereign Swarm - Clean Paths) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
-
+import {
+  GlobalSearchWidgetPropertiesSchema,
+  type IGlobalSearchWidgetProperties,
+  type IGlobalSearchWidgetPropertiesInput,
+} from '@floripa-dignidade/shared-ui-contracts';
 import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
 
-/* 2. Planos y Contratos (Blueprints Layer - Redirección de ADN) */
-import { GlobalSearchWidgetPropertiesSchema } from '@floripa-dignidade/shared-ui-contracts';
-import type { IGlobalSearchWidgetProperties } from '@floripa-dignidade/shared-ui-contracts';
-
-/* 3. Enjambre Atómico Local (Hooks & Atoms) */
+import { type ISearchFeedbackResultItem, SearchFeedbackPanel } from './atoms/SearchFeedbackPanel';
 import { useSearchHardwareSentry } from './hooks/useSearchHardwareSentry';
-import { SearchFeedbackPanel } from './atoms/SearchFeedbackPanel';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const ORCHESTRATOR_IDENTIFIER = 'GLOBAL_SEARCH_WIDGET_ORCHESTRATOR';
+const WIDGET_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('GLOBAL_SEARCH_WIDGET_UI');
+const SEARCH_FOCUS_OPERATION_CODE = OperationCodeSchema.parse('SEARCH_WIDGET_FOCUSED');
+const SEARCH_QUERY_OPERATION_CODE = OperationCodeSchema.parse('SEARCH_QUERY_DISPATCHED');
+const SEARCH_DEBOUNCE_IN_MILLISECONDS_QUANTITY = 250;
 
-/**
- * @private Sub-Aparato: SearchStatusIcon (Atom)
- * @description Encargado exclusivamente de la señalética visual de estado.
- * Protegido por 'memo' para evitar re-renderizados durante el flujo de datos.
- */
-const SearchStatusIcon: React.FC<{
-  readonly isAlgorithmExecutingBoolean: boolean;
-  readonly isInputFocusedBoolean: boolean;
-}> = memo(({ isAlgorithmExecutingBoolean, isInputFocusedBoolean }) => {
-  if (isAlgorithmExecutingBoolean) {
-    return <Loader2 size={18} className="text-amber-500 animate-spin" aria-hidden="true" />;
+interface ISearchGatewayResponse {
+  readonly isOperationSuccessfulBoolean?: boolean;
+  readonly resultsCollection?: readonly ISearchFeedbackResultItem[];
+}
+
+const fetchPortalSearchResultsAction = async (
+  trimmedQueryLiteral: string,
+  activeLocaleIdentifier: string,
+  abortSignal: AbortSignal,
+): Promise<readonly ISearchFeedbackResultItem[]> => {
+  const correlationIdentifier = ResolveCorrelationIdentifier();
+  const endpointUrlLiteral =
+    `/api/search?query=${encodeURIComponent(trimmedQueryLiteral)}` +
+    `&locale=${encodeURIComponent(activeLocaleIdentifier)}&limit=6`;
+
+  const response = await globalThis.fetch(endpointUrlLiteral, {
+    method: 'GET',
+    headers: {
+      'X-Floripa-Correlation-ID': correlationIdentifier,
+    },
+    signal: abortSignal,
+  });
+
+  if (!response.ok) {
+    return [];
   }
-  return (
-    <SearchIcon
-      size={18}
-      className={isInputFocusedBoolean ? 'text-amber-500' : 'text-slate-400'}
-      aria-hidden="true"
-    />
-  );
-});
-SearchStatusIcon.displayName = 'SearchStatusIcon';
+
+  const payloadSnapshot = (await response.json()) as ISearchGatewayResponse;
+  return payloadSnapshot.resultsCollection ?? [];
+};
 
 /**
- * @private Sub-Aparato: SearchKeyboardHint (Atom)
- * @description Representación visual de accesibilidad para atajos de hardware.
+ * Molécula interactiva de búsqueda ciudadana conectada en tiempo real a `/api/search`.
  */
-const SearchKeyboardHint: React.FC<{ readonly isVisibleBoolean: boolean }> = memo(
-  ({ isVisibleBoolean }) => {
-    if (!isVisibleBoolean) return null;
-
-    return (
-      <div
-        className="hidden md:flex items-center gap-1 px-1.5 py-1 rounded-md bg-white border border-slate-200 text-[10px] font-black text-slate-400"
-        aria-hidden="true"
-      >
-        <Command size={10} aria-hidden="true" />
-        <span>K</span>
-      </div>
-    );
-  },
-);
-SearchKeyboardHint.displayName = 'SearchKeyboardHint';
-
-/**
- * Componente principal encargado del descubrimiento universal.
- * Implementa el patrón "Sovereign UI": validación de ADN en entrada y telemetría de salida.
- *
- * @param propertiesSnapshot - Propiedades de configuración y etiquetas localizadas.
- * @returns {React.ReactElement} Interfaz de búsqueda purificada y ensamblada.
- */
-export const GlobalSearchWidget: React.FC<Partial<IGlobalSearchWidgetProperties>> = (
-  propertiesSnapshot,
+export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = (
+  unvalidatedProps,
 ) => {
-  // 1. ADUANA DE ADN: Purificación técnica mediante contrato soberano (Blueprints)
-  const validatedConfigurationSnapshot =
-    GlobalSearchWidgetPropertiesSchema.parse(propertiesSnapshot);
+  const validatedProperties: IGlobalSearchWidgetProperties = useMemo(
+    () => GlobalSearchWidgetPropertiesSchema.parse(unvalidatedProps),
+    [unvalidatedProps],
+  );
 
-  // 2. SENSORES DE HARDWARE (Hook Swarm)
-  const { inputHardwareReference, isInputFocusedBoolean, handleFocusAction, handleBlurAction } =
-    useSearchHardwareSentry(validatedConfigurationSnapshot.isKeyboardShortcutEnabled);
+  const [activeSearchQueryLiteral, setActiveSearchQueryLiteral] = useState<string>('');
+  const [isSearchingBoolean, setIsSearchingBoolean] = useState<boolean>(false);
+  const [isPanelDismissedBoolean, setIsPanelDismissedBoolean] = useState<boolean>(false);
+  const [searchResultsCollection, setSearchResultsCollection] = useState<
+    readonly ISearchFeedbackResultItem[]
+  >([]);
 
-  // 3. ESTADOS LÓGICOS ATÓMICOS (Prosa Booleana)
-  const [activeSearchQueryLiteral, setActiveSearchQueryLiteral] = useState('');
+  const {
+    placeholderLabelLiteral,
+    searchingFeedbackLabelLiteral,
+    keyboardShortcutBadgeLiteral,
+    searchAriaLabelLiteral,
+    activeLocaleIdentifier = 'pt-BR',
+    externalClassName,
+    onSearchQueryChanged,
+  } = validatedProperties;
 
-  const isAlgorithmExecutingBoolean =
-    activeSearchQueryLiteral.length >=
-    validatedConfigurationSnapshot.minimumCharacterQuantityToSearch;
+  const {
+    inputHardwareReference,
+    isInputFocusedBoolean,
+    handleFocusAction: activateHardwareFocusAction,
+    handleBlurAction: deactivateHardwareFocusAction,
+  } = useSearchHardwareSentry(true);
 
-  /**
-   * @section Saneamiento de Complejidad Visual (Pilar DRY)
-   * 🛡️ LEY SRE: Memoizamos la configuración visual para proteger los 120 FPS
-   * ante mutaciones de estado de foco o tipeo.
-   */
-  const derivedVisualConfigurationSnapshot = useMemo(() => {
-    const { externalClassName, placeholderTextLiteral, accessibilityConfiguration } =
-      validatedConfigurationSnapshot;
+  useEffect(() => {
+    const trimmedQueryLiteral = activeSearchQueryLiteral.trim();
+    if (trimmedQueryLiteral.length < 2) {
+      setSearchResultsCollection([]);
+      setIsSearchingBoolean(false);
+      return;
+    }
 
-    return {
-      containerMergedStylesLiteral: GlobalStyleClassMerger(
-        'relative w-full group',
-        externalClassName,
-      ),
-      inputFrameMergedStylesLiteral: GlobalStyleClassMerger(
-        'flex items-center gap-3 px-5 py-3 rounded-2xl border transition-all duration-500',
-        isInputFocusedBoolean
-          ? 'bg-white border-amber-500 shadow-xl'
-          : 'bg-slate-50 border-slate-200',
-      ),
-      computedPlaceholderLiteral:
-        propertiesSnapshot.labels?.inputPlaceholderLiteral ?? placeholderTextLiteral,
-      computedAriaLabelLiteral:
-        accessibilityConfiguration?.accessibilityLabelLiteral ??
-        propertiesSnapshot.labels?.inputPlaceholderLiteral ??
-        placeholderTextLiteral,
+    const abortController = new AbortController();
+    setIsSearchingBoolean(true);
+
+    const debounceTimerReference = setTimeout(() => {
+      void fetchPortalSearchResultsAction(
+        trimmedQueryLiteral,
+        activeLocaleIdentifier,
+        abortController.signal,
+      )
+        .then((resultsCollection) => {
+          if (!abortController.signal.aborted) {
+            setSearchResultsCollection(resultsCollection);
+            setIsSearchingBoolean(false);
+          }
+        })
+        .catch(() => {
+          if (!abortController.signal.aborted) {
+            setSearchResultsCollection([]);
+            setIsSearchingBoolean(false);
+          }
+        });
+    }, SEARCH_DEBOUNCE_IN_MILLISECONDS_QUANTITY);
+
+    return () => {
+      clearTimeout(debounceTimerReference);
+      abortController.abort();
     };
-  }, [isInputFocusedBoolean, validatedConfigurationSnapshot, propertiesSnapshot.labels]);
+  }, [activeLocaleIdentifier, activeSearchQueryLiteral]);
 
-  /**
-   * @section Gestión de Telemetría de Descubrimiento
-   * 🛡️ LEY ZENITH: Cada pulso de intención del ciudadano es un sensor de impacto social.
-   */
-  const handleInputChangeAction = useCallback(
+  const handleSearchInputChangeAction = useCallback(
     (changeEvent: React.ChangeEvent<HTMLInputElement>) => {
-      const targetSearchQueryLiteral = changeEvent.target.value;
-      setActiveSearchQueryLiteral(targetSearchQueryLiteral);
+      const newSearchValueLiteral = changeEvent.target.value;
+      setIsPanelDismissedBoolean(false);
+      setActiveSearchQueryLiteral(newSearchValueLiteral);
 
-      const isThresholdReachedBoolean =
-        targetSearchQueryLiteral.length ===
-        validatedConfigurationSnapshot.minimumCharacterQuantityToSearch;
+      if (onSearchQueryChanged) {
+        onSearchQueryChanged(newSearchValueLiteral);
+      }
 
-      if (isThresholdReachedBoolean) {
+      if (newSearchValueLiteral.trim().length >= 3) {
         void EmitTelemetrySignal({
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'SEARCH_INTENT_NOMINAL',
-          correlationIdentifier: GenerateCorrelationIdentifier(),
-          messageContentLiteral: `Intención de descubrimiento detectada: [${targetSearchQueryLiteral}]`,
-          semanticIntentTag: 'USER_DISCOVERY_START',
-          contextMetadataSnapshot: {
-            queryLengthQuantity: targetSearchQueryLiteral.length,
-          },
+          moduleIdentifierLiteral: WIDGET_MODULE_IDENTIFIER,
+          operationCodeLiteral: SEARCH_QUERY_OPERATION_CODE,
+          correlationIdentifier: ResolveCorrelationIdentifier(),
+          messageContentLiteral: 'Consulta de búsqueda ciudadana emitida.',
+          semanticIntentTag: 'UI_SEARCH_QUERY_INTENT',
+          contextMetadataSnapshot: Object.freeze({
+            queryLengthQuantity: newSearchValueLiteral.trim().length,
+          }),
         });
       }
     },
-    [validatedConfigurationSnapshot.minimumCharacterQuantityToSearch],
+    [onSearchQueryChanged],
   );
+
+  const handleFocusAction = useCallback(() => {
+    setIsPanelDismissedBoolean(false);
+    activateHardwareFocusAction();
+
+    void EmitTelemetrySignal({
+      occurrenceTimestampISO: new Date().toISOString(),
+      severityLevelLiteral: 'DEBUG',
+      moduleIdentifierLiteral: WIDGET_MODULE_IDENTIFIER,
+      operationCodeLiteral: SEARCH_FOCUS_OPERATION_CODE,
+      correlationIdentifier: ResolveCorrelationIdentifier(),
+      messageContentLiteral: 'Campo de búsqueda activado por ciudadano.',
+      semanticIntentTag: 'UI_SEARCH_FOCUSED',
+    });
+  }, [activateHardwareFocusAction]);
+
+  const handleResultSelectedAction = useCallback(() => {
+    setIsPanelDismissedBoolean(true);
+  }, []);
+
+  const isFeedbackPanelVisibleBoolean = isInputFocusedBoolean && !isPanelDismissedBoolean;
 
   return (
     <div
-      className={derivedVisualConfigurationSnapshot.containerMergedStylesLiteral}
-      role="search"
-      data-testid={validatedConfigurationSnapshot.forensicTestIdentifier}
+      className={GlobalStyleClassMerger(
+        'relative flex w-full items-center lg:w-auto',
+        externalClassName,
+      )}
     >
-      {/* ÁTOMO A: Marco de Entrada (Input Frame Swarm) */}
-      <div className={derivedVisualConfigurationSnapshot.inputFrameMergedStylesLiteral}>
-        {/* ÁTOMO B: Indicador de Estado (Icon Delegation Memoized) */}
-        <SearchStatusIcon
-          isAlgorithmExecutingBoolean={isAlgorithmExecutingBoolean}
-          isInputFocusedBoolean={isInputFocusedBoolean}
-        />
-
+      <div
+        className={GlobalStyleClassMerger(
+          'relative flex min-h-[44px] w-full items-center rounded-md border px-3 py-1.5 transition-all duration-200 lg:w-64',
+          isInputFocusedBoolean
+            ? 'border-amber-500 bg-white ring-2 ring-amber-500/20 lg:w-72'
+            : 'border-slate-300 bg-slate-100/80 hover:border-navy-900/40 hover:bg-white',
+        )}
+      >
+        <Search className="mr-2 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
         <input
           ref={inputHardwareReference}
           type="search"
+          role="searchbox"
           value={activeSearchQueryLiteral}
-          onChange={handleInputChangeAction}
+          onChange={handleSearchInputChangeAction}
           onFocus={handleFocusAction}
-          onBlur={handleBlurAction}
-          placeholder={derivedVisualConfigurationSnapshot.computedPlaceholderLiteral}
-          className="flex-grow bg-transparent border-none outline-none text-sm font-bold text-slate-900 placeholder:text-slate-400"
-          aria-label={derivedVisualConfigurationSnapshot.computedAriaLabelLiteral}
-          autoComplete="off"
+          onBlur={deactivateHardwareFocusAction}
+          placeholder={placeholderLabelLiteral}
+          aria-label={searchAriaLabelLiteral}
+          className="w-full bg-transparent text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none"
         />
-
-        {/* ÁTOMO C: Señalética de Atajo (Keyboard Hint Delegation Memoized) */}
-        <SearchKeyboardHint isVisibleBoolean={!isAlgorithmExecutingBoolean} />
+        {!isInputFocusedBoolean && !activeSearchQueryLiteral && (
+          <kbd className="ml-2 hidden rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 lg:inline-block">
+            {keyboardShortcutBadgeLiteral}
+          </kbd>
+        )}
       </div>
 
-      {/* ÁTOMO D: Panel de Feedback Cognitivo (Molecule) */}
       <SearchFeedbackPanel
-        isVisibleBoolean={isInputFocusedBoolean && isAlgorithmExecutingBoolean}
-        label={propertiesSnapshot.labels?.searchingStatusLiteral ?? 'Explorando...'}
+        isVisibleBoolean={isFeedbackPanelVisibleBoolean}
+        isLoadingBoolean={isSearchingBoolean}
+        queryLiteral={activeSearchQueryLiteral}
+        searchingFeedbackLabelLiteral={searchingFeedbackLabelLiteral}
+        activeLocaleIdentifier={activeLocaleIdentifier}
+        resultsCollection={searchResultsCollection}
+        onResultSelectedAction={handleResultSelectedAction}
       />
     </div>
   );

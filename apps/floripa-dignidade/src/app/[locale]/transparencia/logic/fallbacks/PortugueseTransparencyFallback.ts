@@ -1,3 +1,5 @@
+// apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/PortugueseTransparencyFallback.ts
+
 /**
  * @file apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/PortugueseTransparencyFallback.ts
  * @section Transparency Gazette - Portuguese In-Memory Fallback (Atom)
@@ -57,6 +59,7 @@ export const PORTUGUESE_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
         'Cada pasta reúne um resumo executivo do período e os boletins vinculados a atos oficiais.',
       summaryHeadingLiteral: 'Resumo Executivo da Secretaria',
       sourcePrefixLiteral: 'Fonte:',
+      articleAccessLabelLiteral: 'Acessar',
       secretariatsCollection: [
         {
           secretariatIdentifier: 'SOCIAL_ASSISTANCE',

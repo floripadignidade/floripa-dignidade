@@ -1,5 +1,6 @@
 /**
- * @section Shared UI Foundry - Newsletter Telemetry i18n Schema (Atom)
+ * @file NewsletterSubscriptionTelemetryI18n.schema.ts
+ * @section Shared UI Foundry - Newsletter Telemetry i18n Schema
  * @description Contrato Zod inmutable para los literales telemétricos del flujo de suscripción.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).

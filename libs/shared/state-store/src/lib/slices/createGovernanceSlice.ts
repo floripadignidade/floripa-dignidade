@@ -1,109 +1,155 @@
 /**
- * @section State Slice - Liquid Democracy & Democratic Governance
- * @description Átomo encargado de gestionar la delegación de soberanía de voto,
- * la jerarquía de moderación por mérito y el rastro de favoritos del ciudadano.
+ * @file libs/shared/state-store/src/lib/slices/createGovernanceSlice.ts
+ * @section Shared State Store - Democratic Governance Slice
+ * @description Segmento de estado encargado de gestionar la delegación de mandato de voto,
+ * la colección de grupos favoritos y la antigüedad comunitaria con validación Zod en mutaciones.
  *
- * Protocolo OEDP-V17.0 - Sovereign Governance & Swarm Intelligence.
- * SANEADO Zenith: Resolución de fricción de opcionalidad (TS2345 / exactOptionalPropertyTypes).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Confiabilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import { z } from 'zod';
 import type { StateCreator } from 'zustand';
-import type { IGlobalStateADN } from '../schemas/GlobalState.schema';
 
-/**
- * 🛡️ SANEADO Zenith: Extracción de tipos nominales (Branded Types).
- * Se remueve la inferencia directa que heredaba 'undefined' (por el .optional() de Zod)
- * y se extrae el tipo base mediante utilidades de TypeScript (NonNullable)
- * para permitir la asignación segura del valor 'null' definido en el estado inicial.
- */
-type TCitizenIdentifier = NonNullable<IGlobalStateADN['identity']['activeCitizenIdentifier']>;
-type TGroupIdentifier = IGlobalStateADN['governance']['favoriteGroupsCollection'][0];
+import {
+  EmitTelemetrySignal,
+  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+} from '@floripa-dignidade/telemetry';
+
+import {
+  type IGlobalStateADN,
+  StateCitizenIdentifierSchema,
+  StateGroupIdentifierSchema,
+} from '../schemas/GlobalState.schema';
+
+const GOVERNANCE_SLICE_MODULE_IDENTIFIER: ModuleIdentifier =
+  ModuleIdentifierSchema.parse('STATE_GOVERNANCE_SLICE');
+
+const emitGovernanceValidationWarningAction = (
+  operationCodeLiteral: string,
+  messageContentLiteral: string,
+  validationIssuesSnapshot: Readonly<Record<string, unknown>>,
+): void => {
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'WARNING',
+    moduleIdentifierLiteral: GOVERNANCE_SLICE_MODULE_IDENTIFIER,
+    operationCodeLiteral: OperationCodeSchema.parse(operationCodeLiteral) as OperationCode,
+    correlationIdentifier: GenerateCorrelationIdentifier(),
+    messageContentLiteral,
+    semanticIntentTag: 'STATE_MUTATION_CONTRACT_WARNING',
+    contextMetadataSnapshot: Object.freeze(validationIssuesSnapshot),
+  });
+};
 
 /**
  * @interface IGovernanceActions
- * @description Acciones soberanas para el ejercicio de la democracia digital.
+ * @description Acciones validadas para la gestión de delegación de voto y grupos favoritos.
  */
 export interface IGovernanceActions {
-  /**
-   * Asigna un mandatario temporal o permanente para el ejercicio del voto delegado.
-   * Implementa el principio de Democracia Líquida.
-   */
+  /** Asigna un mandatario validado (UUID v4) para el ejercicio de delegación de voto. */
+  readonly DelegateVotingMandateAction: (mandataryIdentifier: string) => void;
+  /** Revoca cualquier delegación de voto activa. */
+  readonly RevokeVotingMandateAction: () => void;
+  /** @deprecated Utilizar `DelegateVotingMandateAction`. */
   readonly DelegateSovereigntyAction: (mandataryIdentifier: string) => void;
-
-  /**
-   * Revoca cualquier delegación activa y recupera el ejercicio directo de la soberanía.
-   */
+  /** @deprecated Utilizar `RevokeVotingMandateAction`. */
   readonly ReclaimSovereigntyAction: () => void;
-
-  /**
-   * Alterna el estado de un Action Hub en la colección de favoritos del ciudadano.
-   */
+  /** Alterna la pertenencia de un grupo validado (UUID v4) en la lista de favoritos. */
   readonly ToggleFavoriteGroupAction: (groupIdentifier: string) => void;
-
-  /**
-   * Actualiza el nivel de antigüedad tras una auditoría del Neural Sentinel.
-   */
+  /** Actualiza el nivel entero no negativo de antigüedad comunitaria. */
   readonly UpdateCommunitySeniorityAction: (seniorityLevel: number) => void;
 }
 
 /**
  * @name TGovernanceSlice
- * @description Unión del ADN estructural de gobernanza y sus motores de mutación.
+ * @description Unión inmutable del dominio de gobernanza y sus acciones de mutación.
  */
 export type TGovernanceSlice = IGlobalStateADN['governance'] & IGovernanceActions;
 
 /**
- * Generador de la rebanada de Gobernanza Democrática.
+ * Crea el segmento de gobernanza comunitaria y grupos favoritos para el almacén global.
+ *
+ * @param set - Mutador atómico proporcionado por Zustand.
+ * @returns {TGovernanceSlice} Estado inicial y acciones validadas de gobernanza.
  */
 export const createGovernanceSlice: StateCreator<TGovernanceSlice, [], [], TGovernanceSlice> = (
   set,
-) => ({
-  // --- 1. ESTADO INICIAL (ADN Gobernanza) ---
-  activeMandataryIdentifier: null,
-  isIdentityBiometricallyVerifiedBoolean: false,
-  communitySeniorityLevelQuantity: 0,
-  favoriteGroupsCollection: [],
+) => {
+  const delegateMandateAction = (mandataryIdentifier: string): void => {
+    const validationResult = StateCitizenIdentifierSchema.safeParse(mandataryIdentifier);
+    if (!validationResult.success) {
+      emitGovernanceValidationWarningAction(
+        'GOVERNANCE_MANDATARY_CONTRACT_VIOLATION',
+        'Identificador de mandatario inválido; mutación descartada para proteger persistencia.',
+        { validationIssuesCollection: validationResult.error.flatten().formErrors },
+      );
+      return;
+    }
 
-  // --- 2. ACCIONES SOBERANAS (Motores de Mutación) ---
+    set({ activeMandataryIdentifier: validationResult.data });
+  };
 
-  DelegateSovereigntyAction: (mandataryIdentifier) =>
-    set({
-      /**
-       * 🛡️ CASTING SOBERANO (Fix TS2345):
-       * Elevamos el string al tipo inmutable 'CitizenIdentifier'. Como 'TCitizenIdentifier'
-       * ahora está libre de 'undefined', el compilador acepta la mutación.
-       */
-      activeMandataryIdentifier: mandataryIdentifier as TCitizenIdentifier,
-    }),
+  const revokeMandateAction = (): void => {
+    set({ activeMandataryIdentifier: null });
+  };
 
-  ReclaimSovereigntyAction: () =>
-    set({
-      activeMandataryIdentifier: null,
-    }),
+  return {
+    activeMandataryIdentifier: null,
+    isIdentityBiometricallyVerifiedBoolean: false,
+    communitySeniorityLevelQuantity: 0,
+    favoriteGroupsCollection: [],
 
-  ToggleFavoriteGroupAction: (groupIdentifier) =>
-    set((state) => {
-      /**
-       * 🛡️ CASTING SOBERANO:
-       * Elevamos el parámetro 'string' a 'GroupIdentifier' para la comparación.
-       */
-      const sealedGroupIdentifier = groupIdentifier as TGroupIdentifier;
+    DelegateVotingMandateAction: delegateMandateAction,
+    RevokeVotingMandateAction: revokeMandateAction,
+    DelegateSovereigntyAction: delegateMandateAction,
+    ReclaimSovereigntyAction: revokeMandateAction,
 
-      const isGroupAlreadyFavoritedBoolean =
-        state.favoriteGroupsCollection.includes(sealedGroupIdentifier);
+    ToggleFavoriteGroupAction: (groupIdentifier: string): void => {
+      const validationResult = StateGroupIdentifierSchema.safeParse(groupIdentifier);
+      if (!validationResult.success) {
+        emitGovernanceValidationWarningAction(
+          'GOVERNANCE_GROUP_CONTRACT_VIOLATION',
+          'Identificador de grupo inválido; mutación descartada.',
+          { validationIssuesCollection: validationResult.error.flatten().formErrors },
+        );
+        return;
+      }
 
-      return {
-        favoriteGroupsCollection: isGroupAlreadyFavoritedBoolean
-          ? state.favoriteGroupsCollection.filter((id) => id !== sealedGroupIdentifier)
-          : [...state.favoriteGroupsCollection, sealedGroupIdentifier],
-      };
-    }),
+      const validatedGroupIdentifier = validationResult.data;
+      set((state) => {
+        const isGroupAlreadyFavoritedBoolean =
+          state.favoriteGroupsCollection.includes(validatedGroupIdentifier);
 
-  UpdateCommunitySeniorityAction: (seniorityLevel) =>
-    set({
-      communitySeniorityLevelQuantity: seniorityLevel,
-    }),
-});
+        return {
+          favoriteGroupsCollection: isGroupAlreadyFavoritedBoolean
+            ? state.favoriteGroupsCollection.filter(
+                (storedIdentifier) => storedIdentifier !== validatedGroupIdentifier,
+              )
+            : [...state.favoriteGroupsCollection, validatedGroupIdentifier],
+        };
+      });
+    },
+
+    UpdateCommunitySeniorityAction: (seniorityLevel: number): void => {
+      const validationResult = z.number().int().nonnegative().safeParse(seniorityLevel);
+      if (!validationResult.success) {
+        emitGovernanceValidationWarningAction(
+          'GOVERNANCE_SENIORITY_CONTRACT_VIOLATION',
+          'Nivel de antigüedad comunitaria inválido; se esperaba entero no negativo.',
+          { validationIssuesCollection: validationResult.error.flatten().formErrors },
+        );
+        return;
+      }
+
+      set({ communitySeniorityLevelQuantity: validationResult.data });
+    },
+  };
+};

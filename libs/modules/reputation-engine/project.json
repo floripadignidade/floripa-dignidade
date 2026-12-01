@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/modules/reputation-engine"],
       "options": {
-        "command": "tsc -p libs/modules/reputation-engine/tsconfig.lib.json"
+        "command": "tsc -p libs/modules/reputation-engine/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

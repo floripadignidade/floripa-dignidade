@@ -1,10 +1,12 @@
 /**
- * @section Financial Ingestion DNA - Internal Extraction Context
- * @description Define el contrato de integridad para la memoria volátil utilizada
- * durante el escaneo del libro Excel. Garantiza que el rastro entre filas sea
- * inmutable, tipado nominalmente y auditable por el Neural Sentinel.
+ * @file libs/engines/financial-ingestion-engine/src/lib/schemas/ExtractionContext.schema.ts
+ * @section Financial Ingestion - Internal Extraction Context
+ * @description Define el contrato estructural para el contexto en memoria utilizado
+ * durante el escaneo secuencial de libros Excel presupuestarios.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & ReadOnly Integrity.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Integridad).
+ *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
@@ -13,45 +15,66 @@ import { z } from 'zod';
 
 /**
  * @name ExtractionContextSchema
- * @description Aduana de ADN para el estado interno de la máquina de ingesta.
- * Estructura el rastro necesario para vincular cargos con montos mensuales.
+ * @description Contrato de validación estructural para el estado de la máquina de ingesta.
  */
 export const ExtractionContextSchema = z
   .object({
-    /**
-     * Nombre de la categoría de gasto activa capturada en la fila superior.
-     * Se utiliza para dar contexto a los registros de montos encontrados debajo.
-     */
+    /** Nombre institucional de la organización asociada al libro presupuestario. */
+    organizationNameLiteral: z
+      .string()
+      .trim()
+      .min(2)
+      .max(180)
+      .optional()
+      .describe('Nombre opcional de la organización ejecutora asociada al lote.'),
+
+    /** Nombre del proyecto presupuestario asociado al libro. */
+    projectNameLiteral: z
+      .string()
+      .trim()
+      .min(2)
+      .max(180)
+      .optional()
+      .describe('Nombre opcional del proyecto presupuestario asociado al lote.'),
+
+    /** Nombre de la categoría de gasto activa capturada en la fila superior. */
     activeCategorySpecificationLiteral: z
       .string()
       .describe('Literal técnico de la especificación presupuestaria activa.'),
 
-    /**
-     * Mapeo de índices de columna física hacia nombres de meses localizados.
-     * Las llaves deben ser numéricas (en formato string por restricción de Zod record).
-     */
+    /** Mapeo de índices de columna física hacia nombres de meses localizados. */
     monthHeadersMapping: z
       .record(z.string().regex(/^\d+$/), z.string())
-      .describe('Diccionario de correspondencia [Columna]: "Mes Año".'),
+      .readonly()
+      .describe('Diccionario inmutable de correspondencia [Columna]: "Mes Año".'),
 
-    /**
-     * Colección de registros capturados en memoria.
-     * Se almacenan como objetos planos antes de pasar por la aduana 'FinancialIngestionBatchSchema'.
-     */
+    /** Colección de registros capturados antes de la validación final en lote. */
     recordsCollection: z
       .array(z.record(z.string(), z.unknown()))
-      .describe('Búfer de registros recolectados durante el escaneo.'),
+      .readonly()
+      .describe('Colección de registros recolectados durante el escaneo.'),
 
-    /**
-     * Identificador de trazabilidad forense.
-     * Vincula el proceso de extracción con el rastro de telemetría global.
-     */
+    /** Identificador de correlación UUID v4 para trazabilidad distribuida. */
     correlationIdentifier: z
       .string()
+      .trim()
       .uuid()
-      .describe('ID de correlación único para el rastro de sangre digital.'),
+      .describe('Identificador de correlación único para trazabilidad SRE.'),
   })
-  .readonly(); // Inmutabilidad absoluta para el contrato externo.
+  .readonly()
+  .describe('Contrato inmutable del contexto interno de extracción XLSX.');
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type IExtractionContext = z.infer<typeof ExtractionContextSchema>;
+
+/**
+ * @interface IMutableExtractionContext
+ * @description Contrato interno acotado para la máquina de estados durante el recorrido de filas.
+ */
+export interface IMutableExtractionContext {
+  readonly organizationNameLiteral?: string;
+  readonly projectNameLiteral?: string;
+  activeCategorySpecificationLiteral: string;
+  readonly monthHeadersMapping: Readonly<Record<number, string>>;
+  readonly recordsCollection: Record<string, unknown>[];
+  readonly correlationIdentifier: string;
+}

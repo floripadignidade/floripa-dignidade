@@ -15,7 +15,7 @@
     "UNAUTHORIZED_IDENTITY_PROVIDER": "The requested identity provider does not have an institutional trust seal."
   },
   "authorityRoles": {
-    "INFRASTRUCTURE_CORE_AUDITOR": "Core Infrastructure Auditor (SRE)",
+    "INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR": "Administrative Infrastructure Auditor (SRE)",
     "PLATFORM_GLOBAL_MANAGER": "Global Platform Manager",
     "ORGANIZATION_ADMINISTRATOR": "Organization Administrator",
     "ORGANIZATION_OPERATOR": "Social Impact Operator",

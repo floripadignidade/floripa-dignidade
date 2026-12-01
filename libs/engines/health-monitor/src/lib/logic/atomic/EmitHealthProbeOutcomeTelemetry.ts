@@ -1,8 +1,9 @@
 /**
+ * @file libs/engines/health-monitor/src/lib/logic/atomic/EmitHealthProbeOutcomeTelemetry.ts
  * @section Health Monitor - Outcome Telemetry Dispatcher (Atom)
- * @description Átomo encargado exclusivamente de mapear el estado ontológico resuelto
- * (`UP`, `DEGRADED`, `DOWN`) hacia su severidad y literal localizado, emitiendo una
- * señal conforme a `TelemetrySignalSchema`.
+ * @description Átomo encargado exclusivamente de emitir una única señal SRE consolidada
+ * por sonda (`INFO` en `UP`, `WARNING` en `DEGRADED`, `CRITICAL` en `DOWN`) evitando
+ * alertas críticas triplicadas en fallos o vencimientos de tiempo.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Observabilidad).
@@ -35,6 +36,7 @@ export interface IEmitHealthProbeTelemetryParameters {
   readonly correlationIdentifier: CorrelationIdentifier;
   readonly dictionarySnapshot: IHealthMonitorI18n;
   readonly failureDiagnosticLiteral: string | undefined;
+  readonly httpStatusCodeNumeric: 200 | 503 | 504;
 }
 
 const STATUS_TO_SEVERITY_MAPPING: Readonly<Record<HealthStatus, SeverityLevel>> = Object.freeze({
@@ -64,7 +66,7 @@ const selectStatusMessageLiteral = (
 };
 
 /**
- * Emite de forma no bloqueante la señal telemétrica validada del resultado de la sonda.
+ * Emite de forma no bloqueante y consolidada la señal telemétrica del resultado de la sonda.
  *
  * @param parametersSnapshot - Servicio evaluado, estatus, latencia, correlación y diccionario.
  */
@@ -79,6 +81,7 @@ export const EmitHealthProbeOutcomeTelemetry = (
     correlationIdentifier,
     dictionarySnapshot,
     failureDiagnosticLiteral,
+    httpStatusCodeNumeric,
   } = parametersSnapshot;
 
   const severityLevelLiteral = STATUS_TO_SEVERITY_MAPPING[infrastructureHealthStatus];
@@ -102,6 +105,7 @@ export const EmitHealthProbeOutcomeTelemetry = (
     contextMetadataSnapshot: Object.freeze({
       targetServiceNameLiteral,
       infrastructureStatusLiteral: infrastructureHealthStatus,
+      httpStatusCodeNumeric,
       isNominalBoolean: infrastructureHealthStatus === 'UP',
       ...(failureDiagnosticLiteral !== undefined && { failureDiagnosticLiteral }),
     }),

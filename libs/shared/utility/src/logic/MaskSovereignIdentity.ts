@@ -1,14 +1,12 @@
 /**
- * @section Shared Utility Logic - Citizen Identity Privacy Masking Orchestrator
- * @description Orquestador de lógica pura encargado de coordinar la protección
- * perimetral y anonimización de datos sensibles de identificación personal (PII).
- * Implementa la salvaguarda de cumplimiento con la LGPD (Lei 13.709/2018), delegando
- * el enmascaramiento físico en átomos de estrategia especializados bajo rastro de
- * telemetría forense inalterable y tipado nominal sellado.
+ * @file libs/shared/utility/src/logic/MaskSovereignIdentity.ts
+ * @section Shared Utility - Citizen Identity Privacy Masking Orchestrator
+ * @description Orquestador de lógica pura encargado de coordinar el enmascaramiento
+ * de datos personales (PII) en cumplimiento de la LGPD (Lei 13.709/2018), delegando
+ * en estrategias especializadas bajo `TraceExecutionTime` y tipado nominal sellado.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Seguridad y Mantenibilidad).
- * SANEADO Turbopack: Erradicación definitiva de extensiones '.js' a favor de Rutas Limpias (Extensionless).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -16,62 +14,78 @@
 
 import { z } from 'zod';
 
-/* 1. Infraestructura Core de Telemetría y Trazabilidad */
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 2. Contratos de ADN Estructural (Rutas Limpias - Extensionless) */
+import { ApplyBrazilianDocumentMask } from './masking/ApplyBrazilianDocumentMask';
+import { ApplyCitizenNameMask } from './masking/ApplyCitizenNameMask';
+import { ApplyElectronicMailMask } from './masking/ApplyElectronicMailMask';
 import {
   type IMaskIdentityParameters,
   MaskIdentityParametersSchema,
   type TIdentityMaskingStrategy,
 } from './schemas/MaskSovereignIdentity.schema';
 
-/* 3. Enjambre Atómico de Estrategias de Anonimización (Rutas Limpias) */
-import { ApplyBrazilianDocumentMask } from './masking/ApplyBrazilianDocumentMask';
-import { ApplyCitizenNameMask } from './masking/ApplyCitizenNameMask';
-import { ApplyElectronicMailMask } from './masking/ApplyElectronicMailMask';
+const MASKING_ORCHESTRATOR_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'PRIMARY_PRIVACY_PROTECTION_ORCHESTRATOR',
+);
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const MASKING_ORCHESTRATOR_IDENTIFIER =
-  'PRIMARY_PRIVACY_PROTECTION_ORCHESTRATOR' as ModuleIdentifier;
+const MASKING_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXECUTE_PII_PROTECTION_TRANSACTION',
+);
+
+const MASKING_VIOLATION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'MASKING_CONTRACT_VIOLATION',
+);
+
+const PRIVACY_SHIELD_APPLIED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('PRIVACY_SHIELD_APPLIED');
 
 /**
  * @name MaskedIdentityLiteralSchema
- * @description Contrato Zod con sellado de marca nominal para literales de identidad anonimizados.
+ * @description Contrato Zod con marca nominal para literales de identidad enmascarados.
  */
 export const MaskedIdentityLiteralSchema = z
   .string()
   .min(1, { message: 'LA_IDENTIDAD_ENMASCARADA_NO_PUEDE_ESTAR_VACIA' })
   .brand<'MaskedIdentityLiteral'>();
 
-/** Tipo nominal inmutable para la representación anonimizada de una identidad protegida. */
 export type TMaskedIdentityLiteral = z.infer<typeof MaskedIdentityLiteralSchema>;
 
+const MASKING_STRATEGIES_MAPPING: Readonly<
+  Record<TIdentityMaskingStrategy, (unmaskedValueLiteral: string) => string>
+> = Object.freeze({
+  BRAZILIAN_DOCUMENT: ApplyBrazilianDocumentMask,
+  CITIZEN_NAME: ApplyCitizenNameMask,
+  ELECTRONIC_MAIL: (electronicMailInputLiteral: string) =>
+    ApplyElectronicMailMask(electronicMailInputLiteral.toLowerCase()),
+});
+
 /**
- * Ejecuta la anonimización de una identidad ciudadana basada en la estrategia solicitada.
- * Implementa medición de latencia en la ejecución, validación de contrato de entrada
- * y delegación en funciones puras deterministas.
+ * Ejecuta el enmascaramiento determinista de una identidad ciudadana según la estrategia indicada.
  *
- * @param maskingParametersSnapshot - Snapshot inmutable conteniendo el dato sensible y la estrategia de máscara.
- * @returns {Promise<TMaskedIdentityLiteral>} Promesa que resuelve en la cadena de identidad anonimizada y sellada nominalmente.
+ * @param maskingParametersSnapshot - Snapshot inmutable con dato sensible y estrategia.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional para enlazar trazabilidad.
+ * @returns {Promise<TMaskedIdentityLiteral>} Identidad enmascarada sellada nominalmente.
  */
 export const MaskCitizenIdentity = async (
   maskingParametersSnapshot: IMaskIdentityParameters,
+  correlationIdentifierFallback?: string,
 ): Promise<TMaskedIdentityLiteral> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     MASKING_ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_PII_PROTECTION_TRANSACTION' as OperationCode,
+    MASKING_TRACE_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<TMaskedIdentityLiteral> => {
-      // 1. VALIDACIÓN PERIMETRAL DE ENTRADA (Contract Guard)
       const validationResultSnapshot =
         MaskIdentityParametersSchema.safeParse(maskingParametersSnapshot);
 
@@ -80,66 +94,49 @@ export const MaskCitizenIdentity = async (
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'WARNING',
           moduleIdentifierLiteral: MASKING_ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'MASKING_CONTRACT_VIOLATION' as OperationCode,
+          operationCodeLiteral: MASKING_VIOLATION_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral:
             'Violación de contrato en parámetros de anonimización de identidad.',
           semanticIntentTag: 'PII_VALIDATION_WARNING',
-          contextMetadataSnapshot: {
-            validationIssuesCollection: validationResultSnapshot.error.flatten(),
-          },
+          contextMetadataSnapshot: Object.freeze({
+            validationIssuesCollection: Object.freeze(validationResultSnapshot.error.flatten()),
+          }),
         });
 
-        return 'IDENTITY_PROTECTION_FAULT' as TMaskedIdentityLiteral;
+        return MaskedIdentityLiteralSchema.parse('IDENTITY_PROTECTION_FAULT');
       }
 
       const { rawIdentityLiteral, maskingStrategyLiteral } = validationResultSnapshot.data;
+      const trimmedInputLiteral = rawIdentityLiteral.trim();
 
-      // 2. FILTRO DE ATOMICIDAD: Validación de contenido mínimo
-      if (!rawIdentityLiteral || rawIdentityLiteral.trim() === '') {
-        return 'PROTECTED_SENSITIVE_DATA' as TMaskedIdentityLiteral;
+      if (trimmedInputLiteral.length === 0) {
+        return MaskedIdentityLiteralSchema.parse('PROTECTED_SENSITIVE_DATA');
       }
 
-      // 3. NORMALIZACIÓN TÉCNICA INSTITUCIONAL (ISO/IEC 11179)
-      const normalizedInputLiteral = rawIdentityLiteral.toUpperCase().trim();
-
-      // 4. TRIAJE DETERMINISTA DE ESTRATEGIAS (Swarm Delegation)
-      const maskingStrategiesMapping: Record<
-        TIdentityMaskingStrategy,
-        (unmaskedValueLiteral: string) => string
-      > = {
-        BRAZILIAN_DOCUMENT: ApplyBrazilianDocumentMask,
-        CITIZEN_NAME: ApplyCitizenNameMask,
-        ELECTRONIC_MAIL: (electronicMailInputLiteral: string) =>
-          ApplyElectronicMailMask(electronicMailInputLiteral.toLowerCase()),
-      };
-
-      const executeMaskingAction = maskingStrategiesMapping[maskingStrategyLiteral];
-
+      const normalizedInputLiteral = trimmedInputLiteral.toUpperCase();
+      const executeMaskingAction = MASKING_STRATEGIES_MAPPING[maskingStrategyLiteral];
       const anonymizedIdentityResultLiteral = executeMaskingAction(normalizedInputLiteral);
 
-      // 5. REPORTE DE TELEMETRÍA FORENSE (Visibilidad Operativa)
       void EmitTelemetrySignal({
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'DEBUG',
         moduleIdentifierLiteral: MASKING_ORCHESTRATOR_IDENTIFIER,
-        operationCodeLiteral: 'PRIVACY_SHIELD_APPLIED' as OperationCode,
+        operationCodeLiteral: PRIVACY_SHIELD_APPLIED_OPERATION_CODE,
         correlationIdentifier,
         messageContentLiteral: `Protocolo LGPD aplicado exitosamente mediante estrategia [${maskingStrategyLiteral}].`,
         semanticIntentTag: 'PII_PROTECTION_ENFORCEMENT',
-        contextMetadataSnapshot: {
+        contextMetadataSnapshot: Object.freeze({
           maskingStrategyLiteral,
-        },
+        }),
       });
 
-      return anonymizedIdentityResultLiteral as TMaskedIdentityLiteral;
+      return MaskedIdentityLiteralSchema.parse(anonymizedIdentityResultLiteral);
     },
   );
 };
 
 /**
- * @name MaskSovereignIdentity
- * @description Alias institucional de compatibilidad histórica para prevenir roturas en el monorepo.
- * @deprecated Utilizar canónicamente 'MaskCitizenIdentity' bajo el estándar OEDP-V18.1.
+ * @deprecated Utilizar `MaskCitizenIdentity` bajo el estándar OEDP-V18.1.
  */
 export const MaskSovereignIdentity = MaskCitizenIdentity;

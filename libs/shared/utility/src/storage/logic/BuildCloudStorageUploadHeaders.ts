@@ -1,8 +1,9 @@
 /**
- * @section Storage Logic - Upload HTTP Headers Builder (Atom)
+ * @file libs/shared/utility/src/storage/logic/BuildCloudStorageUploadHeaders.ts
+ * @section Storage Logic - Upload HTTP Headers Builder
  * @description Átomo de lógica pura encargado de ensamblar y sellar inmutablemente
  * las cabeceras HTTP de autenticación, tipo de contenido, caché e idempotencia
- * requeridas por el gateway de almacenamiento cloud (Supabase Storage / S3 REST).
+ * requeridas por Supabase Storage / S3 REST.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Seguridad y Mantenibilidad).

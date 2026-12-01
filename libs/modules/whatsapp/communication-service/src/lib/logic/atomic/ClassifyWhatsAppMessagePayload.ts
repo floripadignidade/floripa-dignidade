@@ -1,10 +1,9 @@
 /**
+ * @file libs/modules/whatsapp/communication-service/src/lib/logic/atomic/ClassifyWhatsAppMessagePayload.ts
  * @section WhatsApp Logic - Message Payload Classifier (Atom)
- * @description Átomo de lógica pura encargado de inspeccionar y clasificar el tipo de
- * mensaje entrante conforme a la especificación de Meta WhatsApp Cloud API
- * (text, image, video, audio, voice, location, document, reaction, interactive, button).
- * Implementa despacho por mapa inmutable de estrategias para mantener complejidad ciclomática
- * mínima, validar la frontera de entrada y garantizar salidas certificadas con Zod.
+ * @description Átomo de lógica pura encargado de clasificar el tipo de mensaje entrante
+ * de Meta WhatsApp Cloud API mediante mapa inmutable de estrategias hacia los subsistemas
+ * del ecosistema con salidas certificadas por Zod.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Isomorphic).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad y Confiabilidad).
@@ -25,19 +24,25 @@ type TMessageClassifierStrategy = (
   messageSnapshot: IWhatsAppMessage,
 ) => IWhatsAppMessageClassification;
 
-const extractMediaPayloadSnapshot = (messageSnapshot: IWhatsAppMessage) => {
-  return (
-    messageSnapshot.image ??
-    messageSnapshot.video ??
-    messageSnapshot.audio ??
-    messageSnapshot.voice ??
-    messageSnapshot.document
-  );
-};
+interface IExtractedMediaAssetSummary {
+  readonly id?: string | undefined;
+  readonly mime_type?: string | undefined;
+  readonly sha256?: string | undefined;
+}
+
+const resolveIncomingMediaAssetAction = (
+  messageSnapshot: IWhatsAppMessage,
+): IExtractedMediaAssetSummary | undefined =>
+  [
+    messageSnapshot.image,
+    messageSnapshot.video,
+    messageSnapshot.audio,
+    messageSnapshot.voice,
+    messageSnapshot.document,
+  ].find((mediaCandidate) => mediaCandidate !== undefined);
 
 const classifyTextMessageStrategy: TMessageClassifierStrategy = (messageSnapshot) => {
-  const rawTextBodyLiteral = messageSnapshot.text?.body ?? '';
-  const sanitizedTextBodyLiteral = rawTextBodyLiteral.trim();
+  const sanitizedTextBodyLiteral = (messageSnapshot.text?.body ?? '').trim();
   const hasBodyContentBoolean = sanitizedTextBodyLiteral.length > 0;
 
   return WhatsAppMessageClassificationSchema.parse({
@@ -54,82 +59,56 @@ const classifyTextMessageStrategy: TMessageClassifierStrategy = (messageSnapshot
 };
 
 const classifyMediaMessageStrategy: TMessageClassifierStrategy = (messageSnapshot) => {
-  const mediaPayloadSnapshot = extractMediaPayloadSnapshot(messageSnapshot);
-  const mediaAssetIdentifier = mediaPayloadSnapshot ? mediaPayloadSnapshot.id : 'UNKNOWN_MEDIA_ID';
-  const mimeTypeLiteral = mediaPayloadSnapshot
-    ? mediaPayloadSnapshot.mime_type
-    : 'application/octet-stream';
-  const hasExtractableContentBoolean = Boolean(mediaPayloadSnapshot?.id);
-  const hasIntegrityHashBoolean = Boolean(mediaPayloadSnapshot?.sha256);
+  const mediaPayloadSnapshot = resolveIncomingMediaAssetAction(messageSnapshot);
 
   return WhatsAppMessageClassificationSchema.parse({
     metaMessageIdentifier: messageSnapshot.id,
     messageTypeLiteral: messageSnapshot.type,
     targetSubsystemLiteral: 'FORENSIC_MULTIMEDIA_EVIDENCE',
-    hasExtractableContentBoolean,
-    summaryDescriptionLiteral: `Evidencia multimedia ciudadana (${messageSnapshot.type}) para custodia en la bóveda.`,
+    hasExtractableContentBoolean: Boolean(mediaPayloadSnapshot?.id),
+    summaryDescriptionLiteral: `Evidencia multimedia ciudadana (${messageSnapshot.type}) para custodia institucional.`,
     classificationMetadata: Object.freeze({
-      mediaAssetIdentifier,
-      mimeTypeLiteral,
-      hasIntegrityHashBoolean,
+      mediaAssetIdentifier: mediaPayloadSnapshot?.id ?? 'UNKNOWN_MEDIA_ID',
+      mimeTypeLiteral: mediaPayloadSnapshot?.mime_type ?? 'application/octet-stream',
+      hasIntegrityHashBoolean: Boolean(mediaPayloadSnapshot?.sha256),
     }),
   });
 };
 
 const classifyLocationMessageStrategy: TMessageClassifierStrategy = (messageSnapshot) => {
-  const locationPayloadSnapshot = messageSnapshot.location;
-
-  if (!locationPayloadSnapshot) {
-    return WhatsAppMessageClassificationSchema.parse({
-      metaMessageIdentifier: messageSnapshot.id,
-      messageTypeLiteral: messageSnapshot.type,
-      targetSubsystemLiteral: 'TERRITORIAL_VULNERABILITY_POINT',
-      hasExtractableContentBoolean: false,
-      summaryDescriptionLiteral:
-        'Coordenada geográfica ciudadana para mapeo de vulnerabilidad territorial.',
-      classificationMetadata: Object.freeze({
-        latitudeNumeric: 0,
-        longitudeNumeric: 0,
-        hasPlaceNameBoolean: false,
-      }),
-    });
-  }
-
-  const hasValidCoordinatesBoolean =
-    typeof locationPayloadSnapshot.latitude === 'number' &&
-    typeof locationPayloadSnapshot.longitude === 'number';
-  const hasPlaceNameBoolean = Boolean(locationPayloadSnapshot.name);
+  const locationSnapshot = messageSnapshot.location;
 
   return WhatsAppMessageClassificationSchema.parse({
     metaMessageIdentifier: messageSnapshot.id,
     messageTypeLiteral: messageSnapshot.type,
     targetSubsystemLiteral: 'TERRITORIAL_VULNERABILITY_POINT',
-    hasExtractableContentBoolean: hasValidCoordinatesBoolean,
+    hasExtractableContentBoolean:
+      typeof locationSnapshot?.latitude === 'number' &&
+      typeof locationSnapshot?.longitude === 'number',
     summaryDescriptionLiteral:
       'Coordenada geográfica ciudadana para mapeo de vulnerabilidad territorial.',
     classificationMetadata: Object.freeze({
-      latitudeNumeric: locationPayloadSnapshot.latitude,
-      longitudeNumeric: locationPayloadSnapshot.longitude,
-      hasPlaceNameBoolean,
+      latitudeNumeric: locationSnapshot?.latitude ?? 0,
+      longitudeNumeric: locationSnapshot?.longitude ?? 0,
+      hasPlaceNameBoolean: Boolean(locationSnapshot?.name),
     }),
   });
 };
 
-const classifyInteractionPulseStrategy: TMessageClassifierStrategy = (messageSnapshot) => {
-  return WhatsAppMessageClassificationSchema.parse({
+const classifyInteractionPulseStrategy: TMessageClassifierStrategy = (messageSnapshot) =>
+  WhatsAppMessageClassificationSchema.parse({
     metaMessageIdentifier: messageSnapshot.id,
     messageTypeLiteral: messageSnapshot.type,
     targetSubsystemLiteral: 'CIVIC_INTERACTION_PULSE',
     hasExtractableContentBoolean: true,
-    summaryDescriptionLiteral: `Interacción interactiva o reacción ciudadana (${messageSnapshot.type}).`,
+    summaryDescriptionLiteral: `Interacción o reacción ciudadana (${messageSnapshot.type}).`,
     classificationMetadata: Object.freeze({
       interactionTypeLiteral: messageSnapshot.type,
     }),
   });
-};
 
-const classifyUnhandledSignalStrategy: TMessageClassifierStrategy = (messageSnapshot) => {
-  return WhatsAppMessageClassificationSchema.parse({
+const classifyUnhandledSignalStrategy: TMessageClassifierStrategy = (messageSnapshot) =>
+  WhatsAppMessageClassificationSchema.parse({
     metaMessageIdentifier: messageSnapshot.id,
     messageTypeLiteral: messageSnapshot.type,
     targetSubsystemLiteral: 'UNHANDLED_SIGNAL_TYPE',
@@ -139,7 +118,6 @@ const classifyUnhandledSignalStrategy: TMessageClassifierStrategy = (messageSnap
       unhandledTypeLiteral: messageSnapshot.type,
     }),
   });
-};
 
 const MESSAGE_CLASSIFIER_STRATEGIES_REGISTRY: ReadonlyMap<string, TMessageClassifierStrategy> =
   new Map<string, TMessageClassifierStrategy>([
@@ -157,10 +135,6 @@ const MESSAGE_CLASSIFIER_STRATEGIES_REGISTRY: ReadonlyMap<string, TMessageClassi
 
 /**
  * Clasifica de forma determinista el mensaje recibido según su medio y propósito funcional.
- *
- * @param messageSnapshot - Mensaje individual extraído del payload del webhook de Meta.
- * @returns {IWhatsAppMessageClassification} Descriptor clasificado, validado e inmutable.
- * @throws {ValidationException} Si el mensaje carece de identificador o tipo estructural.
  */
 export const ClassifyWhatsAppMessagePayload = (
   messageSnapshot: IWhatsAppMessage,

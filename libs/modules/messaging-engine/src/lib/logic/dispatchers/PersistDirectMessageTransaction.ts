@@ -1,39 +1,81 @@
 /**
- * @section Messaging Logic - Physical Persistence Dispatcher
- * @description Átomo encargado exclusivamente de la comunicación I/O con
- * el Tier de Datos. Implementa el protocolo Stateless para el Edge Runtime.
+ * @file libs/modules/messaging-engine/src/lib/logic/dispatchers/PersistDirectMessageTransaction.ts
+ * @section Messaging Logic - Direct Message Persistence Dispatcher (Atom)
+ * @description Átomo I/O encargado de insertar mensajes directos en
+ * `public.direct_messages_ledger` con timeout SRE (`10_000 ms`) y correlación distribuida.
  *
- * Protocolo OEDP-V16.0 - Hardware Isolation & Network Resilience.
- * SANEADO Zenith: Inyección de cabeceras pre-validadas (DRY Enforcement).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-import { InternalSystemException } from '@floripa-dignidade/exceptions';
-import type { ISovereignHeadersResult } from './CreateSovereignDatabaseHeaders';
+import { MapHttpErrorToException } from '@floripa-dignidade/exceptions';
+import {
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
+
+import {
+  createMessagingTimeoutSignalAction,
+  normalizeAndReportMessagingErrorAction,
+  reportMessagingExceptionOnceAction,
+} from '../atomic/MessagingOrchestrationHelpers';
+import type { IDirectMessagePersistenceRecord } from '../mappers/MapDirectMessageToPersistence';
+import type { IPrimaryDatabaseHeadersResult } from './CreatePrimaryDatabaseHeaders';
+
+const ATOM_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('DIRECT_MESSAGE_PERSISTENCE_ATOM');
+const PERSIST_FAILURE_OPERATION_CODE = OperationCodeSchema.parse(
+  'DIRECT_MESSAGE_PERSISTENCE_FAULT',
+);
+const MESSAGE_PERSIST_TIMEOUT_IN_MILLISECONDS_QUANTITY = 10_000;
 
 /**
- * Ejecuta la inserción física del mensaje en la nube soberana.
- *
- * @param cloudUrlLiteral - Endpoint de la base de datos REST.
- * @param securityHeaders - Cabeceras generadas por el átomo de seguridad.
- * @param mappedPayload - Datos del mensaje transformados para el Ledger.
+ * Ejecuta la inserción física del mensaje directo en `public.direct_messages_ledger`.
  */
 export const PersistDirectMessageTransaction = async (
   cloudUrlLiteral: string,
-  securityHeaders: ISovereignHeadersResult,
-  mappedPayload: Record<string, unknown>,
+  securityHeadersSnapshot: IPrimaryDatabaseHeadersResult,
+  mappedPayloadSnapshot: IDirectMessagePersistenceRecord,
+  correlationIdentifierFallback?: string,
 ): Promise<void> => {
-  const outgoingResponse = await fetch(`${cloudUrlLiteral}/rest/v1/direct_messages_ledger`, {
-    method: 'POST',
-    headers: {
-      ...securityHeaders,
-    },
-    body: JSON.stringify(mappedPayload),
-  });
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    correlationIdentifierFallback ?? mappedPayloadSnapshot.correlation_id,
+  );
+  const timeoutSignal = createMessagingTimeoutSignalAction(
+    MESSAGE_PERSIST_TIMEOUT_IN_MILLISECONDS_QUANTITY,
+  );
 
-  if (!outgoingResponse.ok) {
-    throw new InternalSystemException('FALLO_FISICO_PERSISTENCIA_MENSAJERIA', {
-      httpStatus: outgoingResponse.status,
-      statusText: outgoingResponse.statusText,
+  try {
+    const outgoingResponse = await fetch(`${cloudUrlLiteral}/rest/v1/direct_messages_ledger`, {
+      method: 'POST',
+      headers: {
+        ...securityHeadersSnapshot,
+        'X-Floripa-Correlation-ID': correlationIdentifier,
+      },
+      body: JSON.stringify(mappedPayloadSnapshot),
+      ...(timeoutSignal !== undefined && { signal: timeoutSignal }),
     });
+
+    if (!outgoingResponse.ok) {
+      throw reportMessagingExceptionOnceAction(
+        MapHttpErrorToException(outgoingResponse.status, 'FALLO_FISICO_PERSISTENCIA_MENSAJERIA', {
+          httpStatusCodeNumeric: outgoingResponse.status,
+          statusTextLiteral: outgoingResponse.statusText,
+          correlationIdentifier,
+        }),
+        correlationIdentifier,
+      );
+    }
+  } catch (caughtExecutionError: unknown) {
+    throw normalizeAndReportMessagingErrorAction(
+      caughtExecutionError,
+      ATOM_MODULE_IDENTIFIER,
+      PERSIST_FAILURE_OPERATION_CODE,
+      'FALLO_FISICO_PERSISTENCIA_MENSAJERIA',
+      correlationIdentifier,
+    );
   }
 };

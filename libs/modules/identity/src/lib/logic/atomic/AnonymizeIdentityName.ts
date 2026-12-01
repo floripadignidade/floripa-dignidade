@@ -1,73 +1,73 @@
 /**
- * @section User Management & Identity - Identity Logic Atoms
- * @description Átomo de lógica pura encargado de la transformación de identidades civiles
- * en firmas públicas opacas. Implementa el protocolo de privacidad institucional (Nombre + Inicial),
- * garantizando el cumplimiento de la LGPD y los estándares ISO de transparencia de datos.
+ * @file libs/modules/identity/src/lib/logic/atomic/AnonymizeIdentityName.ts
+ * @section User Management & Identity - Identity Name Anonymizer (Atom)
+ * @description Átomo de lógica pura encargado de transformar nombres legales en firmas
+ * públicas opacas (`NOMBRE I.`), protegiendo la privacidad ciudadana bajo LGPD.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Calidad: ISO/IEC 25010 (Modularidad, Privacidad y Mantenibilidad).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
 import {
+  AnonymizeIdentityNameSchema,
+  type IAnonymizeIdentityNameParameters,
+} from '@floripa-dignidade/contracts';
+import { ValidationException } from '@floripa-dignidade/exceptions';
+import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { ValidationException } from '@floripa-dignidade/exceptions';
-
-/* 1. ADN ESTRUCTURAL (Consumo desde SSOT Contracts) */
-import { AnonymizeIdentityNameSchema } from '@floripa-dignidade/contracts';
-import type { IAnonymizeIdentityNameParameters } from '@floripa-dignidade/contracts';
-
-/** Identificador técnico del aparato para el Health Monitor (IA). */
-const ATOM_IDENTIFIER = 'IDENTITY_NAME_ANONYMIZER_ATOM';
+const ATOM_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('IDENTITY_NAME_ANONYMIZER_ATOM');
+const TRACE_OPERATION_CODE = OperationCodeSchema.parse(
+  'EXECUTE_IDENTITY_NAME_ANONYMIZATION_TRANSACTION',
+);
+const SUCCESS_OPERATION_CODE = OperationCodeSchema.parse('IDENTITY_NAME_SUCCESSFULLY_ANONYMIZED');
 
 /**
- * Procesa un nombre legal completo y lo transforma en una firma pública anonimizada.
- * Ejemplo de transformación: "ANA LUIZA SILVEIRA" -> "ANA S."
+ * Transforma un nombre civil completo en una firma pública anonimizada (`"ANA S."`).
  *
- * @param parametersSnapshot - Snapshot de datos validados por el contrato de identidad.
- * @returns {Promise<string>} Firma anonimizada purificada y lista para visualización.
- *
- * @prompt_ia: "Verifica que el algoritmo de división por espacios (split) maneje
- * correctamente múltiples espacios en blanco o caracteres especiales no latinos
- * mediante el uso de regex estandarizado."
+ * @param parametersSnapshot - Nombre legal y respaldo anónimo validados por contrato.
+ * @param correlationIdentifierFallback - UUID v4 opcional para enlazar trazabilidad.
+ * @returns {Promise<string>} Firma pública anonimizada.
+ * @throws {ValidationException} Si la entrada incumple `AnonymizeIdentityNameSchema`.
  */
 export const AnonymizeIdentityName = async (
   parametersSnapshot: IAnonymizeIdentityNameParameters,
+  correlationIdentifierFallback?: string,
 ): Promise<string> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
-    ATOM_IDENTIFIER,
-    'EXECUTE_IDENTITY_NAME_ANONYMIZATION_TRANSACTION',
+    ATOM_MODULE_IDENTIFIER,
+    TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
-      // 1. INTEGRITY GUARD (Validación contra el Contrato Global)
-      const aduanaValidationResult = AnonymizeIdentityNameSchema.safeParse(parametersSnapshot);
+    async (): Promise<string> => {
+      const validationResult = AnonymizeIdentityNameSchema.safeParse(parametersSnapshot);
 
-      if (!aduanaValidationResult.success) {
-        throw new ValidationException('IDENTITY_ANONYMIZATION_CONTRACT_VIOLATION', {
-          validationIssuesCollection: aduanaValidationResult.error.flatten(),
-          correlationIdentifier,
-        });
+      if (!validationResult.success) {
+        const validationException = new ValidationException(
+          'IDENTITY_ANONYMIZATION_CONTRACT_VIOLATION',
+          {
+            validationIssuesCollection: validationResult.error.flatten(),
+            correlationIdentifier,
+          },
+        );
+        ReportForensicException(validationException, correlationIdentifier);
+        throw validationException;
       }
 
-      const { fullLegalNameLiteral, anonymousPlaceholderLiteral } = aduanaValidationResult.data;
-
-      // 2. ALGORITMO DE PRIVACIDAD (ISO Standard Normalization)
-      /**
-       * Normalizamos a mayúsculas y eliminamos espacios redundantes
-       * para asegurar un rastro físico consistente en la UI.
-       */
+      const { fullLegalNameLiteral, anonymousPlaceholderLiteral } = validationResult.data;
       const sanitizedNameLiteral = fullLegalNameLiteral.toUpperCase().trim();
       const nameSegmentsCollection = sanitizedNameLiteral.split(/\s+/);
 
-      // 3. TRIÁJE DE SEGURIDAD (Empty/Invalid Record Handling)
       if (nameSegmentsCollection.length === 0 || sanitizedNameLiteral === '') {
         return anonymousPlaceholderLiteral;
       }
@@ -75,29 +75,25 @@ export const AnonymizeIdentityName = async (
       const firstNameLiteral = nameSegmentsCollection[0] ?? '';
       let finalAnonymizedResultLiteral = firstNameLiteral;
 
-      // 4. EXTRACCIÓN DE FIRMA (Protocol: First Name + Last Initial)
       if (nameSegmentsCollection.length > 1) {
-        const lastSegmentIndexNumeric = nameSegmentsCollection.length - 1;
-        const lastNamePartLiteral = nameSegmentsCollection[lastSegmentIndexNumeric] ?? '';
+        const lastNamePartLiteral = nameSegmentsCollection[nameSegmentsCollection.length - 1] ?? '';
         const lastNameInitialLiteral = lastNamePartLiteral.charAt(0);
-
         finalAnonymizedResultLiteral = `${firstNameLiteral} ${lastNameInitialLiteral}.`;
       }
 
-      // 5. REPORTE DE SALUD OPERACIONAL (SRE Visibility)
       void EmitTelemetrySignal({
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'INFO',
-        moduleIdentifierLiteral: ATOM_IDENTIFIER,
-        operationCodeLiteral: 'IDENTITY_NAME_SUCCESSFULLY_ANONYMIZED',
+        moduleIdentifierLiteral: ATOM_MODULE_IDENTIFIER,
+        operationCodeLiteral: SUCCESS_OPERATION_CODE,
         correlationIdentifier,
         messageContentLiteral: 'Protocolo de privacidad de identidad ejecutado con éxito.',
         semanticIntentTag: 'PII_PROTECTION_ENFORCEMENT',
-        contextMetadataSnapshot: {
+        contextMetadataSnapshot: Object.freeze({
           resultSnapshotLiteral: finalAnonymizedResultLiteral,
           originalNameLengthQuantity: fullLegalNameLiteral.length,
           segmentsCountQuantity: nameSegmentsCollection.length,
-        },
+        }),
       });
 
       return finalAnonymizedResultLiteral;

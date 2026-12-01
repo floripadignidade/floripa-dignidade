@@ -1,12 +1,12 @@
 /**
- * @section Storage DNA - Multimedia Evidence Schema
- * @description Define el contrato de integridad absoluto para cualquier activo físico
- * que ingrese al ecosistema (Denuncias, Facturas, Actas). Implementa validación de
- * seguridad, límites de cuota SRE e isomorfismo total para soportar Edge Runtime.
+ * @file libs/shared/utility/src/storage/schemas/MultimediaEvidence.schema.ts
+ * @section Storage Contracts - Multimedia Evidence Schema
+ * @description Contrato Zod inmutable para activos físicos (denuncias, facturas, actas).
+ * Valida tipos binarios web/Edge sin depender de `Buffer` de Node.js, categoría
+ * institucional y límite de cuota de `15 MiB`.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & Isomorphic Integrity.
- * 🛡️ LEY ZENITH: Erradicación de la dependencia 'Buffer' de Node.js para permitir
- * la validación de archivos en el cliente (Browser) y en el servidor (Vercel Edge).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Isomorphic Integrity).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -14,82 +14,71 @@
 
 import { z } from 'zod';
 
+/** Límite máximo institucional de tamaño de archivo permitido (15 MiB). */
+export const MAXIMUM_MULTIMEDIA_FILE_SIZE_BYTES_QUANTITY = 15_728_640;
+
 /**
- * @section Identidades Nominales (Branded Types)
- * @description Sello de marca que garantiza que un ID de evidencia sea tratado
- * como una entidad única en el Grafo de Tipos, evitando colisiones con IDs de usuarios.
+ * @name EvidenceIdentifierSchema
+ * @description Sello nominal UUID v4 para identificadores únicos de evidencia.
  */
 export const EvidenceIdentifierSchema = z.string().uuid().brand<'EvidenceIdentifier'>();
 export type TEvidenceIdentifier = z.infer<typeof EvidenceIdentifierSchema>;
 
 /**
- * @section Taxonomía de Evidencia
- * Clasificación ontológica del propósito del archivo.
+ * @name EvidenceCategorySchema
+ * @description Clasificación funcional de la evidencia multimedia o documental.
  */
 export const EvidenceCategorySchema = z
-  .enum([
-    'HUMAN_RIGHTS_PROOF', // Pruebas directas de violaciones (Fotos/Videos)
-    'FINANCIAL_INVOICE', // Comprobantes de gasto público (PDF/Imágenes)
-    'INSTITUTIONAL_ASSET', // Activos de marca o documentos oficiales de la ONG
-    'CITIZEN_REPORT', // Testimonios documentados
-  ])
-  .describe('Categoría técnica que determina la política de retención y cifrado.');
+  .enum(['HUMAN_RIGHTS_PROOF', 'FINANCIAL_INVOICE', 'INSTITUTIONAL_ASSET', 'CITIZEN_REPORT'])
+  .describe('Categoría técnica que determina la política de retención y acceso.');
 
 export type TEvidenceCategory = z.infer<typeof EvidenceCategorySchema>;
 
 /**
  * @name MultimediaEvidencePayloadSchema
- * @description Aduana de ADN para la inyección de pruebas documentales.
- * Valida tanto la integridad binaria como los metadatos de clasificación.
+ * @description Validador Zod inmutable para la carga útil binaria y metadatos institucionales.
  */
 export const MultimediaEvidencePayloadSchema = z
   .object({
-    /**
-     * 🛡️ SANEADO Zenith: Referencia binaria isomórfica.
-     * Acepta tipos nativos de navegador y de servidor sin recurrir a APIs propietarias.
-     */
     fileBlobReference: z
       .instanceof(Blob)
       .or(z.instanceof(Uint8Array))
       .or(z.instanceof(ArrayBuffer))
-      .describe('Cuerpo binario del archivo capturado por el hardware.'),
+      .describe('Cuerpo binario isomórfico del archivo (`Blob`, `Uint8Array` o `ArrayBuffer`).'),
 
-    /** Metadata de Clasificación e Identidad Institucional */
     institutionalContextMetadata: z
       .object({
         ownerOrganizationIdentifier: z
           .string()
+          .trim()
           .default('GLOBAL_FLORIPA')
-          .describe('UUID de la organización responsable de la custodia.'),
+          .describe('Identificador de la organización responsable de la custodia.'),
 
         evidenceCategoryLiteral: EvidenceCategorySchema,
 
         originalFileNameLiteral: z
           .string()
+          .trim()
           .min(1, { message: 'STORAGE.ERRORS.FILENAME_REQUIRED' })
-          .transform((value) => value.trim())
-          .describe('Nombre original del archivo para rastro forense.'),
+          .describe('Nombre original del archivo para trazabilidad forense.'),
 
         mimeTypeLiteral: z
           .string()
           .regex(/^(image|application|video|audio)\//, {
             message: 'STORAGE.ERRORS.INVALID_MIME_TYPE',
           })
-          .describe('Identificador técnico del formato de medio (ISO Standard).'),
+          .describe('Identificador técnico del formato MIME.'),
       })
       .readonly(),
 
-    /**
-     * Seguridad SRE: Límite de carga (Quota Guard).
-     * @constant MAXIMUM_FILE_SIZE_BYTES - 15MB (Límite del Tier gratuito).
-     */
     fileSizeInBytesQuantity: z
       .number()
       .nonnegative()
-      .max(15728640, { message: 'STORAGE.ERRORS.FILE_TOO_LARGE_MAX_15MB' })
-      .describe('Tamaño físico del archivo en bytes para auditoría de cuota.'),
+      .max(MAXIMUM_MULTIMEDIA_FILE_SIZE_BYTES_QUANTITY, {
+        message: 'STORAGE.ERRORS.FILE_TOO_LARGE_MAX_15MB',
+      })
+      .describe('Tamaño físico del archivo en bytes acotado al límite de 15 MiB.'),
   })
-  .readonly(); // Inmutabilidad forzada del contrato.
+  .readonly();
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type IMultimediaEvidencePayload = z.infer<typeof MultimediaEvidencePayloadSchema>;

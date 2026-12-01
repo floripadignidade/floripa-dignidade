@@ -1,154 +1,148 @@
 /**
+ * @file libs/engines/search-engine/src/lib/logic/ExecuteFuzzySearch.ts
  * @section Discovery Logic - Universal Discovery Orchestrator (Master)
- * @description Orquestador supremo encargado de coordinar la búsqueda institucional
- * con filtros de autoridad (RBAC). Actúa como la aduana de seguridad para el
- * descubrimiento de contenidos, garantizando la soberanía de datos del ciudadano.
+ * @description Orquestador principal encargado de coordinar la búsqueda institucional
+ * con control de acceso jerárquico (RBAC). Valida parámetros y límite máximo mediante
+ * `ValidateSearchRequestInput`, filtra el índice con `FilterSearchIndexByAuthority`
+ * propagando correlación, ejecuta `ExecuteTechnicalFuzzySearch` ponderado por
+ * `discoveryRelevanceWeightScore` y contiene errores en `NormalizeSearchOrchestrationError`.
  *
- * Protocolo OEDP-V17.0 - Swarm Intelligence & High Performance SRE.
- * SANEADO Zenith: Atomización de filtrado perimetral, validación de ADN en
- * frontera e integración de telemetría ontológica para la IA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import { IDENTITY_ACCESS_ROLES_COLLECTION } from '@floripa-dignidade/contracts';
 import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
-
-/* 1. ADN Estructural y Contratos (Verbatim Module Syntax) */
-import { SearchResponseSchema } from '../schemas/SearchEngine.schema';
-import type { ISearchableEntity, SearchAuthorityRole } from '../schemas/SearchEngine.schema';
-import { ExecuteFuzzySearchParametersSchema } from './atomic/schemas/ExecuteFuzzySearch.schema';
-
-/* 2. Enjambre Atómico Local (Swiss-Watch Swarm) */
 import { ExecuteTechnicalFuzzySearch } from '../drivers/ExecuteTechnicalFuzzySearch';
+import defaultSearchDictionarySnapshot from '../i18n/pt-BR/search.json';
+import { SearchEngineI18nSchema } from '../i18n/SearchEngineI18n.schema';
+import {
+  type ISearchableEntity,
+  type SearchAuthorityRole,
+  SearchResponseSchema,
+} from '../schemas/SearchEngine.schema';
 import { FilterSearchIndexByAuthority } from './atomic/FilterSearchIndexByAuthority';
+import { NormalizeSearchOrchestrationError } from './atomic/NormalizeSearchOrchestrationError';
+import { ValidateSearchRequestInput } from './atomic/ValidateSearchRequestInput';
 
-/** Identificador técnico del motor para el Neural Sentinel. */
-const SEARCH_ORCHESTRATOR_IDENTIFIER = 'UNIVERSAL_SEARCH_ENGINE_ORCHESTRATOR';
+const SEARCH_ORCHESTRATOR_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'UNIVERSAL_SEARCH_ENGINE_ORCHESTRATOR',
+);
+const DISCOVERY_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXECUTE_FUZZY_DISCOVERY_TRANSACTION',
+);
+const SEARCH_DISCOVERY_NOMINAL_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'SEARCH_DISCOVERY_NOMINAL',
+);
+const SEARCH_COMPLETED_TELEMETRY_LITERAL = SearchEngineI18nSchema.parse(
+  defaultSearchDictionarySnapshot,
+).logs.SEARCH_COMPLETED;
 
 /**
- * Ejecuta una búsqueda difusa integral respetando la jerarquía de soberanía.
- * Implementa el patrón "Security-by-Design": el filtrado ocurre antes de que el
- * algoritmo de búsqueda toque el índice para prevenir fugas de información.
+ * @interface IExecuteFuzzySearchOptions
+ * @description Opciones extensibles opcionales para límite de resultados y trazabilidad distribuida.
+ */
+export interface IExecuteFuzzySearchOptions {
+  readonly maximumResultsLimitQuantity?: number | undefined;
+  readonly correlationIdentifier?: string | undefined;
+}
+
+/**
+ * Ejecuta una búsqueda difusa integral respetando la jerarquía RBAC (`Security-by-Design`:
+ * el filtrado ocurre antes de que Fuse.js indexe los elementos).
  *
  * @param searchQueryLiteral - Cadena de búsqueda ingresada por el ciudadano.
- * @param completeIndexCollection - Universo total de datos indexados (News, Reports, etc).
- * @param authenticatedUserAuthorityRole - Rango de autoridad del actor (Default: CITIZEN_ANONYMOUS).
- * @returns {Promise<ISearchableEntity[]>} Resultados filtrados, ordenados y validados.
- * @throws {ValidationException} Si los parámetros o el resultado violan el ADN estructural.
+ * @param completeIndexCollection - Universo total de entidades indexadas.
+ * @param authenticatedUserAuthorityRole - Rango de autoridad del actor (Default: `'IDENTITY_ANONYMOUS'`).
+ * @param executionOptionsSnapshot - Opciones opcionales de límite de hallazgos y correlación SRE.
+ * @returns {Promise<ISearchableEntity[]>} Resultados filtrados, ponderados y certificados.
+ * @throws {ValidationException} Si los parámetros o el resultado violan el contrato estructural.
  * @throws {InternalSystemException} Si el motor de computación difusa colapsa.
  */
 export const ExecuteFuzzySearch = async (
   searchQueryLiteral: string,
-  completeIndexCollection: ISearchableEntity[],
-  authenticatedUserAuthorityRole: SearchAuthorityRole = 'CITIZEN_ANONYMOUS',
+  completeIndexCollection: readonly ISearchableEntity[],
+  authenticatedUserAuthorityRole: SearchAuthorityRole = IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_ANONYMOUS,
+  executionOptionsSnapshot?: IExecuteFuzzySearchOptions,
 ): Promise<ISearchableEntity[]> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    executionOptionsSnapshot?.correlationIdentifier,
+  );
 
   return await TraceExecutionTime(
     SEARCH_ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_FUZZY_DISCOVERY_TRANSACTION',
+    DISCOVERY_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
+    async (): Promise<ISearchableEntity[]> => {
       try {
-        // --- FASE 1: ADUANA DE ENTRADA (Sovereign Validation) ---
-        /**
-         * 🛡️ LEY ZENITH: Validamos la integridad del índice y la consulta antes del despacho.
-         * Si la consulta está vacía, el esquema lanzará una ValidationException.
-         */
-        const inputValidationResult = ExecuteFuzzySearchParametersSchema.safeParse({
+        const validatedParametersSnapshot = ValidateSearchRequestInput(
           searchQueryLiteral,
           completeIndexCollection,
           authenticatedUserAuthorityRole,
-        });
+          correlationIdentifier,
+          executionOptionsSnapshot?.maximumResultsLimitQuantity,
+        );
 
-        if (!inputValidationResult.success) {
-          throw new ValidationException('CONTRATO_DE_SOLICITUD_DE_BUSQUEDA_CORRUPTO', {
-            structuralIssuesCollection: inputValidationResult.error.flatten(),
-            correlationIdentifier,
-          });
-        }
-
-        const {
-          searchQueryLiteral: validatedQuery,
-          completeIndexCollection: validatedIndex,
-          authenticatedUserAuthorityRole: validatedRole,
-        } = inputValidationResult.data;
-
-        // --- FASE 2: FILTRO PERIMETRAL (RBAC Guard Delegation) ---
-        /**
-         * Delegamos en el átomo guardián para purgar el índice de contenidos no autorizados.
-         */
         const authorizedEntityCollection = FilterSearchIndexByAuthority(
-          [...validatedIndex],
-          validatedRole,
+          validatedParametersSnapshot.completeIndexCollection,
+          validatedParametersSnapshot.authenticatedUserAuthorityRole,
+          correlationIdentifier,
         );
 
-        // --- FASE 3: COMPUTACIÓN DIFUSA (Asynchronous Driver) ---
-        /**
-         * Invocación del motor técnico (Fuse.js).
-         * Realiza la coincidencia semántica sobre el set de datos ya securizado.
-         */
+        const maximumResultsLimitQuantity =
+          executionOptionsSnapshot?.maximumResultsLimitQuantity ??
+          validatedParametersSnapshot.maximumResultsLimitQuantity;
+
         const rawMatchResultsCollection = await ExecuteTechnicalFuzzySearch(
-          validatedQuery,
+          validatedParametersSnapshot.searchQueryLiteral,
           authorizedEntityCollection,
+          {
+            correlationIdentifier,
+            ...(maximumResultsLimitQuantity !== undefined && {
+              maximumResultsLimitQuantity,
+            }),
+          },
         );
 
-        // --- FASE 4: ADUANA DE SALIDA (Integrity Check) ---
-        /**
-         * Certificamos que los hallazgos cumplan con el contrato de respuesta del búnker.
-         */
         const validatedDiscoveryResults = SearchResponseSchema.parse(rawMatchResultsCollection);
 
-        // --- FASE 5: REPORTE DE ÉXITO (SRE Visibility) ---
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: SEARCH_ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'SEARCH_DISCOVERY_NOMINAL',
+          operationCodeLiteral: SEARCH_DISCOVERY_NOMINAL_OPERATION_CODE,
           correlationIdentifier,
-          /** Uso de clave soberana para internacionalización técnica */
-          messageContentLiteral: 'SEARCH_ENGINE.LOGS.SEARCH_COMPLETED',
+          messageContentLiteral: SEARCH_COMPLETED_TELEMETRY_LITERAL,
           semanticIntentTag: 'USER_CONTENT_DISCOVERY',
-          contextMetadataSnapshot: {
-            queryLengthQuantity: validatedQuery.length,
+          contextMetadataSnapshot: Object.freeze({
+            queryLengthQuantity: validatedParametersSnapshot.searchQueryLiteral.length,
             resultsFoundQuantity: validatedDiscoveryResults.length,
-            actorAuthorityRoleLiteral: validatedRole,
+            actorAuthorityRoleLiteral: validatedParametersSnapshot.authenticatedUserAuthorityRole,
             preFilterIndexSizeQuantity: completeIndexCollection.length,
-          },
+          }),
         });
 
         return [...validatedDiscoveryResults];
-      } catch (caughtError: unknown) {
-        // --- FASE 6: GESTIÓN FORENSE DE COLAPSO (Resilience Layer) ---
-
-        if (caughtError instanceof ValidationException) throw caughtError;
-
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : 'UNKNOWN_SEARCH_FAULT';
-
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: SEARCH_ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'SEARCH_ORCHESTRATION_COLLAPSE',
+      } catch (caughtExecutionError: unknown) {
+        throw NormalizeSearchOrchestrationError(
+          caughtExecutionError,
+          SEARCH_ORCHESTRATOR_IDENTIFIER,
           correlationIdentifier,
-          messageContentLiteral: 'Fallo catastrófico en el orquestador de búsqueda universal.',
-          semanticIntentTag: 'SEARCH_ENGINE_FAULT',
-          contextMetadataSnapshot: {
-            errorTraceLiteral: errorDescriptionLiteral,
-            searchQuerySnapshot: searchQueryLiteral,
-          },
-        });
-
-        throw new InternalSystemException('FALLO_CRITICO_EN_MOTOR_DE_BUSQUEDA_SRE', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier,
-        });
+          searchQueryLiteral,
+        );
       }
     },
   );

@@ -1,0 +1,33 @@
+dc6f793b94959cdd500c8f4a6d046de6
+/**
+ * @section Telemetry Logic - Runtime Environment Detector
+ * @description Átomo encargado de identificar si la ejecución ocurre en el
+ * servidor (Node.js/Edge) o en el cliente (Browser).
+ * 🛡️ SANEADO Zenith: Evita el error TS2304 al no referenciar 'window' directamente.
+ *
+ * Protocolo OEDP-V17.0 - Isomorphic Integrity & Pure Logic.
+ * @author Raz Podestá - MetaShark Tech
+ */ /**
+ * Evalúa el contexto global para determinar el tipo de runtime.
+ * Utiliza 'globalThis' como puente soberano para evitar colisiones de tipos.
+ *
+ * @returns {boolean} Verdadero si el entorno es Servidor (Node/Edge/Deno).
+ */ "use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+Object.defineProperty(exports, "DetermineServerRuntime", {
+    enumerable: true,
+    get: function() {
+        return DetermineServerRuntime;
+    }
+});
+const DetermineServerRuntime = ()=>{
+    /**
+   * En entornos de servidor, 'window' no existe en el objeto global de JS.
+   * Al consultar vía globalThis, TypeScript no lanza excepciones de referencia.
+   */ const isWindowAbsentBoolean = typeof globalThis !== 'undefined' && !('window' in globalThis);
+    return isWindowAbsentBoolean;
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcVkFJT1xcYXBwc1xcYWFhLXByb3llY3Rvcy1wcm9waW9zXFxmbG9yaXBhLWRpZ25pZGFkZS1jb250YWluZXJcXGZsb3JpcGEtZGlnbmlkYWRlXFxsaWJzXFxjb3JlXFx0ZWxlbWV0cnlcXHNyY1xcbGliXFxsb2dpY1xcYXRvbWljXFxEZXRlcm1pbmVTZXJ2ZXJSdW50aW1lLnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogQHNlY3Rpb24gVGVsZW1ldHJ5IExvZ2ljIC0gUnVudGltZSBFbnZpcm9ubWVudCBEZXRlY3RvclxuICogQGRlc2NyaXB0aW9uIMOBdG9tbyBlbmNhcmdhZG8gZGUgaWRlbnRpZmljYXIgc2kgbGEgZWplY3VjacOzbiBvY3VycmUgZW4gZWxcbiAqIHNlcnZpZG9yIChOb2RlLmpzL0VkZ2UpIG8gZW4gZWwgY2xpZW50ZSAoQnJvd3NlcikuXG4gKiDwn5uh77iPIFNBTkVBRE8gWmVuaXRoOiBFdml0YSBlbCBlcnJvciBUUzIzMDQgYWwgbm8gcmVmZXJlbmNpYXIgJ3dpbmRvdycgZGlyZWN0YW1lbnRlLlxuICpcbiAqIFByb3RvY29sbyBPRURQLVYxNy4wIC0gSXNvbW9ycGhpYyBJbnRlZ3JpdHkgJiBQdXJlIExvZ2ljLlxuICogQGF1dGhvciBSYXogUG9kZXN0w6EgLSBNZXRhU2hhcmsgVGVjaFxuICovXG5cbi8qKlxuICogRXZhbMO6YSBlbCBjb250ZXh0byBnbG9iYWwgcGFyYSBkZXRlcm1pbmFyIGVsIHRpcG8gZGUgcnVudGltZS5cbiAqIFV0aWxpemEgJ2dsb2JhbFRoaXMnIGNvbW8gcHVlbnRlIHNvYmVyYW5vIHBhcmEgZXZpdGFyIGNvbGlzaW9uZXMgZGUgdGlwb3MuXG4gKlxuICogQHJldHVybnMge2Jvb2xlYW59IFZlcmRhZGVybyBzaSBlbCBlbnRvcm5vIGVzIFNlcnZpZG9yIChOb2RlL0VkZ2UvRGVubykuXG4gKi9cbmV4cG9ydCBjb25zdCBEZXRlcm1pbmVTZXJ2ZXJSdW50aW1lID0gKCk6IGJvb2xlYW4gPT4ge1xuICAvKipcbiAgICogRW4gZW50b3Jub3MgZGUgc2Vydmlkb3IsICd3aW5kb3cnIG5vIGV4aXN0ZSBlbiBlbCBvYmpldG8gZ2xvYmFsIGRlIEpTLlxuICAgKiBBbCBjb25zdWx0YXIgdsOtYSBnbG9iYWxUaGlzLCBUeXBlU2NyaXB0IG5vIGxhbnphIGV4Y2VwY2lvbmVzIGRlIHJlZmVyZW5jaWEuXG4gICAqL1xuICBjb25zdCBpc1dpbmRvd0Fic2VudEJvb2xlYW4gPSB0eXBlb2YgZ2xvYmFsVGhpcyAhPT0gJ3VuZGVmaW5lZCcgJiYgISgnd2luZG93JyBpbiBnbG9iYWxUaGlzKTtcblxuICByZXR1cm4gaXNXaW5kb3dBYnNlbnRCb29sZWFuO1xufTtcbiJdLCJuYW1lcyI6WyJEZXRlcm1pbmVTZXJ2ZXJSdW50aW1lIiwiaXNXaW5kb3dBYnNlbnRCb29sZWFuIiwiZ2xvYmFsVGhpcyJdLCJtYXBwaW5ncyI6IkFBQUE7Ozs7Ozs7O0NBUUMsR0FFRDs7Ozs7Q0FLQzs7OzsrQkFDWUE7OztlQUFBQTs7O0FBQU4sTUFBTUEseUJBQXlCO0lBQ3BDOzs7R0FHQyxHQUNELE1BQU1DLHdCQUF3QixPQUFPQyxlQUFlLGVBQWUsQ0FBRSxDQUFBLFlBQVlBLFVBQVM7SUFFMUYsT0FBT0Q7QUFDVCJ9

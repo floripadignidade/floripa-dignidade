@@ -1,5 +1,6 @@
 /**
- * @section Shared State Store - Persisted State Migration Engine (Atom)
+ * @file libs/shared/state-store/src/lib/logic/persistence/MigratePersistedStoreState.ts
+ * @section Shared State Store - Persisted State Migration Engine
  * @description Átomo de lógica pura encargado de migrar y validar mediante Zod
  * (`PersistedStateSnapshotSchema`) los datos recuperados de versiones previas del
  * almacenamiento local antes de fusionarlos en el almacén activo (ADR 0025).
@@ -15,13 +16,21 @@ import {
   EmitTelemetrySignal,
   GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
-import type { IGlobalSovereignStore } from '../../GlobalInfrastructureStateStore';
+import type { IGlobalInfrastructureStore } from '../../GlobalInfrastructureStateStore';
 import { PersistedStateSnapshotSchema } from '../hydration/schemas/PersistedStateSnapshot.schema';
 
-const MIGRATION_MODULE_IDENTIFIER = 'STATE_STORE_MIGRATION_ENGINE' as ModuleIdentifier;
+const MIGRATION_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'STATE_STORE_MIGRATION_ENGINE',
+);
+
+const MIGRATION_RESET_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'PERSISTED_STATE_MIGRATION_RESET',
+);
 
 /**
  * Valida y normaliza un snapshot persistido proveniente de versiones anteriores o actuales.
@@ -29,12 +38,12 @@ const MIGRATION_MODULE_IDENTIFIER = 'STATE_STORE_MIGRATION_ENGINE' as ModuleIden
  *
  * @param rawPersistedStateSnapshot - Estado crudo deserializado desde `localStorage`.
  * @param previousSchemaVersionNumeric - Número de versión leído del almacenamiento persistido.
- * @returns {Partial<IGlobalSovereignStore>} Subconjunto purificado compatible con el estado vigente.
+ * @returns {Partial<IGlobalInfrastructureStore>} Subconjunto purificado compatible con el estado vigente.
  */
 export const MigratePersistedStoreState = (
   rawPersistedStateSnapshot: unknown,
   previousSchemaVersionNumeric: number,
-): Partial<IGlobalSovereignStore> => {
+): Partial<IGlobalInfrastructureStore> => {
   if (!rawPersistedStateSnapshot || typeof rawPersistedStateSnapshot !== 'object') {
     return {};
   }
@@ -46,15 +55,15 @@ export const MigratePersistedStoreState = (
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'WARNING',
       moduleIdentifierLiteral: MIGRATION_MODULE_IDENTIFIER,
-      operationCodeLiteral: 'PERSISTED_STATE_MIGRATION_RESET' as OperationCode,
+      operationCodeLiteral: MIGRATION_RESET_OPERATION_CODE,
       correlationIdentifier: GenerateCorrelationIdentifier(),
       messageContentLiteral:
         'Snapshot persistido incompatible tras migración; se aplica respaldo limpio inicial.',
       semanticIntentTag: 'LOCAL_PERSISTENCE_MIGRATION_RESET',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         previousSchemaVersionNumeric,
-        validationIssuesCollection: validationResult.error.flatten().fieldErrors,
-      },
+        validationIssuesCollection: Object.freeze(validationResult.error.flatten().fieldErrors),
+      }),
     });
 
     return {};

@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * @section Utility Logic - Presence Sentry Hook (Sensor)
- * @description Orquestador sensorial encargado de monitorear la actividad física
- * del ciudadano mediante eventos del navegador. Sincroniza los latidos (Heartbeats)
- * con el State Store soberano.
+ * @file libs/shared/state-store/src/lib/hooks/usePresenceSentry.ts
+ * @section Shared State Store - Presence Sensor Hook
+ * @description Hook sensorial encargado de monitorear conectividad y visibilidad
+ * del navegador mediante listeners pasivos (`{ passive: true }`) y heartbeat cada
+ * `120_000 ms`, sincronizando disponibilidad en `useGlobalStateStore`.
  *
- * Protocolo OEDP-V17.0 - High Performance, SRE Resilience & ISO Standards.
- * SANEADO Zenith: Resolución de rutas fantasmas (TS2307), inyección de alias
- * soberanos (Module Boundaries) y optimización de renderizado.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Rendimiento y Confiabilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -16,66 +16,58 @@
 
 import { useCallback, useEffect } from 'react';
 
-/* 1. Infraestructura de Utilidades (Shared Boundary) */
 import { DetermineTargetPresenceStatus } from '@floripa-dignidade/shared-utility';
 
-/* 2. Memoria Institucional (SSOT) */
-import { useGlobalStateStore } from '../GlobalInfrastructureStateStore';
-import type { IGlobalSovereignStore } from '../GlobalInfrastructureStateStore';
+import {
+  type IGlobalInfrastructureStore,
+  useGlobalStateStore,
+} from '../GlobalInfrastructureStateStore';
 
 /**
  * @interface IUsePresenceSentryResult
- * @description Contrato de salida inmutable para la auditoría del sensor.
+ * @description Contrato de salida inmutable para la verificación del sensor de presencia.
  */
 export interface IUsePresenceSentryResult {
-  /** Indica si el sistema de vigilancia sensorial está operativo. */
+  /** Indica si la vigilancia pasiva de presencia está activa en cliente. */
   readonly isSentryActiveBoolean: boolean;
 }
 
+const HEARTBEAT_INTERVAL_MILLISECONDS_QUANTITY = 120_000;
+
 /**
- * Hook de élite para la gestión automatizada de presencia ciudadana.
- * Implementa una estrategia de "Passive Listening" para optimizar el Main Thread.
+ * Monitorea señales de conectividad y visibilidad del documento con listeners pasivos.
  *
- * @returns {IUsePresenceSentryResult} Estado de activación del sensor.
+ * @returns {IUsePresenceSentryResult} Estado operativo del sensor de presencia.
  */
 export const usePresenceSentry = (): IUsePresenceSentryResult => {
-  /**
-   * @section Extracción de Memoria (Performance Optimization)
-   * 🛡️ SANEADO Zenith: Se extraen las propiedades en selectores independientes
-   * para prevenir re-renderizados innecesarios causados por la creación de
-   * objetos literales en el mapeo de Zustand.
-   */
   const SetAvailabilityStatusAction = useGlobalStateStore(
-    (state: IGlobalSovereignStore) => state.SetAvailabilityStatusAction,
+    (state: IGlobalInfrastructureStore) => state.SetAvailabilityStatusAction,
   );
 
   const availabilityStatus = useGlobalStateStore(
-    (state: IGlobalSovereignStore) => state.availabilityStatus,
+    (state: IGlobalInfrastructureStore) => state.availabilityStatus,
   );
 
-  /**
-   * @section Sincronización de Señales
-   * Transfiere el estado detectado por el hardware al búnker de memoria.
-   */
-  const executePresenceSynchronizationAction = useCallback(() => {
-    // 1. Captura de señales físicas del dispositivo
+  const executePresenceSynchronizationAction = useCallback((): void => {
+    if (typeof navigator === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+
     const targetStatusLiteral = DetermineTargetPresenceStatus({
       isNavigatorOnlineBoolean: navigator.onLine,
       documentVisibilityStateLiteral: document.visibilityState,
     });
 
-    // 2. Commmit selectivo (Evita mutaciones redundantes)
     if (targetStatusLiteral !== availabilityStatus) {
       SetAvailabilityStatusAction(targetStatusLiteral);
     }
   }, [availabilityStatus, SetAvailabilityStatusAction]);
 
   useEffect(() => {
-    /**
-     * @section Registro de Sensores (Hardware Listeners)
-     * 🛡️ SANEADO Zenith: Inyección de `{ passive: true }` para garantizar que los
-     * event listeners no bloqueen el render loop (Mejora de INP - Core Web Vitals).
-     */
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+
     const hardwareListenerOptionsConfiguration = { passive: true };
 
     window.addEventListener(
@@ -104,22 +96,14 @@ export const usePresenceSentry = (): IUsePresenceSentryResult => {
       hardwareListenerOptionsConfiguration,
     );
 
-    /**
-     * @section Heartbeat Preventivo (Keep-Alive)
-     * Sincronización forzada para mitigar sesiones 'zombie'.
-     * @constant HEARTBEAT_INTERVAL_MILLISECONDS_QUANTITY - 120,000 (2 Minutos).
-     */
-    const HEARTBEAT_INTERVAL_MILLISECONDS_QUANTITY = 120000;
     const heartbeatTimerReference = setInterval(
       executePresenceSynchronizationAction,
       HEARTBEAT_INTERVAL_MILLISECONDS_QUANTITY,
     );
 
-    // Inferencia de estado inmediata al montaje del sensor.
     executePresenceSynchronizationAction();
 
     return () => {
-      // Limpieza forense de sensores
       window.removeEventListener('focus', executePresenceSynchronizationAction);
       window.removeEventListener('blur', executePresenceSynchronizationAction);
       window.removeEventListener('online', executePresenceSynchronizationAction);

@@ -1,32 +1,64 @@
 /**
- * @section Newsletter Logic - Request Extraction Atom
- * @description Átomo encargado de la captura física del cuerpo de la petición.
- * Implementa una guardia de seguridad para prevenir payloads nulos.
+ * @file apps/floripa-dignidade/src/app/api/newsletter/subscribe/logic/ExtractIncomingSubscriptionPayload.ts
+ * @section Newsletter Logic - Request Extraction (Atom)
+ * @description Extrae y valida cuotas anti-DoS (`16 KiB` UTF-8) para el cuerpo JSON
+ * recibido en `/api/newsletter/subscribe` reutilizando `ReadBoundedJsonBody`.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & I/O Guard.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Runtime).
+ * Normas: ISO/IEC 11179, ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-import { MapHttpErrorToException } from '@floripa-dignidade/exceptions';
+import {
+  type CorrelationIdentifier,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
+
+import { ReadBoundedJsonBody } from '../../../_shared/ReadBoundedJsonBody';
+
+const EXTRACTOR_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
+  'NEWSLETTER_SUBSCRIBE_PAYLOAD_EXTRACTOR',
+);
+const REJECTION_OPERATION_CODE = OperationCodeSchema.parse('NEWSLETTER_SUBSCRIBE_PAYLOAD_REJECTED');
+const MAXIMUM_NEWSLETTER_BODY_BYTES_QUANTITY = 16_384;
 
 /**
- * Extrae el contenido JSON de la solicitud entrante.
+ * Extrae el contenido JSON acotado de la solicitud entrante de suscripción.
  *
- * @param incomingRequest - Objeto de solicitud nativo de Next.js.
- * @returns {Promise<unknown>} Payload crudo para ser procesado por la aduana Zod.
- * @throws {GlobalBaseException} Si el cuerpo está vacío o es ilegible.
+ * @param incomingRequest - Solicitud HTTP POST entrante.
+ * @param correlationIdentifierFallback - UUID v4 opcional de correlación distribuida.
+ * @returns {Promise<unknown>} Payload crudo validado por tamaño y sintaxis JSON.
  */
 export const ExtractIncomingSubscriptionPayload = async (
   incomingRequest: Request,
+  correlationIdentifierFallback?: string,
 ): Promise<unknown> => {
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    correlationIdentifierFallback,
+  );
+
   try {
-    const payloadSnapshot = await incomingRequest.json();
-
-    if (!payloadSnapshot || Object.keys(payloadSnapshot).length === 0) {
-      throw new Error('EMPTY_PAYLOAD');
+    return await ReadBoundedJsonBody({
+      incomingRequest,
+      maximumRawBodyBytesQuantity: MAXIMUM_NEWSLETTER_BODY_BYTES_QUANTITY,
+      errorCodePrefixLiteral: 'NEWSLETTER_SUBSCRIBE',
+      moduleIdentifierLiteral: EXTRACTOR_MODULE_IDENTIFIER,
+      rejectionOperationCode: REJECTION_OPERATION_CODE,
+      semanticIntentTag: 'NEWSLETTER_PAYLOAD_VALIDATION_WARNING',
+      correlationIdentifier,
+    });
+  } catch (caughtExecutionError: unknown) {
+    if (caughtExecutionError instanceof Error && 'httpStatusCodeNumeric' in caughtExecutionError) {
+      ReportForensicException(
+        caughtExecutionError as Parameters<typeof ReportForensicException>[0],
+        correlationIdentifier,
+      );
     }
-
-    return payloadSnapshot;
-  } catch (_caughtError: unknown) {
-    throw MapHttpErrorToException(400, 'PAYLOAD_VACIO_O_MALFORMADO');
+    throw caughtExecutionError;
   }
 };

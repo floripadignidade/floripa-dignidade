@@ -1,38 +1,35 @@
 /**
- * @section User Management & Identity - Identity Logic Atoms
+ * @file libs/modules/identity/src/lib/logic/atomic/MapIdentityAuthorityToPhysicalRecord.ts
+ * @section User Management & Identity - Physical Ledger Mapper (Atom)
  * @description Átomo de lógica pura encargado de transformar el resultado del cálculo
- * de autoridad en un snapshot compatible con el Ledger físico. Realiza la traducción
- * entre tipos nominales de dominio y literales de base de datos.
+ * de autoridad en un registro inmutable compatible con `public.citizen_identities_ledger`.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad).
+ *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/* 1. ADN ESTRUCTURAL (Consumo desde SSOT Contracts) */
 import type {
   IIdentityAuthorityResult,
   IIdentityPhysicalRecord,
 } from '@floripa-dignidade/contracts';
 
 /**
- * Mapea el rastro de autoridad de dominio al formato de persistencia física.
+ * Mapea el resultado de autoridad de dominio al formato físico inmutable de persistencia SQL.
  *
- * @param authorityResultSnapshot - Resultado purificado del motor de cálculo.
- * @param correlationIdentifier - ID de seguimiento forense para la traza.
- * @returns {IIdentityPhysicalRecord} Registro formateado para el protocolo PostgREST/SQL.
- *
- * @prompt_ia: "Asegura que el mapeo preserve la precisión de 4 decimales en
- * el 'trust_weight_score' para evitar ruidos en la analítica bayesiana."
+ * @param authorityResultSnapshot - Resultado validado del motor de cálculo de autoridad.
+ * @param correlationIdentifier - Identificador UUID v4 para trazabilidad de la mutación.
+ * @returns {IIdentityPhysicalRecord} Registro congelado listo para despacho PostgREST.
  */
 export const MapIdentityAuthorityToPhysicalRecord = (
   authorityResultSnapshot: IIdentityAuthorityResult,
   correlationIdentifier: string,
-): IIdentityPhysicalRecord => {
-  return {
+): IIdentityPhysicalRecord =>
+  Object.freeze({
     trust_weight_score: authorityResultSnapshot.authorityCoefficientNumeric,
     is_verified_human: authorityResultSnapshot.isVerifiedHumanBoolean,
     last_authority_sync_at: new Date().toISOString(),
     sync_correlation_id: correlationIdentifier,
-  };
-};
+  });

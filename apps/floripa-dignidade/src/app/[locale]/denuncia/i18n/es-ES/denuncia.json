@@ -1,0 +1,72 @@
+{
+  "hero": {
+    "badgeLabelLiteral": "Protección Cívica • Sigilo LGPD • Florianópolis",
+    "headlineMainLiteral": "Canal seguro para",
+    "headlineAccentLiteral": "denuncia y defensa de derechos",
+    "leadDescriptionLiteral": "Espacio dedicado a recibir relatos sobre violaciones de derechos humanos, abusos institucionales y fallas graves en servicios públicos municipales con protección estricta de identidad."
+  },
+  "privacyShield": {
+    "headlineLiteral": "Blindaje de Identidad y Cumplimiento LGPD",
+    "descriptionLiteral": "Nuestra arquitectura aplica enmascaramiento preventivo de datos personales y minimización de rastros desde el primer contacto.",
+    "guaranteesCollection": [
+      {
+        "identifier": "PII_MASKING",
+        "titleLiteral": "Ofuscación Inmediata de PII",
+        "descriptionLiteral": "Identificadores civiles, teléfonos y correos se enmascaran antes de cualquier registro en telemetría operativa."
+      },
+      {
+        "identifier": "MERKLE_AUDIT",
+        "titleLiteral": "Cadena de Custodia Íntegra",
+        "descriptionLiteral": "Cada registro de evidencia recibe firma criptográfica SHA-256 para preservar su autenticidad documental."
+      },
+      {
+        "identifier": "ZERO_RETAIL_TRACKING",
+        "titleLiteral": "Cero Rastreo Comercial",
+        "descriptionLiteral": "No compartimos datos de denunciantes con terceros ni utilizamos rastreadores publicitarios en el portal."
+      }
+    ]
+  },
+  "intakeChannels": {
+    "sectionHeadingLiteral": "Protocolos de Protección y Derivación",
+    "sectionSubtitleLiteral": "Mientras completamos la activación de la bóveda web cifrada, utiliza estos recursos verificados para documentar hechos y fiscalizar contratos vinculados.",
+    "channelsCollection": [
+      {
+        "channelIdentifier": "EVIDENCE_CHECKLIST",
+        "titleLiteral": "Preservación Segura de Evidencias",
+        "descriptionLiteral": "Registra fecha, ubicación aproximada (barrio o punto de referencia) y organismo o contrato involucrado, evitando exponer rostros o documentos propios en redes abiertas.",
+        "statusBadgeLiteral": "Guía Activa",
+        "actionLabelLiteral": "Conocer Nuestra Gobernanza",
+        "targetPathLiteral": "/identidad"
+      },
+      {
+        "channelIdentifier": "FISCAL_CROSSCHECK",
+        "titleLiteral": "Verificación de Contratos y Gastos",
+        "descriptionLiteral": "Si el hecho involucra servicios tercerizados, albergues o alimentación pública, consulta los montos y entidades responsables directamente en el Observatorio.",
+        "statusBadgeLiteral": "Disponible Ahora",
+        "actionLabelLiteral": "Abrir Observatorio de Gastos",
+        "targetPathLiteral": "/observatorio/gastos-publicos"
+      },
+      {
+        "channelIdentifier": "CIVIC_GAZETTE_LINK",
+        "titleLiteral": "Seguimiento por Secretarías",
+        "descriptionLiteral": "Consulta alertas prioritarias y notas técnicas publicadas sobre saneamiento, acogida y salud pública en Florianópolis.",
+        "statusBadgeLiteral": "Actualizado",
+        "actionLabelLiteral": "Ver Cuadernos Sectoriales",
+        "targetPathLiteral": "/transparencia"
+      }
+    ]
+  },
+  "roadmapNotice": {
+    "titleLiteral": "Integración Directa de Recepción Cifrada en Despliegue",
+    "descriptionLiteral": "El envío web protegido con almacenamiento directo en bóveda S3 y triaje vía WhatsApp Business se encuentra en fase final de aprovisionamiento operativo.",
+    "legalBasisLiteral": "Ley 13.709/2018 (LGPD) • Ley 12.527/2011 (LAI) • Marco Regulatorio MROSC"
+  },
+  "actions": {
+    "primaryCtaLabelLiteral": "Ver Transparencia por Secretarías",
+    "secondaryCtaLabelLiteral": "Ir al Observatorio de Gastos"
+  },
+  "metadata": {
+    "pageTitleLiteral": "Canal de Denuncia Cívica y Protección",
+    "pageDescriptionLiteral": "Pautas de protección de identidad, preservación de pruebas y derivación segura de denuncias de derechos humanos en Florianópolis."
+  }
+}

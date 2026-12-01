@@ -8,16 +8,8 @@
     "value": "DENY"
   },
   {
-    "key": "X-XSS-Protection",
-    "value": "1; mode=block"
-  },
-  {
     "key": "Referrer-Policy",
     "value": "strict-origin-when-cross-origin"
-  },
-  {
-    "key": "X-Powered-By",
-    "value": "Floripa-Dignidade-Zenith-Engine"
   },
   {
     "key": "Strict-Transport-Security",

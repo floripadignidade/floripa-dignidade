@@ -1,4 +1,5 @@
 /**
+ * @file libs/core/routing/src/lib/constants/RouteAuthorityManifesto.ts
  * @section Routing Constants - Route Authority Manifesto (SSOT Bridge)
  * @description Define el mapa inmutable de control de acceso basado en roles (RBAC)
  * para los prefijos de ruta protegidos del portal ciudadano. Consume directamente
@@ -12,12 +13,13 @@
  * @license UNLICENSED
  */
 
+import { z } from 'zod';
+
 import {
   IDENTITY_ACCESS_ROLES_COLLECTION,
   IdentityAccessRoleSchema,
   type TIdentityAccessRole,
 } from '@floripa-dignidade/contracts';
-import { z } from 'zod';
 
 /**
  * @name TRouteAuthorityRole
@@ -26,15 +28,8 @@ import { z } from 'zod';
 export type TRouteAuthorityRole = TIdentityAccessRole;
 
 /**
- * @name SovereignAuthorityRoleLiteral
- * @description Alias de retrocompatibilidad histórica para consumidores legados del enrutador.
- * @deprecated Utilizar canónicamente `TRouteAuthorityRole` o `TIdentityAccessRole` desde `@floripa-dignidade/contracts`.
- */
-export type SovereignAuthorityRoleLiteral = TIdentityAccessRole;
-
-/**
  * @name RouteProtectionManifestoSchema
- * @description Aduana Zod inmutable que certifica que cada prefijo comience por `/` y apunte a un rol válido.
+ * @description Validador Zod inmutable que certifica que cada prefijo comience por `/` y apunte a un rol válido.
  */
 export const RouteProtectionManifestoSchema = z
   .record(

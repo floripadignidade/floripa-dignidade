@@ -334,6 +334,9 @@ importers:
 
   apps/floripa-dignidade:
     dependencies:
+      '@floripa-dignidade/analytics':
+        specifier: workspace:*
+        version: link:../../libs/core/analytics
       '@floripa-dignidade/contracts':
         specifier: workspace:*
         version: link:../../libs/contracts
@@ -414,7 +417,11 @@ importers:
         specifier: ^1.0.7
         version: 1.0.7(tailwindcss@3.4.3(ts-node@10.9.1(@swc/core@1.15.47(@swc/helpers@0.5.24))(@types/node@20.19.9)(typescript@5.9.3)))
 
-  libs/contracts: {}
+  libs/contracts:
+    dependencies:
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
 
   libs/core/analytics:
     dependencies:
@@ -518,23 +525,38 @@ importers:
         specifier: ^3.25.76
         version: 3.25.76
 
-  libs/engines/data-ingestion-engine:
+  libs/engines/context-snapshot-engine:
     dependencies:
-      '@floripa-dignidade/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@floripa-dignidade/environment-validator':
-        specifier: workspace:*
-        version: link:../../core/environment-validator
       '@floripa-dignidade/exceptions':
         specifier: workspace:*
         version: link:../../core/exceptions
       '@floripa-dignidade/telemetry':
         specifier: workspace:*
         version: link:../../core/telemetry
-      '@floripa-dignidade/territorial-engine':
+      '@nx/devkit':
+        specifier: 22.6.5
+        version: 22.6.5(nx@22.7.12(@swc-node/register@1.11.1(@swc/core@1.15.47(@swc/helpers@0.5.24))(@swc/types@0.1.28)(typescript@5.9.3))(@swc/core@1.15.47(@swc/helpers@0.5.24)))
+      '@swc/helpers':
+        specifier: ~0.5.18
+        version: 0.5.24
+      typescript:
+        specifier: ~5.9.2
+        version: 5.9.3
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
+  libs/engines/data-ingestion-engine:
+    dependencies:
+      '@floripa-dignidade/contracts':
         specifier: workspace:*
-        version: link:../../modules/territorial-engine
+        version: link:../../contracts
+      '@floripa-dignidade/exceptions':
+        specifier: workspace:*
+        version: link:../../core/exceptions
+      '@floripa-dignidade/telemetry':
+        specifier: workspace:*
+        version: link:../../core/telemetry
       '@swc/helpers':
         specifier: ~0.5.18
         version: 0.5.24
@@ -850,9 +872,6 @@ importers:
       '@floripa-dignidade/contracts':
         specifier: workspace:*
         version: link:../../contracts
-      '@floripa-dignidade/shared-state-store':
-        specifier: workspace:*
-        version: link:../state-store
       '@floripa-dignidade/shared-ui-contracts':
         specifier: workspace:*
         version: link:../ui-contracts
@@ -871,9 +890,6 @@ importers:
       '@radix-ui/react-slot':
         specifier: ^1.5.0
         version: 1.5.0(@types/react@19.3.0)(react@19.3.1)
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
       framer-motion:
         specifier: ^12.38.0
         version: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -889,9 +905,6 @@ importers:
       react-hook-form:
         specifier: ^7.73.1
         version: 7.91.0(@types/react@19.3.0)(react@19.3.1)
-      tailwind-merge:
-        specifier: ^3.7.0
-        version: 3.7.0
       zod:
         specifier: ^3.25.76
         version: 3.25.76
@@ -960,6 +973,9 @@ importers:
 
   scripts:
     dependencies:
+      '@floripa-dignidade/context-snapshot-engine':
+        specifier: workspace:*
+        version: link:../libs/engines/context-snapshot-engine
       '@floripa-dignidade/exceptions':
         specifier: workspace:*
         version: link:../libs/core/exceptions
@@ -14362,6 +14378,17 @@ snapshots:
       enquirer: 2.3.6
       minimatch: 10.2.4
       nx: 22.6.5(@swc-node/register@1.11.1(@swc/core@1.15.47(@swc/helpers@0.5.24))(@swc/types@0.1.28)(typescript@5.9.3))(@swc/core@1.15.47(@swc/helpers@0.5.24))
+      semver: 7.8.6
+      tslib: 2.9.1
+      yargs-parser: 21.1.1
+
+  '@nx/devkit@22.6.5(nx@22.7.12(@swc-node/register@1.11.1(@swc/core@1.15.47(@swc/helpers@0.5.24))(@swc/types@0.1.28)(typescript@5.9.3))(@swc/core@1.15.47(@swc/helpers@0.5.24)))':
+    dependencies:
+      '@zkochan/js-yaml': 0.0.7
+      ejs: 5.0.1
+      enquirer: 2.3.6
+      minimatch: 10.2.4
+      nx: 22.7.12(@swc-node/register@1.11.1(@swc/core@1.15.47(@swc/helpers@0.5.24))(@swc/types@0.1.28)(typescript@5.9.3))(@swc/core@1.15.47(@swc/helpers@0.5.24))
       semver: 7.8.6
       tslib: 2.9.1
       yargs-parser: 21.1.1

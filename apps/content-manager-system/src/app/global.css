@@ -1,4 +1,5 @@
 /**
+ * @file apps/content-manager-system/src/app/global.css
  * @section CMS Infrastructure - Global Reset & Institutional Portal Styles
  * @description Fundamentos visuales aislados para el grupo `(app)` del CMS conforme al
  * Manifiesto de Branding e Identidad Visual (ADR 0029) y W3C WCAG 2.2 AAA.
@@ -260,36 +261,86 @@ a {
 }
 
 .cms-info-card,
-#learning-materials {
+.cms-learning-card {
   background-color: var(--cms-white);
   border: 1px solid var(--cms-slate-200);
   border-radius: 1.5rem;
   padding: 2rem;
 }
 
-#learning-materials h2,
+.cms-learning-heading,
 .cms-info-card-heading {
-  margin: 0 0 1rem;
+  margin: 0 0 1.25rem;
   font-family: var(--font-lexend), sans-serif;
   font-size: 1.25rem;
   font-weight: 800;
   color: var(--cms-navy-900);
   display: flex;
   align-items: center;
+  gap: 0.625rem;
+}
+
+.cms-learning-heading-icon {
+  color: var(--cms-amber-600);
+  flex-shrink: 0;
+}
+
+.cms-learning-list {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
 }
 
-#learning-materials a {
+.cms-learning-link {
   display: flex;
   align-items: flex-start;
   gap: 0.875rem;
-  padding: 0.875rem;
+  padding: 0.875rem 1rem;
   border-radius: 1rem;
   min-height: 44px;
+  border: 1px solid transparent;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
 
-#learning-materials a:hover {
+.cms-learning-link:hover {
   background-color: var(--cms-slate-50);
+  border-color: var(--cms-slate-200);
+}
+
+.cms-learning-link-icon {
+  margin-top: 0.125rem;
+  color: var(--cms-navy-900);
+  flex-shrink: 0;
+}
+
+.cms-learning-link-body {
+  flex: 1 1 auto;
+}
+
+.cms-learning-link-title {
+  display: block;
+  font-weight: 700;
+  color: var(--cms-navy-900);
+}
+
+.cms-learning-link:hover .cms-learning-link-title {
+  color: var(--cms-ocean-600);
+}
+
+.cms-learning-link-description {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--cms-slate-600);
+  margin-top: 0.15rem;
+}
+
+.cms-learning-external-icon {
+  color: var(--cms-slate-600);
+  margin-top: 0.25rem;
+  flex-shrink: 0;
 }
 
 .cms-info-card-body {

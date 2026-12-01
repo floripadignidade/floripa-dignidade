@@ -1,18 +1,22 @@
 /**
- * @section Messaging Logic - Unified Event Mapper
- * @description Átomo polimórfico que unifica señales de diferentes orígenes
- * (Notificaciones y Mensajes) en un único contrato visual.
+ * @file libs/modules/messaging-engine/src/lib/logic/mappers/MapToUnifiedCommunicationEvent.ts
+ * @section Messaging Logic - Unified Event Mapper (Atom)
+ * @description Átomo polimórfico que unifica alertas del sistema y mensajes directos en un
+ * contrato visual cronológico común con encabezados localizados (`ResolveMessagingDictionary`).
  *
- * Protocolo OEDP-V16.0 - High Performance UI & Polymorphic Mapping.
- * Vision: Seamless "Unified Inbox" rendering.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y ADR 0030.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-import type { ISystemNotification } from '../../schemas/SystemNotification.schema';
+import { ResolveMessagingDictionary } from '../../i18n/ResolveMessagingDictionary';
 import type { IDirectMessage } from '../../schemas/DirectMessage.schema';
+import type { ISystemNotification } from '../../schemas/SystemNotification.schema';
 
 /**
- * @interface IUnifiedCommunicationEvent
- * @description Contrato universal para el renderizado del portal ciudadano.
+ * Contrato visual unificado para el renderizado del buzón ciudadano.
  */
 export interface IUnifiedCommunicationEvent {
   readonly eventIdentifier: string;
@@ -26,33 +30,43 @@ export interface IUnifiedCommunicationEvent {
 }
 
 /**
- * Mapea una Notificación de Sistema al Contrato Unificado.
+ * Mapea una notificación institucional del sistema al contrato unificado de buzón.
  */
 export const MapNotificationToUnifiedEvent = (
   notification: ISystemNotification,
-): IUnifiedCommunicationEvent => ({
-  eventIdentifier: notification.notificationIdentifier,
-  eventType: 'SYSTEM_NOTIFICATION',
-  timestampISO: notification.dispatchTimestampISO,
-  headlineTitleLiteral: notification.headlineTitleLiteral,
-  previewSnippetLiteral: notification.contentBodyLiteral.substring(0, 80),
-  interactionStatus:
-    notification.interactionStatusLiteral === 'DELIVERED_UNREAD' ? 'UNREAD' : 'READ',
-  actionRouteLiteral: notification.targetActionRouteLiteral ?? '/',
-  isCriticalBoolean: notification.notificationPriorityLiteral === 'CRITICAL_ALERT',
-});
+): IUnifiedCommunicationEvent =>
+  Object.freeze({
+    eventIdentifier: notification.notificationIdentifier,
+    eventType: 'SYSTEM_NOTIFICATION',
+    timestampISO: notification.dispatchTimestampISO,
+    headlineTitleLiteral: notification.headlineTitleLiteral,
+    previewSnippetLiteral: notification.contentBodyLiteral.substring(0, 80),
+    interactionStatus:
+      notification.interactionStatusLiteral === 'DELIVERED_UNREAD' ? 'UNREAD' : 'READ',
+    actionRouteLiteral: notification.targetActionRouteLiteral ?? '/',
+    isCriticalBoolean:
+      notification.notificationPriorityLiteral === 'CRITICAL_ALERT' ||
+      notification.notificationPriorityLiteral === 'EMERGENCY_BROADCAST',
+  });
 
 /**
- * Mapea un Mensaje Directo al Contrato Unificado.
+ * Mapea un mensaje directo al contrato unificado de buzón con título localizado.
  */
-export const MapMessageToUnifiedEvent = (message: IDirectMessage): IUnifiedCommunicationEvent => ({
-  eventIdentifier: message.messageIdentifier,
-  eventType: 'DIRECT_MESSAGE',
-  timestampISO: message.transmissionTimestampISO,
-  headlineTitleLiteral: 'Mensagem Direta', // TODO: Inyectar nombre del emisor (Identity Synergy)
-  previewSnippetLiteral: message.textContentBodyLiteral.substring(0, 80),
-  interactionStatus:
-    message.currentMessageStatusLiteral === 'READ_BY_RECIPIENT' ? 'READ' : 'UNREAD',
-  actionRouteLiteral: `/mensagens/${message.conversationThreadIdentifier}`,
-  isCriticalBoolean: message.containsSensitiveInformationBoolean,
-});
+export const MapMessageToUnifiedEvent = (
+  message: IDirectMessage,
+  localeIdentifier?: string,
+): IUnifiedCommunicationEvent => {
+  const dictionarySnapshot = ResolveMessagingDictionary(localeIdentifier);
+
+  return Object.freeze({
+    eventIdentifier: message.messageIdentifier,
+    eventType: 'DIRECT_MESSAGE',
+    timestampISO: message.transmissionTimestampISO,
+    headlineTitleLiteral: dictionarySnapshot.interface.directMessageHeadlineLiteral,
+    previewSnippetLiteral: message.textContentBodyLiteral.substring(0, 80),
+    interactionStatus:
+      message.currentMessageStatusLiteral === 'READ_BY_RECIPIENT' ? 'READ' : 'UNREAD',
+    actionRouteLiteral: `/mensagens/${message.conversationThreadIdentifier}`,
+    isCriticalBoolean: message.containsSensitiveInformationBoolean,
+  });
+};

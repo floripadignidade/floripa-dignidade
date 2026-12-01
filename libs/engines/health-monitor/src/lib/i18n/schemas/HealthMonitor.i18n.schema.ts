@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/health-monitor/src/lib/i18n/schemas/HealthMonitor.i18n.schema.ts
  * @section Health Monitor Contracts - Linguistic Integrity Schema (Atom)
  * @description Contrato Zod inmutable para validar los diccionarios localizados del
  * monitor de infraestructura (`@floripa-dignidade/health-monitor`). Garantiza paridad
@@ -22,7 +23,7 @@ const createRequiredTranslationLiteralSchema = (semanticDescriptionLiteral: stri
 
 /**
  * @name HealthMonitorI18nSchema
- * @description Aduana Zod inmutable para validar los diccionarios de `healthMonitor.json`.
+ * @description Contrato Zod inmutable para validar los diccionarios de `healthMonitor.json`.
  */
 export const HealthMonitorI18nSchema = z
   .object({

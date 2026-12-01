@@ -1,8 +1,8 @@
 {
   "name": "@floripa-dignidade/financial-ingestion-engine",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "ISO-Standard: Motor de Ingesta, Extracción y Purificación de Matrices Financieras y Presupuestos Institucionales.",
+  "description": "Motor de ingesta, extracción y normalización de matrices financieras y presupuestos institucionales.",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podesta - MetaShark Tech",

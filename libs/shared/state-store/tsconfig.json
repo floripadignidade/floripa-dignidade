@@ -5,11 +5,7 @@
     "noEmit": true,
     "ignoreDeprecations": "5.0"
   },
-  "files": [],
-  "include": [],
-  "references": [
-    {
-      "path": "./tsconfig.lib.json"
-    }
-  ]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.json"],
+  "exclude": ["node_modules", "dist", "out-tsc"],
+  "references": []
 }

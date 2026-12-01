@@ -1,9 +1,9 @@
 /**
+ * @file libs/core/communication-providers/resend/src/lib/logic/atomic/AuditResendHealthProbe.ts
  * @section Resend Provider - Infrastructure Health Probe (Atom)
- * @description Evalúa la disponibilidad, autenticación y latencia física del servicio
- * transaccional Resend mediante una consulta a la API de dominios. Reconoce de forma
- * nominal las claves de alcance restringido (`restricted_api_key`) para evitar falsos
- * negativos y emite telemetría SRE estandarizada conforme a `TelemetrySignalSchema`.
+ * @description Evalúa disponibilidad, autenticación y latencia física del servicio transaccional
+ * Resend mediante consulta a la API de dominios con timeout SRE explícito y reconocimiento de
+ * claves de alcance restringido (`restricted_api_key`).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad) e ISO/IEC 27001.
@@ -14,28 +14,48 @@
 
 import { Resend } from 'resend';
 
-/* 1. Infraestructura Core de Telemetría */
 import {
   type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 2. Contratos Centralizados de Resend */
 import {
   type IResendConfiguration,
   ResendConfigurationSchema,
 } from '../../schemas/ResendEmail.schema';
 
-const RESEND_PROVIDER_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
+const RESEND_PROVIDER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'RESEND_COMMUNICATION_PROVIDER',
-) as ModuleIdentifier;
+);
+
+const HEALTH_PROBE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'HEALTH_CHECK_PROBE_OPERATION',
+);
+
+const INVALID_CONFIGURATION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'INVALID_RESEND_CONFIGURATION',
+);
+
+const RESTRICTED_KEY_NOMINAL_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXTERNAL_PROVIDER_RESTRICTED_KEY_NOMINAL',
+);
+
+const HEALTH_NOMINAL_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXTERNAL_PROVIDER_HEALTH_NOMINAL',
+);
+
+const HEALTH_DOWN_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXTERNAL_PROVIDER_HEALTH_DOWN',
+);
 
 const RESTRICTED_API_KEY_ERROR_NAME_LITERAL = 'restricted_api_key';
+const RESEND_HEALTH_PROBE_TIMEOUT_IN_MILLISECONDS_QUANTITY = 8_000;
 
 interface IResendProbeEvaluationVerdict {
   readonly isServiceHealthyBoolean: boolean;
@@ -43,13 +63,11 @@ interface IResendProbeEvaluationVerdict {
   readonly statusDescriptionLiteral: string;
 }
 
-/**
- * Evalúa el resultado de la consulta SDK de Resend reconociendo claves con alcance exclusivo de envío.
- *
- * @param hasDomainDataBoolean - Indica si el endpoint devolvió la lista de dominios autorizados.
- * @param rawErrorSignalSnapshot - Objeto de error devuelto por el SDK de Resend si la llamada falló.
- * @returns {IResendProbeEvaluationVerdict} Veredicto técnico sellado e inmutable.
- */
+interface IResendDomainsListResponse {
+  readonly data: unknown;
+  readonly error: { readonly name?: string; readonly message?: string } | null;
+}
+
 const evaluateResendProbeOutcomeAction = (
   hasDomainDataBoolean: boolean,
   rawErrorSignalSnapshot: { readonly name?: string; readonly message?: string } | null,
@@ -72,7 +90,7 @@ const evaluateResendProbeOutcomeAction = (
       isServiceHealthyBoolean: true,
       isRestrictedSendingKeyBoolean: true,
       statusDescriptionLiteral:
-        'Sonda de salud exitosa: Resend API autenticada y operativa con clave restringida de solo envío (restricted_api_key).',
+        'Sonda de salud exitosa: Resend API autenticada con clave restringida de solo envío (restricted_api_key).',
     });
   }
 
@@ -86,30 +104,93 @@ const evaluateResendProbeOutcomeAction = (
   });
 };
 
+const executeDomainsListWithTimeoutAction = async (
+  resendClientInstance: Resend,
+): Promise<IResendDomainsListResponse> => {
+  let probeTimeoutIdentifier: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutGuardPromise = new Promise<never>((_, rejectAction) => {
+    probeTimeoutIdentifier = setTimeout(() => {
+      rejectAction(
+        new Error(
+          `RESEND_HEALTH_PROBE_TIMEOUT_EXCEEDED_${RESEND_HEALTH_PROBE_TIMEOUT_IN_MILLISECONDS_QUANTITY}_MS`,
+        ),
+      );
+    }, RESEND_HEALTH_PROBE_TIMEOUT_IN_MILLISECONDS_QUANTITY);
+  });
+
+  try {
+    return await Promise.race([resendClientInstance.domains.list(), timeoutGuardPromise]);
+  } finally {
+    if (probeTimeoutIdentifier !== undefined) {
+      clearTimeout(probeTimeoutIdentifier);
+    }
+  }
+};
+
+const emitProbeFailureTelemetryAction = (
+  correlationIdentifier: CorrelationIdentifier,
+  operationCodeLiteral: OperationCode,
+  semanticIntentTag: string,
+  messageContentLiteral: string,
+  contextMetadataSnapshot: Readonly<Record<string, unknown>>,
+): void => {
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'CRITICAL',
+    moduleIdentifierLiteral: RESEND_PROVIDER_MODULE_IDENTIFIER,
+    operationCodeLiteral,
+    correlationIdentifier,
+    messageContentLiteral,
+    semanticIntentTag,
+    contextMetadataSnapshot: Object.freeze(contextMetadataSnapshot),
+  });
+};
+
 /**
  * Audita activamente las credenciales y disponibilidad física del proveedor transaccional Resend.
  *
- * @param providerConfigurationSnapshot - Configuración técnica del proveedor con clave de API y remitente.
- * @param correlationIdentifierFallback - Identificador único de correlación opcional para trazabilidad forense.
- * @returns {Promise<boolean>} Promesa que resuelve en verdadero si el servicio está disponible para emitir correos.
+ * @param providerConfigurationSnapshot - Configuración técnica con clave de API y remitente autorizado.
+ * @param correlationIdentifierFallback - Identificador de correlación opcional para trazabilidad distribuida.
+ * @returns {Promise<boolean>} Verdadero si el proveedor responde nominalmente o con clave de solo envío.
  */
 export const AuditResendHealthProbe = async (
   providerConfigurationSnapshot: IResendConfiguration,
-  correlationIdentifierFallback: CorrelationIdentifier = GenerateCorrelationIdentifier(),
+  correlationIdentifierFallback?: string,
 ): Promise<boolean> => {
-  const correlationIdentifier = correlationIdentifierFallback;
-  const validatedConfiguration = ResendConfigurationSchema.parse(providerConfigurationSnapshot);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
+  const configurationValidationResult = ResendConfigurationSchema.safeParse(
+    providerConfigurationSnapshot,
+  );
+
+  if (!configurationValidationResult.success) {
+    emitProbeFailureTelemetryAction(
+      correlationIdentifier,
+      INVALID_CONFIGURATION_OPERATION_CODE,
+      'INFRASTRUCTURE_HEALTH_PROBE_INVALID_CONFIGURATION',
+      'Sonda de salud abortada: la configuración del proveedor Resend incumple el contrato.',
+      {
+        invalidConfigurationFieldsCollection: Object.keys(
+          configurationValidationResult.error.flatten().fieldErrors,
+        ),
+      },
+    );
+
+    return false;
+  }
+
+  const validatedConfiguration = configurationValidationResult.data;
 
   return await TraceExecutionTime(
     RESEND_PROVIDER_MODULE_IDENTIFIER,
-    'HEALTH_CHECK_PROBE_OPERATION' as OperationCode,
+    HEALTH_PROBE_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<boolean> => {
       const resendClientInstance = new Resend(validatedConfiguration.securityApiKeySecret);
 
       try {
         const { data: domainsDataSnapshot, error: probeErrorSignalSnapshot } =
-          await resendClientInstance.domains.list();
+          await executeDomainsListWithTimeoutAction(resendClientInstance);
 
         const evaluationVerdict = evaluateResendProbeOutcomeAction(
           domainsDataSnapshot !== null,
@@ -124,9 +205,9 @@ export const AuditResendHealthProbe = async (
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: RESEND_PROVIDER_MODULE_IDENTIFIER,
-          operationCodeLiteral: (evaluationVerdict.isRestrictedSendingKeyBoolean
-            ? 'EXTERNAL_PROVIDER_RESTRICTED_KEY_NOMINAL'
-            : 'EXTERNAL_PROVIDER_HEALTH_NOMINAL') as OperationCode,
+          operationCodeLiteral: evaluationVerdict.isRestrictedSendingKeyBoolean
+            ? RESTRICTED_KEY_NOMINAL_OPERATION_CODE
+            : HEALTH_NOMINAL_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral: evaluationVerdict.statusDescriptionLiteral,
           semanticIntentTag: 'INFRASTRUCTURE_HEALTH_PROBE_SUCCESS',
@@ -144,19 +225,16 @@ export const AuditResendHealthProbe = async (
             ? caughtExecutionError.message
             : String(caughtExecutionError);
 
-        void EmitTelemetrySignal({
-          occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: RESEND_PROVIDER_MODULE_IDENTIFIER,
-          operationCodeLiteral: 'EXTERNAL_PROVIDER_HEALTH_DOWN' as OperationCode,
+        emitProbeFailureTelemetryAction(
           correlationIdentifier,
-          messageContentLiteral: `Sonda de salud fallida: El proveedor Resend no responde nominalmente (${errorDescriptionLiteral}).`,
-          semanticIntentTag: 'INFRASTRUCTURE_HEALTH_PROBE_FAILURE',
-          contextMetadataSnapshot: Object.freeze({
+          HEALTH_DOWN_OPERATION_CODE,
+          'INFRASTRUCTURE_HEALTH_PROBE_FAILURE',
+          `Sonda de salud fallida: El proveedor Resend no responde nominalmente (${errorDescriptionLiteral}).`,
+          {
             errorTraceLiteral: errorDescriptionLiteral,
             defaultFromAddressLiteral: validatedConfiguration.defaultFromAddressLiteral,
-          }),
-        });
+          },
+        );
 
         return false;
       }

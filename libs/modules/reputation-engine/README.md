@@ -1,68 +1,44 @@
-# ⚖️ Reputation Engine: The Social Truth Oracle
+/\*\*
 
-**Estatus:** Zenith (OEDP-V16.0)  
-**Rol:** Cerebro de Credibilidad, Reputación Bayesiana y Auditoría de Veracidad.  
-**Tags:** `scope:modules`, `type:logic`, `platform:isomorphic`
+- @file libs/modules/reputation-engine/src/index.ts
+- @section Reputation Engine - Master Package Entry Point (Barrel)
+- @description Punto único de exportación nominal para el módulo de evaluación
+- pública ciudadana y auditoría cognitiva de veracidad.
+-
+- Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+- Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad).
+-
+- @author Raz Podestá - MetaShark Tech
+- @license UNLICENSED \*/
 
-## 🎯 1. Misión Ontológica
+/\*_ Constante oficial de versión inmutable del módulo. _/ export const
+MODULE_REPUTATION_ENGINE_VERSION = '1.2.0';
 
-El `@floripa-dignidade/reputation-engine` es el encargado de transformar la subjetividad de la
-opinión pública en **Métricas de Confianza Objetiva**. Su objetivo fundamental es garantizar que la
-red de Floripa Dignidade sea resistente a la desinformación, eliminando el impacto de bots y
-coordinando la validación civil de instituciones y noticias.
+/\*\*
 
-## 🧠 2. Metodología de Inteligencia (Bayesian Authority)
+- @section 1. Contratos Estructurales Zod \*/ export { EvaluationTransactionIdentifierSchema,
+  EvaluatedEntityIdentifierSchema, EvaluatorIdentityIdentifierSchema, EvaluatedEntityTypeSchema,
+  PublicEvaluationPulseSchema, type TEvaluationTransactionIdentifier, type
+  TEvaluatedEntityIdentifier, type TEvaluatorIdentityIdentifier, type TEvaluatedEntityType, type
+  IPublicEvaluationPulse, } from './lib/schemas/PublicEvaluationPulse.schema';
 
-A diferencia de los sistemas tradicionales de votación (donde todos los votos valen 1), este búnker
-implementa la **Ponderación de Autoridad Responsable**:
+export { SemanticFlagSchema, ModerationActionSchema, VeracityAnalysisSchema, type TSemanticFlag,
+type TModerationAction, type IVeracityAnalysis, } from './lib/schemas/VeracityAnalysis.schema';
 
-- **Algoritmo Bayesiano:** El cálculo de reputación utiliza una base de incertidumbre inicial. Una
-  entidad nueva nace con "Baja Confianza" hasta que una muestra estadísticamente significativa de
-  ciudadanos verificados la respalde.
-- **Atenuación Temporal:** La credibilidad se degrada si no hay una conducta ética sostenida en el
-  tiempo, forzando a las instituciones a mantener una transparencia constante.
-- **Filtro Cognitivo:** Integración nativa con el `health-analysis-engine` para auditar la semántica
-  de los comentarios y detectar discursos de odio o intentos de fraude.
+export { PublicEvaluationSubmissionResultSchema, type IPublicEvaluationSubmissionResult, } from
+'./lib/logic/atomic/schemas/ProcessPublicEvaluationSubmission.schema';
 
-## 🏗️ 3. Estructura del Búnker (Atomic Hierarchy)
+export { AnalyzeEvaluationVeracityParametersSchema, type IAnalyzeEvaluationVeracityParameters, }
+from './lib/logic/atomic/schemas/AnalyzeEvaluationVeracity.schema';
 
-Siguiendo la arquitectura Lego, el búnker se organiza en:
+/\*\*
 
-- `src/lib/schemas/`: Define los contratos de ADN de los pulsos de evaluación y análisis de
-  veracidad.
-- `src/lib/logic/`: Contiene los orquestadores de ingesta que coordinan la validación y el despacho
-  telemétrico.
-- `src/lib/logic/atomic/`: Átomos de cálculo puro (ej: Cálculo de veracidad semántica).
-- `src/lib/i18n/`: Silos lingüísticos para reportes técnicos y humanos.
+- @section 2. Contratos y Resolución Lingüística (i18n) \*/ export { ReputationEngineI18nSchema,
+  type IReputationEngineI18n, } from './lib/i18n/ReputationEngineI18n.schema'; export {
+  ResolveReputationDictionary } from './lib/i18n/ResolveReputationDictionary';
 
-## 📂 4. Persistencia y Reutilización Histórica
+/\*\*
 
-Para permitir la **Historización Sociológica**, este búnker no sobreescribe datos. Cada acción
-genera un **Pulso de Evaluación Inmutable**:
-
-1.  **Ingesta:** Se captura el pulso cuali-cuantitativo.
-2.  **Identidad:** Se vincula al `identityTrustWeightScore` del ciudadano.
-3.  **Persistencia Cloud:** Se almacena en el Tier de Supabase bajo una estructura de serie temporal
-    (Time-series).
-4.  **Exportación:** El `impact-analytics-engine` consume estos eventos para generar indicadores de
-    aceptación que pueden ser compartidos en redes sociales mediante el `social-media-kernel`.
-
-## 🚀 5. Implementaciones Futuras (Roadmap)
-
-- **Merkle Trust Proofs:** Generación de recibos criptográficos de votos para que el ciudadano pueda
-  verificar que su auditoría fue contada.
-- **Peer-Review Identity:** Los ciudadanos podrán elevar la reputación de otros ciudadanos basándose
-  en la utilidad de sus denuncias.
-- **Predictive Anomaly Detection:** IA entrenada para detectar "Ataques de Prestigio" (brigading) en
-  milisegundos.
-
-## 🛡️ Estándares de Calidad Aplicados
-
-- **ISO 20488:** Integridad y transparencia en revisiones online.
-- **ISO/IEC 11179:** Nomenclatura técnica basada en Objeto + Propiedad + Representación.
-- **ADR 0007/0008:** Protocolo estricto de interacción IA y refactorización atómica.
-
----
-
-"La tecnología de Floripa Dignidade no solo mide datos, construye la infraestructura de la confianza
-humana."
+- @section 3. Orquestadores de Dominio \*/ export { ProcessPublicEvaluationSubmission } from
+  './lib/logic/ProcessPublicEvaluationSubmission'; export { AnalyzeEvaluationVeracity } from
+  './lib/logic/atomic/AnalyzeEvaluationVeracity';

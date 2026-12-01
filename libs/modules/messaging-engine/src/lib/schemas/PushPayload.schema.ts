@@ -1,37 +1,53 @@
 /**
- * @section Messaging DNA - Web Push Payload Schema
- * @description Define la estructura inmutable que se envía al Service Worker
- * de la PWA para mostrar la notificación visual en el sistema operativo.
+ * @file libs/modules/messaging-engine/src/lib/schemas/PushPayload.schema.ts
+ * @section Messaging Contracts - Web Push Payload Schema (SSOT)
+ * @description Contrato Zod inmutable para el envío de alertas visuales al Service Worker
+ * de la PWA en el dispositivo ciudadano.
  *
- * Protocolo OEDP-V16.0 - Sovereign Data & ISO Standard Naming.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 /**
- * @name PushPayloadSchema
- * @description Contrato para el despacho de señales al hardware del ciudadano.
+ * Contrato maestro inmutable para payloads de notificación Web Push.
  */
 export const PushPayloadSchema = z
   .object({
-    /** Título de la notificación (Ej: "Denuncia Actualizada"). */
-    notificationHeadlineLiteral: z.string().min(1).max(60),
-
-    /** Cuerpo breve para visualización en pantalla de bloqueo. */
-    notificationBodyLiteral: z.string().min(1).max(120),
-
-    /**
-     * Ruta interna para redirección al hacer clic.
-     * Ejemplo: "/es-ES/denuncias/uuid".
-     */
-    targetInteractionPathLiteral: z.string(),
-
-    /** Identificador visual (Icono de la aplicación). */
-    iconSourcePathLiteral: z.string().default('/brand/icon-192x192.png'),
-
-    /** Identificador único para evitar duplicados en la bandeja del sistema. */
-    notificationTagIdentifier: z.string(),
+    notificationHeadlineLiteral: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .describe('Título breve mostrado en la notificación del sistema operativo.'),
+    notificationBodyLiteral: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .describe('Resumen breve del evento para pantalla bloqueada.'),
+    targetInteractionPathLiteral: z
+      .string()
+      .trim()
+      .min(1)
+      .describe('Ruta interna de destino al pulsar la notificación.'),
+    iconSourcePathLiteral: z
+      .string()
+      .trim()
+      .default('/brand/icon-192x192.png')
+      .describe('Ruta del icono institucional mostrado junto a la alerta.'),
+    notificationTagIdentifier: z
+      .string()
+      .trim()
+      .min(1)
+      .describe('Etiqueta de agrupación para evitar duplicados en bandeja del dispositivo.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de notificación Web Push PWA.');
 
+/** Tipo inmutable de payload Web Push validado. */
 export type IPushPayload = z.infer<typeof PushPayloadSchema>;

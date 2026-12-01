@@ -1,5 +1,6 @@
 /**
- * @section Storage Logic - Storage Upload Endpoint Builder (Atom)
+ * @file libs/shared/utility/src/storage/logic/BuildStorageUploadEndpointUrl.ts
+ * @section Storage Logic - Storage Upload Endpoint Builder
  * @description Átomo de lógica pura encargado de construir la URL REST canónica de
  * Supabase Storage (`/storage/v1/object/{bucket}/{path}`) a partir de `SUPABASE_URL`,
  * saneando barras redundantes y codificando el identificador de bucket.

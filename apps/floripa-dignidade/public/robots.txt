@@ -1,36 +1,25 @@
-# ====================================================================================
-# ARCHIVO OFICIAL: apps/floripa-dignidade/public/robots.txt
-# ESTÁNDAR: ISO/IEC 25010 (Seguridad y Gobernanza de Rastreabilidad)
-# PROTOCOLO: OEDP-V18.1 - High Performance SEO & Crawler Policy
-# ORGANIZACIÓN: Associação Floripa Dignidade
-# ====================================================================================
+# ==============================================================================
+# GOBERNANZA DE RASTREADORES (SEO / TECHNICAL COMPLIANCE)
+# Plataforma: Floripa Dignidade (Portal Ciudadano)
+# Estándar: OEDP-V18.1 — Rutas Canónicas Reales
+# ==============================================================================
 
-# ------------------------------------------------------------------------------------
-# 1. DIRECTIVAS PARA RASTREADORES GENERALES (Search Engine Optimization)
-# ------------------------------------------------------------------------------------
 User-agent: *
+
 Allow: /
 Allow: /pt-BR/
 Allow: /es-ES/
 Allow: /en-US/
-Allow: /identidad
-Allow: /transparencia
-Allow: /prensa
-Allow: /ecosistema-solidario
-Allow: /observatorio/gastos-publicos
+Allow: /*/identidad
+Allow: /*/transparencia
+Allow: /*/prensa
+Allow: /*/denuncia
+Allow: /*/observatorio/gastos-publicos
 
-# ------------------------------------------------------------------------------------
-# 2. BLOQUEO PERIMETRAL DE PRIVACIDAD (Protección LGPD & Rutas Administrativas)
-# ------------------------------------------------------------------------------------
 Disallow: /api/
 Disallow: /_next/
-Disallow: /admin/
-Disallow: /privado/
-Disallow: /denuncia-ciudadana/
-Disallow: /*?*token=*
-Disallow: /*?*correlationIdentifier=*
+Disallow: /*/error
+Disallow: /*/unauthorized
+Disallow: /*/newsletter/
 
-# ------------------------------------------------------------------------------------
-# 3. REFERENCIA AL MAPA DEL SITIO INSTITUCIONAL (Sitemap)
-# ------------------------------------------------------------------------------------
 Sitemap: https://floripa-dignidade.org/sitemap.xml

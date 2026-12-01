@@ -1,5 +1,6 @@
 /**
- * @section Shared State Store - Identity and Presence Schemas (Atom)
+ * @file libs/shared/state-store/src/lib/schemas/atoms/StateIdentityAndPresence.schema.ts
+ * @section Shared State Store - Identity and Presence Schemas
  * @description Define los contratos Zod inmutables para identificadores nominales,
  * reputación ciudadana y disponibilidad en tiempo real dentro del almacén global.
  *
@@ -85,7 +86,7 @@ export const UserPresenceStateSchema = z
     activePushTokenSecret: z
       .string()
       .optional()
-      .describe('Token secreto de suscripción para notificaciones Web Push (PWA).'),
+      .describe('Token de suscripción para notificaciones Web Push (PWA).'),
     lastHeartbeatTimestampISO: z
       .string()
       .datetime()

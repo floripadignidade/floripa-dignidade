@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/engines/data-ingestion-engine"],
       "options": {
-        "command": "tsc -p libs/engines/data-ingestion-engine/tsconfig.lib.json"
+        "command": "tsc -p libs/engines/data-ingestion-engine/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

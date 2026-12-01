@@ -1,0 +1,41 @@
+{
+  "hero": {
+    "headlineTitleLiteral": "Observatorio de Gastos Públicos",
+    "subtitleDescriptionLiteral": "Auditoría ciudadana y transparencia en tiempo real para Florianópolis.",
+    "exportButtonLabelLiteral": "Exportar Reporte"
+  },
+  "metrics": {
+    "dashboardAriaLabelLiteral": "Panel de indicadores de auditoría fiscal",
+    "totalVolumeLabelLiteral": "Volumen Fiscalizado",
+    "territorialCoverageLabelLiteral": "Cobertura Territorial",
+    "territorialCoverageTemplateLiteral": "{count} territorios",
+    "algorithmHealthLabelLiteral": "Conformidad Fiscal",
+    "algorithmHealthSubtitleLiteral": "Auditoría activa"
+  },
+  "table": {
+    "tableAriaLabelLiteral": "Tabla de ejecución presupuestaria municipal",
+    "columnOrganizationLiteral": "Organización / Beneficiario",
+    "columnDocumentLiteral": "Documento Fiscal",
+    "columnCategoryLiteral": "Categoría Presupuestaria",
+    "columnValueLiteral": "Valor Asignado (BRL)",
+    "columnAuditStatusLiteral": "Análisis de Riesgo",
+    "footerCaptionLiteral": "Sincronizado con el Portal de Transparencia PMF • Florianópolis, SC",
+    "unavailableDateLiteral": "FECHA_NO_DISPONIBLE",
+    "maskedDocumentAriaLabelLiteral": "Documento fiscal anonimizado",
+    "badgeNominalLiteral": "Nominal",
+    "badgeAuditRequiredLiteral": "Revisión Recomendada",
+    "csvColumns": {
+      "organization": "Organizacion",
+      "document": "Documento_LGPD",
+      "category": "Categoria",
+      "territory": "Territorio",
+      "amountBrl": "Valor_BRL",
+      "anomalyScore": "Indice_Anomalia",
+      "referencePeriod": "Periodo_Referencia"
+    }
+  },
+  "metadata": {
+    "pageTitleLiteral": "Observatorio de Gastos Públicos",
+    "pageDescriptionLiteral": "Monitoreo independiente de contratos públicos y ejecución presupuestaria en Florianópolis."
+  }
+}

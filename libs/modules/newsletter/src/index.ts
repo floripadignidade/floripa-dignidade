@@ -1,56 +1,64 @@
 /**
- * @section Newsletter Module - Sovereign Package Entry Point (Barrel)
- * @description Único punto de exportación autorizado para el búnker de Newsletter.
- * Orquestra la visibilidad de esquemas, lógica de activación Double Opt-In
- * e infraestructura de internacionalización lingüística.
+ * @file libs/modules/newsletter/src/index.ts
+ * @section Newsletter Module - Master Entry Point (Barrel)
+ * @description Único punto de exportación nominal autorizado para el módulo de
+ * captación ciudadana y verificación Double Opt-In por correo electrónico.
  *
- * Protocolo OEDP-V17.0 - Single Source Resolution & Verbatim Module Syntax.
- * SANEADO Zenith: Exportación nominal de IActivationResult (Fix TS2305).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/**
- * @version 1.1.1
- * Estatus: Nivelación Zenith completada. Grafo de visibilidad sanado para
- * consumidores externos.
- */
-export const MODULE_NEWSLETTER_VERSION = '1.1.1';
+/** Versión técnica sincronizada con `package.json`. */
+export const MODULE_NEWSLETTER_VERSION = '1.2.0';
 
 /**
- * @section Capa 1: ADN Estructural (Schemas & Types)
- * @description Exportación de contratos inmutables para la validación de suscripciones.
+ * @section 1. Contratos Estructurales Zod
  */
-export * from './lib/schemas/NewsletterSubscription.schema';
-export * from './lib/schemas/NewsletterSubscriptionRequest.schema';
+export {
+  NewsletterSubscriptionSchema,
+  type INewsletterSubscription,
+} from './lib/schemas/NewsletterSubscription.schema';
 
-/**
- * 🛡️ SANEADO Zenith: Exportación de ADN de Resultado (Fix TS2305).
- * Permite que las aplicaciones finales (Portal Ciudadano) puedan tipar
- * correctamente sus lógicas de redirección basadas en el éxito de activación.
- */
+export {
+  NewsletterSubscriptionRequestSchema,
+  SubscriptionVerificationChannelSchema,
+  type INewsletterSubscriptionRequest,
+  type ISubscriptionVerificationChannel,
+} from './lib/schemas/NewsletterSubscriptionRequest.schema';
+
+export {
+  DispatchVerificationParametersSchema,
+  type IDispatchVerificationParameters,
+} from './lib/logic/atomic/schemas/DispatchNewsletterVerification.schema';
+
+export {
+  SavePendingSubscriptionParametersSchema,
+  type ISavePendingSubscriptionParameters,
+  type IValidatedPendingSubscriptionParameters,
+} from './lib/logic/atomic/schemas/SavePendingSubscription.schema';
+
 export type { IActivationResult } from './lib/logic/atomic/ActivateCloudSubscription';
+export type { TPendingSubscriptionOutcome } from './lib/logic/atomic/ResolveExistingSubscriberConflict';
 
 /**
- * @section Capa 2: Almas Lingüísticas (Internationalization)
- * @description Esquemas de traducción para auditoría de diccionarios JSON.
+ * @section 2. Contratos y Resolución Lingüística (i18n)
  */
-export * from './lib/i18n/NewsletterI18n.schema';
+export { NewsletterI18nSchema, type INewsletterI18n } from './lib/i18n/NewsletterI18n.schema';
+export { LoadNewsletterLinguisticDictionary } from './lib/logic/atomic/LoadNewsletterLinguisticDictionary';
 
 /**
- * @section Capa 3: Motores de Lógica y Orquestación (Atomic Swarm)
- * @description Funciones puras y orquestadores para el ciclo de vida del ciudadano.
+ * @section 3. Orquestadores de Dominio Double Opt-In
  */
-
-/** Orquestador de entrada: Valida, persiste y dispara el flujo de verificación. */
 export { ProcessNewsletterSubscriptionRequest } from './lib/logic/atomic/ProcessNewsletterSubscriptionRequest';
-
-/** Orquestador de éxito: Transiciona el estado en la nube y activa la soberanía. */
 export { ActivateCloudSubscription } from './lib/logic/atomic/ActivateCloudSubscription';
 
 /**
- * Aparato de validación lógica de tokens (Compatibilidad).
- * Se recomienda el uso de 'ActivateCloudSubscription' para operaciones Cloud-Sovereign.
+ * @deprecated Utilizar `ActivateCloudSubscription` para ejecutar la transición transaccional en Supabase.
  */
-export { ConfirmNewsletterSubscription } from './lib/logic/atomic/ConfirmNewsletterSubscription';
+export {
+  ConfirmNewsletterSubscription,
+  ConfirmNewsletterSubscriptionParametersSchema,
+} from './lib/logic/atomic/ConfirmNewsletterSubscription';

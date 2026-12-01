@@ -1,0 +1,55 @@
+48fe4397530f1ccc0fdfc31ed12718b9
+/**
+ * @section Internationalization Contracts - Active Locales Catalog
+ * @description Catálogo de idiomas actualmente implementados, compilados por el Weaver
+ * y habilitados en el enrutamiento activo de la plataforma.
+ *
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
+ * Normas: BCP 47 (RFC 5646), ISO 639-1, ISO 3166-1 e ISO/IEC 11179.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
+ */ "use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+Object.defineProperty(exports, "ACTIVE_LOCALES_CATALOG", {
+    enumerable: true,
+    get: function() {
+        return ACTIVE_LOCALES_CATALOG;
+    }
+});
+const ACTIVE_LOCALES_CATALOG = [
+    {
+        localeCodeLiteral: 'pt-BR',
+        iso639LanguageCodeLiteral: 'pt',
+        iso3166RegionOrScriptCodeLiteral: 'BR',
+        nativeLabelLiteral: 'Português (Brasil)',
+        textDirectionLiteral: 'ltr',
+        isEnabledBoolean: true,
+        isDefaultBoolean: true,
+        fallbackLocaleIdentifier: 'pt-BR'
+    },
+    {
+        localeCodeLiteral: 'es-ES',
+        iso639LanguageCodeLiteral: 'es',
+        iso3166RegionOrScriptCodeLiteral: 'ES',
+        nativeLabelLiteral: 'Español (España)',
+        textDirectionLiteral: 'ltr',
+        isEnabledBoolean: true,
+        isDefaultBoolean: false,
+        fallbackLocaleIdentifier: 'pt-BR'
+    },
+    {
+        localeCodeLiteral: 'en-US',
+        iso639LanguageCodeLiteral: 'en',
+        iso3166RegionOrScriptCodeLiteral: 'US',
+        nativeLabelLiteral: 'English (United States)',
+        textDirectionLiteral: 'ltr',
+        isEnabledBoolean: true,
+        isDefaultBoolean: false,
+        fallbackLocaleIdentifier: 'pt-BR'
+    }
+];
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcVkFJT1xcYXBwc1xcYWFhLXByb3llY3Rvcy1wcm9waW9zXFxmbG9yaXBhLWRpZ25pZGFkZS1jb250YWluZXJcXGZsb3JpcGEtZGlnbmlkYWRlXFxsaWJzXFxjb250cmFjdHNcXHNyY1xcbGliXFxpbnRlcm5hdGlvbmFsaXphdGlvblxcQWN0aXZlTG9jYWxlc0NhdGFsb2cudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBAc2VjdGlvbiBJbnRlcm5hdGlvbmFsaXphdGlvbiBDb250cmFjdHMgLSBBY3RpdmUgTG9jYWxlcyBDYXRhbG9nXG4gKiBAZGVzY3JpcHRpb24gQ2F0w6Fsb2dvIGRlIGlkaW9tYXMgYWN0dWFsbWVudGUgaW1wbGVtZW50YWRvcywgY29tcGlsYWRvcyBwb3IgZWwgV2VhdmVyXG4gKiB5IGhhYmlsaXRhZG9zIGVuIGVsIGVucnV0YW1pZW50byBhY3Rpdm8gZGUgbGEgcGxhdGFmb3JtYS5cbiAqXG4gKiBQcm90b2NvbG8gT0VEUC1WMTguMSAtIFJlZmVyZW5jZSBBcmNoaXRlY3R1cmUgKFNvdXJjZS1GaXJzdCAmIEFEUiAwMDMwKS5cbiAqIE5vcm1hczogQkNQIDQ3IChSRkMgNTY0NiksIElTTyA2MzktMSwgSVNPIDMxNjYtMSBlIElTTy9JRUMgMTExNzkuXG4gKlxuICogQGF1dGhvciBSYXogUG9kZXN0w6EgLSBNZXRhU2hhcmsgVGVjaFxuICogQGxpY2Vuc2UgVU5MSUNFTlNFRFxuICovXG5cbmltcG9ydCB0eXBlIHsgSUxvY2FsZVJlZ2lzdHJ5RW50cnkgfSBmcm9tICcuL0xvY2FsZVJlZ2lzdHJ5Q29udHJhY3Quc2NoZW1hJztcblxuLyoqXG4gKiBAbmFtZSBBQ1RJVkVfTE9DQUxFU19DQVRBTE9HXG4gKiBAZGVzY3JpcHRpb24gSWRpb21hcyBoYWJpbGl0YWRvcyBlbiBwcm9kdWNjacOzbiAoYGlzRW5hYmxlZEJvb2xlYW46IHRydWVgKS5cbiAqL1xuZXhwb3J0IGNvbnN0IEFDVElWRV9MT0NBTEVTX0NBVEFMT0cgPSBbXG4gIHtcbiAgICBsb2NhbGVDb2RlTGl0ZXJhbDogJ3B0LUJSJyxcbiAgICBpc282MzlMYW5ndWFnZUNvZGVMaXRlcmFsOiAncHQnLFxuICAgIGlzbzMxNjZSZWdpb25PclNjcmlwdENvZGVMaXRlcmFsOiAnQlInLFxuICAgIG5hdGl2ZUxhYmVsTGl0ZXJhbDogJ1BvcnR1Z3XDqnMgKEJyYXNpbCknLFxuICAgIHRleHREaXJlY3Rpb25MaXRlcmFsOiAnbHRyJyxcbiAgICBpc0VuYWJsZWRCb29sZWFuOiB0cnVlLFxuICAgIGlzRGVmYXVsdEJvb2xlYW46IHRydWUsXG4gICAgZmFsbGJhY2tMb2NhbGVJZGVudGlmaWVyOiAncHQtQlInLFxuICB9LFxuICB7XG4gICAgbG9jYWxlQ29kZUxpdGVyYWw6ICdlcy1FUycsXG4gICAgaXNvNjM5TGFuZ3VhZ2VDb2RlTGl0ZXJhbDogJ2VzJyxcbiAgICBpc28zMTY2UmVnaW9uT3JTY3JpcHRDb2RlTGl0ZXJhbDogJ0VTJyxcbiAgICBuYXRpdmVMYWJlbExpdGVyYWw6ICdFc3Bhw7FvbCAoRXNwYcOxYSknLFxuICAgIHRleHREaXJlY3Rpb25MaXRlcmFsOiAnbHRyJyxcbiAgICBpc0VuYWJsZWRCb29sZWFuOiB0cnVlLFxuICAgIGlzRGVmYXVsdEJvb2xlYW46IGZhbHNlLFxuICAgIGZhbGxiYWNrTG9jYWxlSWRlbnRpZmllcjogJ3B0LUJSJyxcbiAgfSxcbiAge1xuICAgIGxvY2FsZUNvZGVMaXRlcmFsOiAnZW4tVVMnLFxuICAgIGlzbzYzOUxhbmd1YWdlQ29kZUxpdGVyYWw6ICdlbicsXG4gICAgaXNvMzE2NlJlZ2lvbk9yU2NyaXB0Q29kZUxpdGVyYWw6ICdVUycsXG4gICAgbmF0aXZlTGFiZWxMaXRlcmFsOiAnRW5nbGlzaCAoVW5pdGVkIFN0YXRlcyknLFxuICAgIHRleHREaXJlY3Rpb25MaXRlcmFsOiAnbHRyJyxcbiAgICBpc0VuYWJsZWRCb29sZWFuOiB0cnVlLFxuICAgIGlzRGVmYXVsdEJvb2xlYW46IGZhbHNlLFxuICAgIGZhbGxiYWNrTG9jYWxlSWRlbnRpZmllcjogJ3B0LUJSJyxcbiAgfSxcbl0gYXMgY29uc3Qgc2F0aXNmaWVzIHJlYWRvbmx5IElMb2NhbGVSZWdpc3RyeUVudHJ5W107XG4iXSwibmFtZXMiOlsiQUNUSVZFX0xPQ0FMRVNfQ0FUQUxPRyIsImxvY2FsZUNvZGVMaXRlcmFsIiwiaXNvNjM5TGFuZ3VhZ2VDb2RlTGl0ZXJhbCIsImlzbzMxNjZSZWdpb25PclNjcmlwdENvZGVMaXRlcmFsIiwibmF0aXZlTGFiZWxMaXRlcmFsIiwidGV4dERpcmVjdGlvbkxpdGVyYWwiLCJpc0VuYWJsZWRCb29sZWFuIiwiaXNEZWZhdWx0Qm9vbGVhbiIsImZhbGxiYWNrTG9jYWxlSWRlbnRpZmllciJdLCJtYXBwaW5ncyI6IkFBQUE7Ozs7Ozs7Ozs7Q0FVQzs7OzsrQkFRWUE7OztlQUFBQTs7O0FBQU4sTUFBTUEseUJBQXlCO0lBQ3BDO1FBQ0VDLG1CQUFtQjtRQUNuQkMsMkJBQTJCO1FBQzNCQyxrQ0FBa0M7UUFDbENDLG9CQUFvQjtRQUNwQkMsc0JBQXNCO1FBQ3RCQyxrQkFBa0I7UUFDbEJDLGtCQUFrQjtRQUNsQkMsMEJBQTBCO0lBQzVCO0lBQ0E7UUFDRVAsbUJBQW1CO1FBQ25CQywyQkFBMkI7UUFDM0JDLGtDQUFrQztRQUNsQ0Msb0JBQW9CO1FBQ3BCQyxzQkFBc0I7UUFDdEJDLGtCQUFrQjtRQUNsQkMsa0JBQWtCO1FBQ2xCQywwQkFBMEI7SUFDNUI7SUFDQTtRQUNFUCxtQkFBbUI7UUFDbkJDLDJCQUEyQjtRQUMzQkMsa0NBQWtDO1FBQ2xDQyxvQkFBb0I7UUFDcEJDLHNCQUFzQjtRQUN0QkMsa0JBQWtCO1FBQ2xCQyxrQkFBa0I7UUFDbEJDLDBCQUEwQjtJQUM1QjtDQUNEIn0=

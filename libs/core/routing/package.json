@@ -2,10 +2,10 @@
   "name": "@floripa-dignidade/routing",
   "version": "1.1.2",
   "private": true,
-  "description": "Core Module: Interceptación de frontera, localización BCP 47 y orquestación de enrutamiento.",
+  "description": "ISO/IEC 11179 & 25010: Módulo core de interceptación perimetral Edge, negociación BCP 47 y validación RBAC de enrutamiento.",
   "type": "module",
   "sideEffects": false,
-  "author": "Raz Podestá - MetaShark Tech",
+  "author": "Raz Podesta - MetaShark Tech",
   "license": "UNLICENSED",
   "exports": {
     ".": {

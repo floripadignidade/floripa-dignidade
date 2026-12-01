@@ -1,18 +1,13 @@
 /**
+ * @file apps/floripa-dignidade/eslint.config.mjs
  * @section Application Governance - Portal ESLint Configuration (Flat Config)
- * @description Carcasa de gobernanza perimetral para el portal ciudadano Floripa Dignidade.
- * Hereda canónicamente la constitución técnica del monorepo (baseConfig), integrando
- * las reglas oficiales de Next.js y React 19 bajo la doctrina Source-First (OEDP-V18.1).
+ * @description Configuración de gobernanza para el portal ciudadano Floripa Dignidade.
+ * Hereda la constitución raíz del monorepo, activa las reglas oficiales Next.js Core Web Vitals
+ * y acota la exención de `process.env` exclusivamente a arranque servidor, Route Handlers API
+ * y archivos de configuración.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Mantenibilidad y Calidad) y ADR 0002.
- *
- * SANEADO Zenith:
- * 1. Herencia limpia de '../../eslint.config.mjs' sin duplicación de constitución raíz.
- * 2. Orden determinista: React/Next.js -> baseConfig -> overrides locales del portal.
- * 3. Cobertura dual ('*.config.*' y '**\/*.config.*') en 'portal-config-files-override'
- *    con 'projectService: false' para evitar errores de Project Service en archivos de build.
- * 4. Exención explícita de 'no-restricted-syntax' en 'src/**\/*' y configuradores locales.
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y ADR 0002.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -35,9 +30,17 @@ export default [
   ...nx.configs['flat/react-typescript'],
   ...baseConfig,
   {
+    name: 'floripa-dignidade/next-core-web-vitals',
+    files: ['src/**/*.{ts,tsx,js,jsx}'],
+    rules: {
+      ...nextEslintPluginNext.configs['core-web-vitals'].rules,
+    },
+  },
+  {
     name: 'floripa-dignidade/portal-environment-exceptions',
     files: [
-      'src/**/*',
+      'src/instrumentation.ts',
+      'src/app/api/**/*',
       '*.config.js',
       '*.config.mjs',
       '*.config.ts',

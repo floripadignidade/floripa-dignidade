@@ -1,8 +1,9 @@
 /**
- * @section Shared State Store - Persisted Snapshot Validation Schema (Atom)
- * @description Deriva mediante `.unwrap().pick()` el contrato Zod exacto de las propiedades
- * autorizadas para persistencia en `localStorage` (alineado con `StatePersistenceFilter`),
- * evitando duplicación de reglas y validando la integridad tras rehidratación (ADR 0025).
+ * @file libs/shared/state-store/src/lib/logic/hydration/schemas/PersistedStateSnapshot.schema.ts
+ * @section Shared State Store - Persisted Snapshot Validation Schema
+ * @description Deriva mediante `.unwrap().pick()` el contrato Zod exacto de las `9`
+ * propiedades autorizadas para persistencia en `localStorage` (paridad 1:1 con
+ * `StatePersistenceFilter`), validando integridad durante la rehidratación (ADR 0025).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Confiabilidad y Seguridad).
@@ -24,8 +25,7 @@ import {
 /**
  * @name PersistedStateSnapshotSchema
  * @description Contrato de validación para los datos rehidratados desde almacenamiento local.
- * Desempaqueta los esquemas atómicos inmutables mediante `.unwrap()` antes de proyectar sus campos,
- * ignorando en modo strip los métodos de acción de Zustand para auditar solo datos persistidos.
+ * Excluye `isNetworkOnlineBoolean` por ser señal efímera de conectividad del navegador.
  */
 export const PersistedStateSnapshotSchema = z
   .object({
@@ -45,7 +45,6 @@ export const PersistedStateSnapshotSchema = z
       customStatusMessageLiteral: true,
     }).shape,
     ...SyncSentryStateSchema.unwrap().pick({
-      isNetworkOnlineBoolean: true,
       pendingActionsQueueQuantity: true,
       lastSuccessfulSyncTimestampISO: true,
     }).shape,

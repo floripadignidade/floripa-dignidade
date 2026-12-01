@@ -1,33 +1,36 @@
 /**
- * @section Territorial Logic - Toponymic Sanitizer
- * @description Átomo encargado de la normalización técnica de nombres geográficos.
- * Transforma nombres con acentuación y formatos variables en firmas
- * estandarizadas (Uppercase + ASCII) para búsqueda y analítica.
+ * @file libs/modules/territorial-engine/src/lib/logic/atomic/SanitizeTerritoryName.ts
+ * @section Territorial Logic - Toponymic Sanitizer (Atom)
+ * @description Átomo de lógica pura encargado de normalizar denominaciones geográficas
+ * mediante descomposición NFD, eliminación de diacríticos y conversión ASCII en mayúsculas.
  *
- * Protocolo OEDP-V16.0 - Functional Atomicity & Data Purity.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Exactitud).
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
+
+const FALLBACK_TERRITORY_NAME_LITERAL = 'TERRITORIO_DESCONOCIDO';
 
 /**
- * Normaliza un nombre de territorio eliminando acentos y caracteres especiales.
+ * Normaliza un nombre territorial eliminando acentos, espacios redundantes y caracteres especiales.
  *
- * @param territoryNameLiteral - Nombre crudo (ej: "Florianópolis" o "Tapera ").
- * @returns {string} Nombre purificado (ej: "FLORIANOPOLIS" o "TAPERA").
+ * @param territoryNameLiteral - Nombre crudo recibido del proveedor externo.
+ * @returns {string} Denominación normalizada en mayúsculas ASCII o fallback institucional.
  */
 export const SanitizeTerritoryName = (territoryNameLiteral: string): string => {
-  if (!territoryNameLiteral) {
-    return 'TERRITORIO_DESCONOCIDO';
+  if (typeof territoryNameLiteral !== 'string') {
+    return FALLBACK_TERRITORY_NAME_LITERAL;
   }
 
-  /**
-   * @section Algoritmo de Normalización ISO
-   * 1. NFD: Descompone caracteres combinados (e.g., 'ó' -> 'o' + '´').
-   * 2. Regex: Elimina los componentes de acentuación (Non-Spacing Marks).
-   * 3. Trim & Upper: Limpieza final de ruidos.
-   */
-  return territoryNameLiteral
+  const normalizedNameLiteral = territoryNameLiteral
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
     .toUpperCase();
+
+  return normalizedNameLiteral.length >= 2
+    ? normalizedNameLiteral
+    : FALLBACK_TERRITORY_NAME_LITERAL;
 };

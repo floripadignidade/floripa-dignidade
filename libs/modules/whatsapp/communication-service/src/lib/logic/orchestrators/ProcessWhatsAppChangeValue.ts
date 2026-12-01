@@ -1,8 +1,9 @@
 /**
+ * @file libs/modules/whatsapp/communication-service/src/lib/logic/orchestrators/ProcessWhatsAppChangeValue.ts
  * @section WhatsApp Logic - Change Value Concurrent Dispatcher (Atom)
- * @description Átomo encargado de extraer y despachar concurrentemente los mensajes
- * entrantes (`messages[]`) y actualizaciones de entrega (`statuses[]`) contenidos en
- * un cambio individual (`changes[].value`) de Meta WhatsApp Cloud API.
+ * @description Átomo encargado de despachar concurrentemente (`Promise.allSettled`) los
+ * mensajes entrantes (`messages[]`) y actualizaciones de entrega (`statuses[]`) de un
+ * bloque `changes[].value`, reportando fallos individuales sin descarte silencioso.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Isomorphic).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
@@ -14,31 +15,21 @@
 import {
   type CorrelationIdentifier,
   EmitTelemetrySignal,
-  type ModuleIdentifier,
   ModuleIdentifierSchema,
-  type OperationCode,
   OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
-import { HandleIndividualWhatsAppMessage } from '../atomic/HandleIndividualWhatsAppMessage';
-import {
-  type IWhatsAppStatusUpdate,
-  WhatsAppStatusUpdateSchema,
-} from '../atomic/schemas/WhatsAppStatusUpdate.schema';
-import { UpdateMessageTraceStatus } from '../atomic/UpdateMessageTraceStatus';
 import type { IWhatsAppMessage } from '../../schemas/WhatsAppWebhook.schema';
+import { HandleIndividualWhatsAppMessage } from '../atomic/HandleIndividualWhatsAppMessage';
+import { UpdateMessageTraceStatus } from '../atomic/UpdateMessageTraceStatus';
 
-const ATOM_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
-  'WHATSAPP_CHANGE_VALUE_PROCESSOR',
-);
-
-const ITEM_DISPATCH_FAULT_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const ATOM_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('WHATSAPP_CHANGE_VALUE_PROCESSOR');
+const ITEM_DISPATCH_FAULT_OPERATION_CODE = OperationCodeSchema.parse(
   'WHATSAPP_ITEM_DISPATCH_FAULT',
 );
 
 /**
- * @interface IChangeValueProcessingMetrics
- * @description Métricas consolidadas del despacho concurrente de mensajes y estados.
+ * Métricas consolidadas del despacho concurrente de mensajes y estados.
  */
 export interface IChangeValueProcessingMetrics {
   readonly processedMessagesQuantity: number;
@@ -48,10 +39,6 @@ export interface IChangeValueProcessingMetrics {
 
 /**
  * Procesa concurrentemente los mensajes y estados de un bloque `changes[].value`.
- *
- * @param incomingChangeValue - Valor del cambio extraído del webhook de Meta.
- * @param correlationIdentifier - Identificador único de trazabilidad distribuida.
- * @returns {Promise<IChangeValueProcessingMetrics>} Métricas inmutables del procesamiento.
  */
 export const ProcessWhatsAppChangeValue = async (
   incomingChangeValue: {
@@ -59,22 +46,18 @@ export const ProcessWhatsAppChangeValue = async (
     readonly statuses?: readonly unknown[];
   },
   correlationIdentifier: CorrelationIdentifier,
+  localeIdentifier?: string,
 ): Promise<IChangeValueProcessingMetrics> => {
   const messagesCollection = incomingChangeValue.messages ?? [];
   const rawStatusesCollection = incomingChangeValue.statuses ?? [];
 
   const messageTasksCollection = messagesCollection.map((messageItem) =>
-    HandleIndividualWhatsAppMessage(messageItem, correlationIdentifier),
+    HandleIndividualWhatsAppMessage(messageItem, correlationIdentifier, localeIdentifier),
   );
 
-  const statusTasksCollection = rawStatusesCollection.map(async (rawStatusItem) => {
-    const statusValidationResult = WhatsAppStatusUpdateSchema.safeParse(rawStatusItem);
-    if (!statusValidationResult.success) {
-      return;
-    }
-    const validatedStatus: IWhatsAppStatusUpdate = statusValidationResult.data;
-    await UpdateMessageTraceStatus(validatedStatus, correlationIdentifier);
-  });
+  const statusTasksCollection = rawStatusesCollection.map((rawStatusItem) =>
+    UpdateMessageTraceStatus(rawStatusItem, correlationIdentifier),
+  );
 
   const settledResultsCollection = await Promise.allSettled([
     ...messageTasksCollection,
@@ -98,9 +81,7 @@ export const ProcessWhatsAppChangeValue = async (
         correlationIdentifier,
         messageContentLiteral: `Fallo aislado al procesar elemento individual de WhatsApp: ${errorDescriptionLiteral}`,
         semanticIntentTag: 'WHATSAPP_ITEM_DISPATCH_FAILURE',
-        contextMetadataSnapshot: Object.freeze({
-          errorDescriptionLiteral,
-        }),
+        contextMetadataSnapshot: Object.freeze({ errorDescriptionLiteral }),
       });
     }
   }

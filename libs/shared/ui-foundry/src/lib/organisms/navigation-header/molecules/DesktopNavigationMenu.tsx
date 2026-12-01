@@ -1,101 +1,115 @@
 'use client';
 
 /**
+ * @file libs/shared/ui-foundry/src/lib/organisms/navigation-header/molecules/DesktopNavigationMenu.tsx
  * @section Shared UI Foundry - Desktop Navigation Menu (Molecule)
  * @description Ensamble de enlaces institucionales para hardware de escritorio.
- * Implementa la orquestación visual de las rutas primarias del portal mediante
- * los primitivos de Radix UI para cumplimiento de accesibilidad (WAI-ARIA).
+ * Orquesta las rutas primarias del portal mediante Radix UI para accesibilidad
+ * WAI-ARIA, con protección ante doble montaje en React 19 y telemetría SRE
+ * conforme a `TelemetrySignalSchema`.
  *
- * Protocolo OEDP-V17.0 - High Performance UI & SRE Resilience.
- * SANEADO Zenith: Telemetría de montaje, Prosa ISO estricta,
- * soporte de clases perimetrales y optimización de renderizado (useMemo).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as NavigationMenu from '@radix-ui/react-navigation-menu';
 
-/* 1. Infraestructura Core y Utilidades (Sovereign Swarm) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
-
-import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
-
-/* 2. Planos y Contratos (Blueprints Layer) */
 import type { IMainNavigationHeaderI18n } from '@floripa-dignidade/shared-ui-contracts';
+import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
+import {
+  EmitTelemetrySignal,
+  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+} from '@floripa-dignidade/telemetry';
 
-/* 3. Enjambre Atómico Local (Internal Swarm) */
 import { NavigationLink } from '../atoms/NavigationLink';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const MOLECULE_IDENTIFIER = 'DESKTOP_NAVIGATION_MENU_MOLECULE';
+const MOLECULE_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'DESKTOP_NAVIGATION_MENU_MOLECULE',
+);
+
+const DESKTOP_MENU_MOUNTED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('DESKTOP_MENU_MOUNTED');
 
 /**
  * @interface IDesktopNavigationMenuProperties
  * @description Contrato inmutable para la parametrización del menú de escritorio.
- * Sigue la norma ISO de Objeto + Propiedad + Representación.
  */
 export interface IDesktopNavigationMenuProperties {
   /** Fragmento del diccionario lingüístico dedicado a las rutas de navegación. */
   readonly translationDictionarySnapshot: IMainNavigationHeaderI18n['navigationPaths'];
   /** Clases CSS externas para ajustes de posicionamiento perimetral. */
   readonly externalClassName?: string;
+  /** Etiqueta WAI-ARIA localizada opcional para la lista de navegación. */
+  readonly ariaLabelLiteral?: string;
 }
 
 /**
- * Aparato encargado de la disposición estructural de la jerarquía de enlaces
- * en resoluciones grandes (Desktop/Tablet Landscape).
+ * Dispone la jerarquía de enlaces primarios en resoluciones de escritorio.
  *
- * @param propertiesSnapshot - Snapshot de configuración inyectado por el orquestador.
- * @returns {React.ReactElement} Enjambre de enlaces WAI-ARIA compliant.
+ * @param propertiesSnapshot - Diccionario de rutas, etiqueta ARIA y clases opcionales.
+ * @returns {React.ReactElement} Menú de navegación WAI-ARIA accesible y auditado.
  */
 export const DesktopNavigationMenu: React.FC<IDesktopNavigationMenuProperties> = ({
   translationDictionarySnapshot,
   externalClassName,
+  ariaLabelLiteral,
 }) => {
-  // --- 1. TELEMETRÍA DE MONTAJE (SRE Visibility) ---
+  const hasMountedBooleanReference = useRef(false);
+
   useEffect(() => {
-    const correlationIdentifier = GenerateCorrelationIdentifier();
+    if (hasMountedBooleanReference.current) {
+      return;
+    }
+    hasMountedBooleanReference.current = true;
+
+    const occurrenceTimestampISO = new Date().toISOString();
 
     void EmitTelemetrySignal({
+      occurrenceTimestampISO,
       severityLevelLiteral: 'DEBUG',
-      moduleIdentifierLiteral: MOLECULE_IDENTIFIER,
-      operationCodeLiteral: 'DESKTOP_MENU_MOUNTED',
-      correlationIdentifier,
+      moduleIdentifierLiteral: MOLECULE_MODULE_IDENTIFIER,
+      operationCodeLiteral: DESKTOP_MENU_MOUNTED_OPERATION_CODE,
+      correlationIdentifier: GenerateCorrelationIdentifier(),
       messageContentLiteral: 'Menú de navegación de escritorio ensamblado e inicializado.',
       semanticIntentTag: 'UI_COMPONENT_MOUNT',
-      contextMetadataSnapshot: {
-        timestampISO: new Date().toISOString(),
-      },
+      contextMetadataSnapshot: Object.freeze({
+        timestampISO: occurrenceTimestampISO,
+      }),
     });
   }, []);
 
-  // --- 2. ARQUITECTURA DE ESTILOS (Memoized Performance) ---
   const containerStylesLiteral = useMemo(
     () => GlobalStyleClassMerger('hidden lg:flex relative', externalClassName),
     [externalClassName],
   );
 
-  // --- 3. ENSAMBLAJE VISUAL (Atomic Composition) ---
+  const listAriaLabelLiteral =
+    ariaLabelLiteral ??
+    `${translationDictionarySnapshot.identity} — ${translationDictionarySnapshot.transparency} — ${translationDictionarySnapshot.press}`;
+
   return (
     <NavigationMenu.Root className={containerStylesLiteral}>
-      <NavigationMenu.List className="flex gap-12 items-center" aria-label="Navegación Primaria">
-        {/* EJE DE IDENTIDAD */}
+      <NavigationMenu.List className="flex gap-12 items-center" aria-label={listAriaLabelLiteral}>
         <NavigationLink
           hrefLiteral="/identidad"
           labelLiteral={translationDictionarySnapshot.identity}
           linkIdentifierLiteral="NAV_LINK_IDENTITY"
         />
 
-        {/* EJE DE TRANSPARENCIA */}
         <NavigationLink
           hrefLiteral="/transparencia"
           labelLiteral={translationDictionarySnapshot.transparency}
           linkIdentifierLiteral="NAV_LINK_TRANSPARENCY"
         />
 
-        {/* EJE DE PRENSA Y DIFUSIÓN */}
         <NavigationLink
           hrefLiteral="/prensa"
           labelLiteral={translationDictionarySnapshot.press}

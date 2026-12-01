@@ -1,61 +1,89 @@
 /**
- * @section Messaging Logic - Infrastructure Counter Atom
+ * @file libs/modules/messaging-engine/src/lib/logic/queries/FetchLedgerCount.ts
+ * @section Messaging Logic - Infrastructure Counter (Atom)
  * @description Átomo encargado exclusivamente de la extracción física de la
- * cantidad de registros en un Ledger mediante el parseo de la cabecera 'Content-Range'.
+ * cantidad de registros en un Ledger mediante la cabecera 'Content-Range'.
  *
- * Protocolo OEDP-V16.0 - High Performance SRE & Stateless I/O.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { InternalSystemException } from '@floripa-dignidade/exceptions';
+import {
+  type CorrelationIdentifier,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
+
+const COUNT_FETCH_TIMEOUT_IN_MILLISECONDS_QUANTITY = 8000;
 
 /**
- * Ejecuta una consulta de conteo exacto en el Tier de Datos.
+ * Ejecuta una consulta de conteo exacto en el Tier de Datos vía PostgREST.
  *
  * @param tableName - Nombre de la tabla en Supabase.
  * @param queryFilterLiteral - Filtros de búsqueda (ej: 'id=eq.uuid').
  * @param cloudUrl - Endpoint REST institucional.
- * @param cloudKey - Llave de seguridad validada.
+ * @param cloudKey - Llave de seguridad autorizada.
+ * @param correlationIdentifierFallback - Identificador opcional de correlación distribuida.
  * @returns {Promise<number>} Cantidad total de registros que cumplen el filtro.
+ * @throws {InternalSystemException} Si la consulta falla o excede el timeout.
  */
 export const FetchLedgerCount = async (
   tableName: string,
   queryFilterLiteral: string,
   cloudUrl: string,
   cloudKey: string,
+  correlationIdentifierFallback?: string,
 ): Promise<number> => {
-  /**
-   * @section Optimización SRE
-   * Usamos 'limit=0' y 'count=exact' para recibir el total en las cabeceras
-   * sin descargar ni un solo registro del cuerpo de la respuesta.
-   */
-  const outgoingResponse = await fetch(
-    `${cloudUrl}/rest/v1/${tableName}?${queryFilterLiteral}&limit=0`,
-    {
-      method: 'GET',
-      headers: {
-        apikey: cloudKey,
-        Authorization: `Bearer ${cloudKey}`,
-        Prefer: 'count=exact',
-      },
-    },
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    correlationIdentifierFallback,
   );
 
-  if (!outgoingResponse.ok) {
-    throw new InternalSystemException('FALLO_CONTEO_FISICO_LEDGER', {
+  try {
+    const outgoingResponse = await fetch(
+      `${cloudUrl}/rest/v1/${tableName}?${queryFilterLiteral}&limit=0`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: cloudKey,
+          Authorization: `Bearer ${cloudKey}`,
+          Prefer: 'count=exact',
+          'X-Floripa-Correlation-ID': correlationIdentifier,
+        },
+        signal: AbortSignal.timeout(COUNT_FETCH_TIMEOUT_IN_MILLISECONDS_QUANTITY),
+      },
+    );
+
+    if (!outgoingResponse.ok) {
+      throw new InternalSystemException('FALLO_CONTEO_FISICO_LEDGER', {
+        targetTable: tableName,
+        httpStatus: outgoingResponse.status,
+        correlationIdentifier,
+      });
+    }
+
+    const contentRangeHeaderLiteral = outgoingResponse.headers.get('Content-Range');
+
+    if (!contentRangeHeaderLiteral) {
+      return 0;
+    }
+
+    const totalPartLiteral = contentRangeHeaderLiteral.split('/')[1];
+    return totalPartLiteral ? parseInt(totalPartLiteral, 10) : 0;
+  } catch (caughtExecutionError: unknown) {
+    if (caughtExecutionError instanceof InternalSystemException) {
+      throw caughtExecutionError;
+    }
+
+    throw new InternalSystemException('FALLO_RED_CONTEO_LEDGER', {
       targetTable: tableName,
-      httpStatus: outgoingResponse.status,
+      originalErrorLiteral:
+        caughtExecutionError instanceof Error
+          ? caughtExecutionError.message
+          : String(caughtExecutionError),
+      correlationIdentifier,
     });
   }
-
-  /**
-   * Parseo de cabecera 'Content-Range' (Formato ISO: "0-0/42")
-   */
-  const contentRangeHeaderLiteral = outgoingResponse.headers.get('Content-Range');
-
-  if (!contentRangeHeaderLiteral) {
-    return 0;
-  }
-
-  const totalPartLiteral = contentRangeHeaderLiteral.split('/')[1];
-  return totalPartLiteral ? parseInt(totalPartLiteral, 10) : 0;
 };

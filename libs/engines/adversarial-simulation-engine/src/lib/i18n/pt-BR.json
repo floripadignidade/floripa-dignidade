@@ -1,9 +1,9 @@
 {
   "logs": {
-    "SIMULATION_STARTED": "Simulação adversária iniciada contra o aparato: {target}",
-    "SIMULATION_COMPLETED": "Auditoria de segurança finalizada. Total de vetores: {quantity}",
-    "BREACH_DETECTED": "🚨 VIOLAÇÃO DETECTADA: O payload penetrou a aduana Zod em {target}",
-    "DEFENSES_HELD": "🛡️ Defesas nominais em {target}. Nenhum vetor de ataque obteve sucesso."
+    "SIMULATION_STARTED": "Simulação adversária iniciada contra o esquema: {target}",
+    "SIMULATION_COMPLETED": "Auditoria de segurança concluída. Total de vetores: {quantity}",
+    "BREACH_DETECTED": "VIOLAÇÃO DETECTADA: O payload superou a validação Zod em {target}",
+    "DEFENSES_HELD": "Defesas nominais em {target}. Nenhum vetor de ataque obteve sucesso."
   },
   "threatLevels": {
     "CRITICAL_COLLAPSE": "COLAPSO CRÍTICO: Risco de execução de código ou vazamento massivo de PII.",
@@ -12,8 +12,8 @@
     "LOW_FRICTION": "FRICÇÃO BAIXA: Informações técnicas desnecessárias expostas em snapshots de erro."
   },
   "audit": {
-    "reportHeadlineLiteral": "Relatório de Auditoria Forense - Floripa Dignidade Red Team",
+    "reportHeadlineLiteral": "Relatório de Auditoria Forense - Floripa Dignidade",
     "remediationPreambleLiteral": "Para mitigar esta vulnerabilidade, recomenda-se a seguinte ação:",
-    "noVulnerabilitiesFoundLiteral": "O enxame de segurança não detectou brechas nos contratos de ADN auditados."
+    "noVulnerabilitiesFoundLiteral": "O motor de validação de segurança não detectou brechas nos contratos auditados."
   }
 }

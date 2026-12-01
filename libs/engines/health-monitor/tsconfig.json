@@ -1,20 +1,18 @@
-/**
- * @section tsconfig: Gatekeeper
- * @description Proteccion de frontera fisica. No emite codigo.
- * Protocolo OEDP-V17.0 - Zenith Architecture Standard.
- */
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "composite": false,
+    "declaration": false,
     "noEmit": true,
-    "ignoreDeprecations": "5.0"
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "lib": ["ES2022"]
   },
-  "files": [],
-  "include": [],
-  "references": [
-    {
-      "path": "./tsconfig.lib.json"
-    }
-  ]
+  "include": ["src/**/*.ts", "src/**/*.json"]
 }

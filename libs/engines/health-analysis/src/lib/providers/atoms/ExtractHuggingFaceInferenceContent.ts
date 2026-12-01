@@ -1,8 +1,9 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/ExtractHuggingFaceInferenceContent.ts
  * @section AI Providers - Hugging Face Inference Content Extractor (Atom)
  * @description Átomo encargado de leer de forma segura el cuerpo JSON de una respuesta
- * exitosa de Hugging Face Router y extraer el texto generado en protocolos OpenAI Chat
- * Completions y Task API, manteniendo complejidad ciclomática mínima y sellado inmutable.
+ * exitosa de Hugging Face Router y extraer el texto generado (y JSON estructurado opcional)
+ * en protocolos OpenAI Chat Completions y Task API.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
@@ -18,26 +19,49 @@ import {
 
 export { ExtractHuggingFaceErrorDiagnostic } from './ExtractHuggingFaceErrorDiagnostic';
 
-/**
- * @interface IExtractedHuggingFaceContent
- * @description Resultado inmutable de la extracción de texto y metadatos de una respuesta exitosa.
- */
 export interface IExtractedHuggingFaceContent {
   readonly isJsonValidBoolean: boolean;
   readonly hasExtractedTextBoolean: boolean;
   readonly extractedObservationLiteral: string;
+  readonly structuredJsonOutputSnapshot?: unknown;
   readonly resolvedModelIdentifierLiteral: string | undefined;
   readonly finishReasonLiteral: string | undefined;
   readonly tokenUsageSnapshot: Readonly<Record<string, unknown>> | undefined;
   readonly rawResponseSnapshot: unknown;
 }
 
+const normalizeNonEmptyTrimmedLiteral = (
+  rawCandidateLiteral: string | null | undefined,
+): string | undefined => {
+  const trimmedCandidateLiteral = rawCandidateLiteral?.trim();
+  return trimmedCandidateLiteral && trimmedCandidateLiteral.length > 0
+    ? trimmedCandidateLiteral
+    : undefined;
+};
+
+const parseOptionalStructuredJsonSnapshot = (
+  extractedTextLiteral: string | undefined,
+  shouldExtractStructuredJsonBoolean: boolean,
+): unknown => {
+  if (!shouldExtractStructuredJsonBoolean || !extractedTextLiteral) {
+    return undefined;
+  }
+
+  const sanitizedLiteral = extractedTextLiteral
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+
+  try {
+    return JSON.parse(sanitizedLiteral);
+  } catch {
+    return undefined;
+  }
+};
+
 const readResponseJsonSafely = async (
   incomingNetworkResponse: Response,
-): Promise<{
-  readonly isJsonValidBoolean: boolean;
-  readonly rawPayloadSnapshot: unknown;
-}> => {
+): Promise<{ readonly isJsonValidBoolean: boolean; readonly rawPayloadSnapshot: unknown }> => {
   try {
     const rawPayloadSnapshot: unknown = await incomingNetworkResponse.json();
     return { isJsonValidBoolean: true, rawPayloadSnapshot };
@@ -46,19 +70,10 @@ const readResponseJsonSafely = async (
   }
 };
 
-const extractTextFromChatChoice = (firstChoiceSnapshot: {
-  readonly message?: { readonly content?: string | null | undefined } | undefined;
-  readonly text?: string | undefined;
-}): string | undefined => {
-  const candidateTextLiteral = firstChoiceSnapshot.message?.content ?? firstChoiceSnapshot.text;
-  const trimmedTextLiteral = candidateTextLiteral?.trim();
-
-  return trimmedTextLiteral && trimmedTextLiteral.length > 0 ? trimmedTextLiteral : undefined;
-};
-
 const extractChatCompletionContent = (
   rawResponseSnapshot: unknown,
   fallbackObservationLiteral: string,
+  shouldExtractStructuredJsonBoolean: boolean,
 ): IExtractedHuggingFaceContent | null => {
   const chatValidationResult = OpenAiChatCompletionResponseSchema.safeParse(rawResponseSnapshot);
   if (!chatValidationResult.success) {
@@ -66,15 +81,18 @@ const extractChatCompletionContent = (
   }
 
   const firstChoiceSnapshot = chatValidationResult.data.choices[0];
-  const extractedTextLiteral = firstChoiceSnapshot
-    ? extractTextFromChatChoice(firstChoiceSnapshot)
-    : undefined;
-  const hasExtractedTextBoolean = extractedTextLiteral !== undefined;
+  const extractedTextLiteral = normalizeNonEmptyTrimmedLiteral(
+    firstChoiceSnapshot?.message?.content ?? firstChoiceSnapshot?.text,
+  );
 
   return Object.freeze({
     isJsonValidBoolean: true,
-    hasExtractedTextBoolean,
+    hasExtractedTextBoolean: extractedTextLiteral !== undefined,
     extractedObservationLiteral: extractedTextLiteral ?? fallbackObservationLiteral,
+    structuredJsonOutputSnapshot: parseOptionalStructuredJsonSnapshot(
+      extractedTextLiteral,
+      shouldExtractStructuredJsonBoolean,
+    ),
     resolvedModelIdentifierLiteral: chatValidationResult.data.model,
     finishReasonLiteral: firstChoiceSnapshot?.finish_reason ?? undefined,
     tokenUsageSnapshot: chatValidationResult.data.usage,
@@ -82,24 +100,37 @@ const extractChatCompletionContent = (
   });
 };
 
-const extractTextFromTaskApiPayload = (rawPayloadSnapshot: unknown): string | undefined => {
-  const taskValidationResult = HuggingFaceTaskApiResponseSchema.safeParse(rawPayloadSnapshot);
-  if (!taskValidationResult.success) {
-    return undefined;
-  }
+const extractTaskApiContent = (
+  rawResponseSnapshot: unknown,
+  fallbackObservationLiteral: string,
+  shouldExtractStructuredJsonBoolean: boolean,
+): IExtractedHuggingFaceContent => {
+  const taskValidationResult = HuggingFaceTaskApiResponseSchema.safeParse(rawResponseSnapshot);
+  const firstItemSnapshot = !taskValidationResult.success
+    ? undefined
+    : Array.isArray(taskValidationResult.data)
+      ? taskValidationResult.data[0]
+      : taskValidationResult.data;
 
-  const firstItemSnapshot = Array.isArray(taskValidationResult.data)
-    ? taskValidationResult.data[0]
-    : taskValidationResult.data;
-
-  const candidateTextLiteral =
+  const taskExtractedTextLiteral = normalizeNonEmptyTrimmedLiteral(
     firstItemSnapshot?.generated_text ??
-    firstItemSnapshot?.summary_text ??
-    firstItemSnapshot?.translation_text;
+      firstItemSnapshot?.summary_text ??
+      firstItemSnapshot?.translation_text,
+  );
 
-  return candidateTextLiteral && candidateTextLiteral.trim().length > 0
-    ? candidateTextLiteral.trim()
-    : undefined;
+  return Object.freeze({
+    isJsonValidBoolean: true,
+    hasExtractedTextBoolean: taskExtractedTextLiteral !== undefined,
+    extractedObservationLiteral: taskExtractedTextLiteral ?? fallbackObservationLiteral,
+    structuredJsonOutputSnapshot: parseOptionalStructuredJsonSnapshot(
+      taskExtractedTextLiteral,
+      shouldExtractStructuredJsonBoolean,
+    ),
+    resolvedModelIdentifierLiteral: undefined,
+    finishReasonLiteral: undefined,
+    tokenUsageSnapshot: undefined,
+    rawResponseSnapshot,
+  });
 };
 
 /**
@@ -107,11 +138,13 @@ const extractTextFromTaskApiPayload = (rawPayloadSnapshot: unknown): string | un
  *
  * @param incomingNetworkResponse - Respuesta HTTP exitosa capturada desde Hugging Face Router.
  * @param fallbackObservationLiteral - Texto localizado de respaldo si no hay texto generado.
+ * @param shouldExtractStructuredJsonBoolean - Indica si se debe parsear JSON estructurado.
  * @returns {Promise<IExtractedHuggingFaceContent>} Snapshot sellado e inmutable de la extracción.
  */
 export const ExtractHuggingFaceInferenceContent = async (
   incomingNetworkResponse: Response,
   fallbackObservationLiteral: string,
+  shouldExtractStructuredJsonBoolean = false,
 ): Promise<IExtractedHuggingFaceContent> => {
   const { isJsonValidBoolean, rawPayloadSnapshot } =
     await readResponseJsonSafely(incomingNetworkResponse);
@@ -128,23 +161,16 @@ export const ExtractHuggingFaceInferenceContent = async (
     });
   }
 
-  const chatCompletionContentSnapshot = extractChatCompletionContent(
-    rawPayloadSnapshot,
-    fallbackObservationLiteral,
+  return (
+    extractChatCompletionContent(
+      rawPayloadSnapshot,
+      fallbackObservationLiteral,
+      shouldExtractStructuredJsonBoolean,
+    ) ??
+    extractTaskApiContent(
+      rawPayloadSnapshot,
+      fallbackObservationLiteral,
+      shouldExtractStructuredJsonBoolean,
+    )
   );
-  if (chatCompletionContentSnapshot !== null) {
-    return chatCompletionContentSnapshot;
-  }
-
-  const taskExtractedTextLiteral = extractTextFromTaskApiPayload(rawPayloadSnapshot);
-
-  return Object.freeze({
-    isJsonValidBoolean: true,
-    hasExtractedTextBoolean: taskExtractedTextLiteral !== undefined,
-    extractedObservationLiteral: taskExtractedTextLiteral ?? fallbackObservationLiteral,
-    resolvedModelIdentifierLiteral: undefined,
-    finishReasonLiteral: undefined,
-    tokenUsageSnapshot: undefined,
-    rawResponseSnapshot: rawPayloadSnapshot,
-  });
 };

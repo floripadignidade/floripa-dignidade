@@ -1,55 +1,85 @@
 /**
+ * @file libs/engines/impact-analytics-engine/src/index.ts
  * @section Impact Analytics Engine - Package Entry Point
- * @description Centraliza y exporta las capacidades de inteligencia estadística,
- * mapas de calor de confianza territorial y orquestación de métricas de impacto
- * social. Actúa como el puente de datos para la transparencia institucional.
+ * @description Único punto de exportación autorizado para el motor de inteligencia
+ * estadística, agregación bayesiana, análisis territorial, eficiencia social y
+ * detección de anomalías del ecosistema Floripa Dignidade.
  *
- * Protocolo OEDP-V16.0 - Single Source Resolution & ISO Technical Naming.
- * Vision: Data-Driven Social Reliability & Public Trust Governance.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad y Exactitud).
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
-
-/**
- * @section ADN Estructural (Schemas & Interfaces)
- * @description Exportación de contratos inmutables para la validación de
- * indicadores y reportes de impacto.
- */
-export {
-  PopularAcceptanceIndicatorSchema,
-  IndicatorIdentifierSchema,
-  AcceptanceTrendSchema,
-} from './lib/schemas/PopularAcceptanceIndicator.schema';
-
-export type {
-  IPopularAcceptanceIndicator,
-  ImpactIndicatorIdentifier,
-} from './lib/schemas/PopularAcceptanceIndicator.schema';
-
-export {
-  TerritorialImpactReportSchema,
-  TerritorialClusterSchema,
-} from './lib/schemas/TerritorialImpactReport.schema';
-
-export type { ITerritorialImpactReport } from './lib/schemas/TerritorialImpactReport.schema';
-
-/**
- * @section Almas Lingüísticas (Internationalization)
- * @description Esquema de traducción técnica para la divulgación de
- * resultados estadísticos al ciudadano.
- */
-export { ImpactAnalyticsI18nSchema } from './lib/i18n/ImpactAnalyticsI18n.schema';
-export type { IImpactAnalyticsI18n } from './lib/i18n/ImpactAnalyticsI18n.schema';
-
-/**
- * @section Motores de Lógica (Orquestadores de Élite)
- * @description Funciones puras y orquestadores para la generación de
- * evidencia sociográfica.
- */
-export { GenerateImpactAnalyticsReport } from './lib/logic/GenerateImpactAnalyticsReport';
 
 /**
  * @version 1.2.0
- * Identificador de versión sincronizado tras la atomización territorial.
+ * Identificador de versión sincronizado con package.json.
  */
 export const IMPACT_ANALYTICS_ENGINE_VERSION = '1.2.0';
+
+/**
+ * @section 1. Constantes y Contratos de Entrada
+ */
+export { BAYESIAN_ALGORITHM_CONFIGURATION } from './lib/constants/BayesianAlgorithm.config';
+export { EvaluationInputSchema, type IEvaluationInput } from './lib/schemas/EvaluationInput.schema';
+export {
+  ExpenditureInputSchema,
+  type IExpenditureInput,
+} from './lib/schemas/ExpenditureInput.schema';
+
+/**
+ * @section 2. Contratos de Indicadores, Reportes y Veredictos
+ */
+export {
+  AcceptanceTrendSchema,
+  type EvaluatedEntityIdentifier,
+  EvaluatedEntityIdentifierSchema,
+  type ImpactIndicatorIdentifier,
+  IndicatorIdentifierSchema,
+  type IPopularAcceptanceIndicator,
+  PopularAcceptanceIndicatorSchema,
+  type TAcceptanceTrend,
+  type TEvaluatedEntityIdentifier,
+  type TImpactIndicatorIdentifier,
+} from './lib/schemas/PopularAcceptanceIndicator.schema';
+
+export {
+  type ITerritorialImpactReport,
+  TerritorialClusterSchema,
+  TerritorialImpactReportSchema,
+} from './lib/schemas/TerritorialImpactReport.schema';
+
+export {
+  type ISocialEfficiencyReport,
+  SocialEfficiencyReportSchema,
+} from './lib/schemas/SocialEfficiencyReport.schema';
+
+export {
+  AnomalySeveritySchema,
+  type ISocialAnomalyVerdict,
+  SocialAnomalyVerdictSchema,
+  type TAnomalySeverity,
+} from './lib/schemas/SocialAnomalyVerdict.schema';
+
+/**
+ * @section 3. Contratos Lingüísticos (i18n)
+ */
+export {
+  type IImpactAnalyticsI18n,
+  ImpactAnalyticsI18nSchema,
+} from './lib/i18n/ImpactAnalyticsI18n.schema';
+
+/**
+ * @section 4. Orquestadores y Detectores Analíticos
+ */
+export { AggregateBayesianImpactMetrics } from './lib/logic/AggregateBayesianImpactMetrics';
+export { GenerateImpactAnalyticsReport } from './lib/logic/GenerateImpactAnalyticsReport';
+export { LinkPmfExpenditureToSocialImpact } from './lib/logic/LinkPmfExpenditureToSocialImpact';
+export {
+  DetectSocialAnomaly,
+  type IAnomalyDetectionParameters,
+} from './lib/logic/atomic/DetectSocialAnomaly';
+
+export type { IComprehensiveReportResult } from './lib/logic/atomic/AssembleComprehensiveImpactReport';
+export type { ITerritorialClusterResult } from './lib/logic/atomic/AggregateTerritorialSentiment';

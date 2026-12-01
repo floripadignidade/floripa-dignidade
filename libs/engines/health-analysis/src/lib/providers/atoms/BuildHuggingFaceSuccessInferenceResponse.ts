@@ -1,8 +1,9 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/BuildHuggingFaceSuccessInferenceResponse.ts
  * @section AI Providers - Hugging Face Success Response Builder (Atom)
  * @description Átomo encargado de evaluar la degradación por latencia en respuestas
- * HTTP `200`, emitir la señal telemétrica SRE correspondiente conforme a `TelemetrySignalSchema`
- * y sellar inmutablemente el resultado contra `InferenceResponseSchema`.
+ * HTTP `200`, emitir telemetría SRE conforme a `TelemetrySignalSchema` y sellar
+ * el resultado contra `InferenceResponseSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
@@ -29,10 +30,6 @@ const INFERENCE_SUCCESS_OPERATION_CODE: OperationCode = OperationCodeSchema.pars
   'HUGGING_FACE_ROUTER_INFERENCE_SUCCESS',
 );
 
-/**
- * @interface IBuildHuggingFaceSuccessResponseParameters
- * @description Parámetros inmutables para construir y auditar una respuesta exitosa de inferencia.
- */
 export interface IBuildHuggingFaceSuccessResponseParameters {
   readonly extractionResult: IExtractedHuggingFaceContent;
   readonly executionLatencyInMillisecondsQuantity: number;
@@ -44,33 +41,20 @@ export interface IBuildHuggingFaceSuccessResponseParameters {
   readonly inferenceProtocolLiteral: THuggingFaceInferenceProtocol | undefined;
 }
 
-const buildTelemetryContextMetadata = (
-  targetModelUrlLiteral: string,
-  executionLatencyInMillisecondsQuantity: number,
-  isLatencyDegradedBoolean: boolean,
-  extractionResult: IExtractedHuggingFaceContent,
-  resolvedModelLiteral: string | undefined,
-): Readonly<Record<string, unknown>> =>
-  Object.freeze({
-    targetModelUrlLiteral,
-    executionLatencyInMillisecondsQuantity,
-    isLatencyDegradedBoolean,
-    hasExtractedTextBoolean: extractionResult.hasExtractedTextBoolean,
-    ...(resolvedModelLiteral !== undefined && { modelIdentifierLiteral: resolvedModelLiteral }),
-    ...(extractionResult.finishReasonLiteral !== undefined && {
-      finishReasonLiteral: extractionResult.finishReasonLiteral,
-    }),
-  });
-
 const buildOutputMetadata = (
-  targetModelUrlLiteral: string,
-  executionLatencyInMillisecondsQuantity: number,
+  parametersSnapshot: IBuildHuggingFaceSuccessResponseParameters,
   isLatencyDegradedBoolean: boolean,
-  extractionResult: IExtractedHuggingFaceContent,
   resolvedModelLiteral: string | undefined,
-  inferenceProtocolLiteral: THuggingFaceInferenceProtocol | undefined,
-): Readonly<Record<string, unknown>> =>
-  Object.freeze({
+): Readonly<Record<string, unknown>> => {
+  const {
+    extractionResult,
+    executionLatencyInMillisecondsQuantity,
+    targetModelUrlLiteral,
+    inferenceProtocolLiteral,
+  } = parametersSnapshot;
+
+  return Object.freeze({
+    providerIdentifierLiteral: 'HUGGING_FACE',
     targetModelUrlLiteral,
     executionLatencyInMillisecondsQuantity,
     isLatencyDegradedBoolean,
@@ -82,8 +66,12 @@ const buildOutputMetadata = (
     ...(extractionResult.tokenUsageSnapshot !== undefined && {
       tokenUsageSnapshot: extractionResult.tokenUsageSnapshot,
     }),
+    ...(extractionResult.structuredJsonOutputSnapshot !== undefined && {
+      structuredJsonOutput: extractionResult.structuredJsonOutputSnapshot,
+    }),
     rawResponseSnapshot: extractionResult.rawResponseSnapshot,
   });
+};
 
 /**
  * Emite telemetría SRE y ensambla la respuesta certificada para respuestas HTTP `200`.
@@ -102,13 +90,11 @@ export const BuildHuggingFaceSuccessInferenceResponse = (
     moduleIdentifierLiteral,
     dictionarySnapshot,
     configuredModelIdentifierLiteral,
-    inferenceProtocolLiteral,
   } = parametersSnapshot;
 
   const isLatencyDegradedBoolean =
     executionLatencyInMillisecondsQuantity >
     HUGGING_FACE_DEGRADED_LATENCY_THRESHOLD_MILLISECONDS_QUANTITY;
-
   const resolvedModelLiteral =
     extractionResult.resolvedModelIdentifierLiteral ?? configuredModelIdentifierLiteral;
 
@@ -123,13 +109,16 @@ export const BuildHuggingFaceSuccessInferenceResponse = (
       : dictionarySnapshot.telemetry.inferenceSuccessLiteral,
     executionLatencyInMillisecondsQuantity,
     semanticIntentTag: 'AI_INFERENCE_SUCCESS',
-    contextMetadataSnapshot: buildTelemetryContextMetadata(
+    contextMetadataSnapshot: Object.freeze({
       targetModelUrlLiteral,
       executionLatencyInMillisecondsQuantity,
       isLatencyDegradedBoolean,
-      extractionResult,
-      resolvedModelLiteral,
-    ),
+      hasExtractedTextBoolean: extractionResult.hasExtractedTextBoolean,
+      ...(resolvedModelLiteral !== undefined && { modelIdentifierLiteral: resolvedModelLiteral }),
+      ...(extractionResult.finishReasonLiteral !== undefined && {
+        finishReasonLiteral: extractionResult.finishReasonLiteral,
+      }),
+    }),
   });
 
   return Object.freeze(
@@ -140,12 +129,9 @@ export const BuildHuggingFaceSuccessInferenceResponse = (
       suggestedAction: 'NONE',
       detectedAnomalies: [],
       metadata: buildOutputMetadata(
-        targetModelUrlLiteral,
-        executionLatencyInMillisecondsQuantity,
+        parametersSnapshot,
         isLatencyDegradedBoolean,
-        extractionResult,
         resolvedModelLiteral,
-        inferenceProtocolLiteral,
       ),
     }),
   );

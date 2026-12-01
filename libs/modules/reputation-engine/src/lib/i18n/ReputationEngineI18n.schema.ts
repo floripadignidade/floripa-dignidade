@@ -1,9 +1,8 @@
 /**
+ * @file libs/modules/reputation-engine/src/lib/i18n/ReputationEngineI18n.schema.ts
  * @section Reputation Engine Contracts - Linguistic Integrity Schema (SSOT)
  * @description Contrato Zod inmutable para validar los diccionarios de traducción del módulo
- * de reputación ciudadana (`@floripa-dignidade/reputation-engine`). Garantiza paridad entre
- * los registros operativos de evaluación y los errores cualitativos de entrada en todos los
- * idiomas habilitados.
+ * de reputación ciudadana (`@floripa-dignidade/reputation-engine`).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Mantenibilidad y Confiabilidad).
@@ -14,12 +13,6 @@
 
 import { z } from 'zod';
 
-/**
- * Crea un validador estricto para literales lingüísticos obligatorios sin espacios residuales.
- *
- * @param semanticDescriptionLiteral - Descripción técnica para inspección automatizada de contratos.
- * @returns Esquema Zod de cadena purificada con longitud mínima de 1 carácter.
- */
 const createRequiredTranslationLiteralSchema = (semanticDescriptionLiteral: string) =>
   z
     .string()
@@ -28,12 +21,10 @@ const createRequiredTranslationLiteralSchema = (semanticDescriptionLiteral: stri
     .describe(semanticDescriptionLiteral);
 
 /**
- * @name ReputationEngineI18nSchema
- * @description Esquema maestro inmutable para los diccionarios del motor de reputación.
+ * Esquema maestro inmutable para los diccionarios del motor de reputación.
  */
 export const ReputationEngineI18nSchema = z
   .object({
-    /** Mensajes de registro operativo durante la ingesta y verificación de evaluaciones. */
     logs: z
       .object({
         INVALID_PULSE_STRUCTURE: createRequiredTranslationLiteralSchema(
@@ -49,7 +40,6 @@ export const ReputationEngineI18nSchema = z
       .readonly()
       .describe('Catálogo de registros operativos del módulo de reputación.'),
 
-    /** Mensajes de error estructurado para validación de evaluaciones y comentarios. */
     errors: z
       .object({
         REPUTATION_PULSE_ADN_CORRUPTO: createRequiredTranslationLiteralSchema(
@@ -68,8 +58,4 @@ export const ReputationEngineI18nSchema = z
   .readonly()
   .describe('Contrato lingüístico integral del motor de reputación ciudadana.');
 
-/**
- * @name IReputationEngineI18n
- * @description Tipo inmutable inferido del diccionario validado del motor de reputación.
- */
 export type IReputationEngineI18n = z.infer<typeof ReputationEngineI18nSchema>;

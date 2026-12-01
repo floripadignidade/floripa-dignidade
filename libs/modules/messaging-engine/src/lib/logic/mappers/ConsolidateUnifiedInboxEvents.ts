@@ -1,22 +1,19 @@
 /**
- * @section Messaging Logic - Unified Inbox Consolidation Engine
- * @description Átomo de lógica pura encargado de unificar, mapear y ordenar
- * cronológicamente las señales de comunicación (Alertas y Mensajes Directos)
- * en una línea de tiempo única y soberana para la interfaz del ciudadano.
+ * @file libs/modules/messaging-engine/src/lib/logic/mappers/ConsolidateUnifiedInboxEvents.ts
+ * @section Messaging Logic - Unified Inbox Consolidation Engine (Atom)
+ * @description Átomo puro encargado de unificar y ordenar cronológicamente en orden
+ * descendente las notificaciones del sistema y mensajes directos del buzón ciudadano.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & ISO Standard Naming.
- * SANEADO Zenith: Resolución de error 'sort-imports' y erradicación de abreviaturas.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad).
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import type { IDirectMessage } from '../../schemas/DirectMessage.schema';
 import type { ISystemNotification } from '../../schemas/SystemNotification.schema';
 
-/**
- * 🛡️ SANEADO Zenith: Miembros ordenados alfabéticamente (I < M < M)
- * para cumplimiento estricto de la regla 'sort-imports' del linter.
- */
 import {
   type IUnifiedCommunicationEvent,
   MapMessageToUnifiedEvent,
@@ -24,31 +21,25 @@ import {
 } from './MapToUnifiedCommunicationEvent';
 
 /**
- * Consolida un enjambre de señales multiformes en un flujo unificado y ordenado.
- * Implementa una estrategia de mapeo polimórfico y ordenamiento descendente (LIFO).
+ * Consolida y ordena descendentemente (LIFO) las alertas institucionales y mensajes directos.
  *
- * @param systemNotificationsCollection - Lista de alertas institucionales capturadas.
- * @param directMessagesCollection - Lista de mensajes privados entre actores.
- * @returns {IUnifiedCommunicationEvent[]} Flujo cronológico listo para renderizado.
+ * @param systemNotificationsCollection - Alertas institucionales recuperadas.
+ * @param directMessagesCollection - Mensajes directos recuperados.
+ * @param localeIdentifier - Código BCP 47 opcional para encabezados localizados.
+ * @returns {readonly IUnifiedCommunicationEvent[]} Flujo cronológico congelado.
  */
 export const ConsolidateUnifiedInboxEvents = (
-  systemNotificationsCollection: ISystemNotification[],
-  directMessagesCollection: IDirectMessage[],
+  systemNotificationsCollection: readonly ISystemNotification[],
+  directMessagesCollection: readonly IDirectMessage[],
+  localeIdentifier?: string,
 ): IUnifiedCommunicationEvent[] => {
-  /**
-   * @section Unificación de Señales
-   * Transformamos cada entidad específica a su representación visual universal.
-   */
   const unifiedEventsCollection: IUnifiedCommunicationEvent[] = [
     ...systemNotificationsCollection.map(MapNotificationToUnifiedEvent),
-    ...directMessagesCollection.map(MapMessageToUnifiedEvent),
+    ...directMessagesCollection.map((messageItem) =>
+      MapMessageToUnifiedEvent(messageItem, localeIdentifier),
+    ),
   ];
 
-  /**
-   * @section Algoritmo de Ordenamiento (Temporal Precision)
-   * Garantiza que lo más reciente sea lo primero en la visualización.
-   * SANEADO: Uso de nomenclatura descriptiva en los comparadores.
-   */
   return unifiedEventsCollection.sort(
     (comparisonFirstEventSnapshot, comparisonSecondEventSnapshot) => {
       const firstTimestampNumeric = new Date(comparisonFirstEventSnapshot.timestampISO).getTime();

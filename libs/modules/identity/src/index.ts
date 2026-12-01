@@ -68,3 +68,19 @@ export type {
   TIdentityAccessRole as UserAccessRole,
   TIdentityTrustLevel,
 } from '@floripa-dignidade/contracts';
+
+export {
+  PORTAL_SESSION_DEV_COOKIE_NAME_LITERAL,
+  PORTAL_SESSION_HOST_COOKIE_NAME_LITERAL,
+  ResolvePortalCookieNameLiteral,
+  ResolveProfileSessionPolicy,
+} from './lib/logic/atomic/ResolveProfileSessionPolicy';
+
+export { SignPortalSessionToken } from './lib/logic/atomic/SignPortalSessionToken';
+export type {
+  ISignedPortalSessionResult,
+  ISignPortalSessionTokenParameters,
+} from './lib/logic/atomic/SignPortalSessionToken';
+
+export { VerifyPortalSessionToken } from './lib/logic/atomic/VerifyPortalSessionToken';
+export type { IVerifyPortalSessionTokenOptions } from './lib/logic/atomic/VerifyPortalSessionToken';

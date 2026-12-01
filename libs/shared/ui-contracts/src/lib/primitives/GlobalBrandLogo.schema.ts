@@ -1,8 +1,14 @@
 /**
- * @section UI Contracts - Global Brand Logo DNA
- * @description Define el contrato de integridad para la identidad visual.
- * Protocolo OEDP-V17.0 - Zenith Architecture Standard.
- * SANEADO Zenith: Resolución de TS2345 mediante fusión con Base Schema.
+ * @file GlobalBrandLogo.schema.ts
+ * @section Shared UI Contracts - Global Brand Logo Contract
+ * @description Contrato estructural para el logotipo institucional de Floripa Dignidade,
+ * combinando dimensiones, variante cromática y etiquetas de accesibilidad con `UiPrimitivesBaseSchema`.
+ *
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Normas: ISO/IEC 11179, ISO/IEC 25010, ADR 0029, W3C WCAG 2.2 AAA.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
@@ -10,24 +16,42 @@ import { UiPrimitivesBaseSchema } from './UiPrimitives.schema';
 
 /**
  * @name GlobalBrandLogoPropertiesSchema
- * @description Aduana de ADN para el Logotipo. Fusiona la identidad visual
- * con los planos base de accesibilidad y auditoría.
+ * @description Validador contractual para las propiedades del componente de logotipo institucional.
  */
 export const GlobalBrandLogoPropertiesSchema = z
   .object({
-    imageWidthPixelQuantity: z.number().default(180),
-    imageHeightPixelQuantity: z.number().default(60),
-    isNavigationLinkEnabledBoolean: z.boolean().default(true),
-    visualVariantLiteral: z.enum(['STANDARD', 'MONOCHROME_WHITE']).default('STANDARD'),
+    imageWidthPixelQuantity: z
+      .number()
+      .default(180)
+      .describe('Ancho renderizado del logotipo en píxeles.'),
+    imageHeightPixelQuantity: z
+      .number()
+      .default(60)
+      .describe('Altura renderizada del logotipo en píxeles.'),
+    isNavigationLinkEnabledBoolean: z
+      .boolean()
+      .default(true)
+      .describe('Indica si el logotipo actúa como enlace de retorno hacia la página principal.'),
+    visualVariantLiteral: z
+      .enum(['STANDARD', 'MONOCHROME_WHITE'])
+      .default('STANDARD')
+      .describe('Variante cromática del activo gráfico según contraste del contenedor.'),
     labels: z
       .object({
-        logoAlternativeTextLiteral: z.string().min(1),
-        navigationAriaLabelLiteral: z.string().min(1),
+        logoAlternativeTextLiteral: z
+          .string()
+          .min(1)
+          .describe('Texto alternativo descriptivo del logotipo para lectores de pantalla.'),
+        navigationAriaLabelLiteral: z
+          .string()
+          .min(1)
+          .describe('Etiqueta WAI-ARIA del enlace de navegación institucional.'),
       })
-      .readonly(),
+      .readonly()
+      .describe('Etiquetas accesibles localizadas del logotipo institucional.'),
   })
-  /** 🛡️ SANEADO: Fusión con el objeto base (ZodObject) antes de sellar */
   .merge(UiPrimitivesBaseSchema)
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de propiedades para el componente GlobalBrandLogo.');
 
 export type IGlobalBrandLogoProperties = z.infer<typeof GlobalBrandLogoPropertiesSchema>;

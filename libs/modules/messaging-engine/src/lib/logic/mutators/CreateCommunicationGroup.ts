@@ -1,133 +1,109 @@
 /**
+ * @file libs/modules/messaging-engine/src/lib/logic/mutators/CreateCommunicationGroup.ts
  * @section Messaging Logic - Communication Group Orchestrator
- * @description Orquestador de élite encargado de la creación y registro de Action Hubs
- * (Círculos de Comunicación). Implementa el patrón Swarm Orchestration, delegando
- * la validación de autoridad, integridad de ADN y persistencia en átomos especializados.
+ * @description Orquestador encargado de validar autoridad RBAC (`IDENTITY_ACCESS_ROLES_COLLECTION`),
+ * validar estructura contra `CommunicationGroupSchema`, enmascarar identificadores (LGPD) y
+ * persistir en `communication_groups_ledger`.
  *
- * Protocolo OEDP-V17.0 - Swarm Intelligence & High Performance SRE.
- * SANEADO Zenith: Resolución de Paradoja Asíncrona (await) en Aduana de Entorno.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010, ISO/IEC 27001 y LGPD.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { ValidateEnvironmentAduana } from '@floripa-dignidade/environment-validator';
-import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
-import type { IUserIdentity } from '@floripa-dignidade/identity';
+import type { IUserIdentity } from '@floripa-dignidade/contracts';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 1. ADN Estructural (Verbatim Module Syntax) */
 import type { ICommunicationGroup } from '../../schemas/CommunicationGroup.schema';
-
-/* 2. Enjambre Atómico Local (Internal Swarm) */
-import { ValidateGroupCreationAuthority } from '../atomic/ValidateGroupCreationAuthority';
+import {
+  maskOpaqueUuidLiteral,
+  normalizeAndReportMessagingErrorAction,
+  resolveSupabaseRestCredentialsAction,
+} from '../atomic/MessagingOrchestrationHelpers';
 import { ValidateCommunicationGroupAdn } from '../atomic/ValidateCommunicationGroupAdn';
-import { MapCommunicationGroupToPersistence } from '../mappers/MapCommunicationGroupToPersistence';
+import { ValidateGroupCreationAuthority } from '../atomic/ValidateGroupCreationAuthority';
 import { PersistCommunicationGroup } from '../dispatchers/PersistCommunicationGroup';
+import { MapCommunicationGroupToPersistence } from '../mappers/MapCommunicationGroupToPersistence';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const ORCHESTRATOR_IDENTIFIER = 'MESSAGING_GROUP_CREATOR_ORCHESTRATOR';
+const ORCHESTRATOR_IDENTIFIER = ModuleIdentifierSchema.parse(
+  'MESSAGING_GROUP_CREATOR_ORCHESTRATOR',
+);
+const GROUP_CREATION_TRACE_OPERATION_CODE = OperationCodeSchema.parse(
+  'EXECUTE_ACTION_HUB_CREATION_PIPELINE',
+);
+const GROUP_CREATED_OPERATION_CODE = OperationCodeSchema.parse('ACTION_HUB_CREATED_SUCCESSFULLY');
+const GROUP_COLLAPSE_OPERATION_CODE = OperationCodeSchema.parse('GROUP_CREATION_PIPELINE_COLLAPSE');
 
 /**
- * Ejecuta el flujo integral de creación de un Action Hub institucional o territorial.
- * Garantiza que el actor posea la soberanía necesaria antes de impactar el Ledger.
- *
- * @param unvalidatedPayload - Datos crudos del nuevo grupo capturados en la interfaz.
- * @param actorIdentity - Snapshot de la identidad soberana que ejecuta la acción.
- * @returns {Promise<ICommunicationGroup>} ADN del grupo creado y validado.
- * @throws {ValidationException} Si la autoridad es insuficiente o el ADN es corrupto.
- * @throws {InternalSystemException} Si la infraestructura cloud colapsa.
+ * Crea y persiste un nuevo Círculo de Comunicación tras verificar autoridad jerárquica RBAC.
  */
 export const CreateCommunicationGroup = async (
   unvalidatedPayload: unknown,
   actorIdentity: IUserIdentity,
+  correlationIdentifierFallback?: string,
 ): Promise<ICommunicationGroup> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_ACTION_HUB_CREATION_PIPELINE',
+    GROUP_CREATION_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
+    async (): Promise<ICommunicationGroup> => {
       try {
-        /**
-         * 1. CAPTURA DE INFRAESTRUCTURA (Sovereign Secrets)
-         * 🛡️ SANEADO Zenith (Fix TS2339): Inyección de await mandatorio.
-         * La resolución de secretos se audita ahora dentro del rastro de latencia.
-         */
-        const { SUPABASE_URL: cloudUrlLiteral, SUPABASE_SERVICE_ROLE_KEY: cloudSecurityKeySecret } =
-          await ValidateEnvironmentAduana();
+        await ValidateGroupCreationAuthority(
+          actorIdentity.assignedAuthorityRoleLiteral,
+          correlationIdentifier,
+        );
 
-        // 2. VALIDACIÓN DE AUTORIDAD (Security Border)
-        /**
-         * Delegamos en el átomo de autoridad institucional para verificar
-         * si el actor posee rango para crear círculos de comunicación.
-         */
-        ValidateGroupCreationAuthority(actorIdentity.assignedAuthorityRoleLiteral);
-
-        // 3. VALIDACIÓN DE ADN (Safe Parsing)
         const validatedGroupData = ValidateCommunicationGroupAdn(unvalidatedPayload);
+        const { supabaseBaseUrlLiteral, serviceRoleKeySecret } =
+          await resolveSupabaseRestCredentialsAction(correlationIdentifier);
 
-        // 4. MAPEO DE PERSISTENCIA (Protocol Translation)
         const persistencePayload = MapCommunicationGroupToPersistence(
           validatedGroupData,
           actorIdentity.identityIdentifier,
           correlationIdentifier,
         );
 
-        // 5. DESPACHO A PERSISTENCIA CLOUD (I/O Delegation)
         await PersistCommunicationGroup(
-          cloudUrlLiteral,
-          cloudSecurityKeySecret,
+          supabaseBaseUrlLiteral,
+          serviceRoleKeySecret,
           persistencePayload,
         );
 
-        // 6. REPORTE DE ÉXITO (SRE Visibility)
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'ACTION_HUB_CREATED_SUCCESSFULLY',
+          operationCodeLiteral: GROUP_CREATED_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral:
             'Nuevo Círculo de Comunicación registrado exitosamente en el Ledger.',
-          contextMetadataSnapshot: {
+          semanticIntentTag: 'COMMUNICATION_GROUP_CREATED',
+          contextMetadataSnapshot: Object.freeze({
             groupIdentifier: validatedGroupData.groupIdentifier,
-            creatorIdentityIdentifier: actorIdentity.identityIdentifier,
+            creatorIdentityMaskLiteral: maskOpaqueUuidLiteral(actorIdentity.identityIdentifier),
             technicalSlugLiteral: validatedGroupData.technicalSlugLiteral,
-          },
+          }),
         });
 
-        return validatedGroupData;
-      } catch (caughtError: unknown) {
-        // 7. GESTIÓN FORENSE DE FALLO (Resilience Layer)
-
-        /** 🛡️ SANEADO: Propagación de excepciones de negocio conocidas */
-        if (caughtError instanceof ValidationException) {
-          throw caughtError;
-        }
-
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : String(caughtError);
-
-        /** Alerta Crítica para el Neural Sentinel en caso de colapso de infraestructura */
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'GROUP_CREATION_PIPELINE_COLLAPSE',
+        return Object.freeze(validatedGroupData);
+      } catch (caughtExecutionError: unknown) {
+        throw normalizeAndReportMessagingErrorAction(
+          caughtExecutionError,
+          ORCHESTRATOR_IDENTIFIER,
+          GROUP_COLLAPSE_OPERATION_CODE,
+          'FALLO_EN_ORQUESTACION_DE_ACTION_HUB_SRE',
           correlationIdentifier,
-          messageContentLiteral: 'Fallo catastrófico en la orquestación de creación de grupo.',
-          contextMetadataSnapshot: { errorTraceLiteral: errorDescriptionLiteral },
-        });
-
-        throw new InternalSystemException('FALLO_EN_ORQUESTACION_DE_ACTION_HUB_SRE', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier,
-          actorIdentifierLiteral: actorIdentity.identityIdentifier,
-        });
+          { actorMaskLiteral: maskOpaqueUuidLiteral(actorIdentity.identityIdentifier) },
+        );
       }
     },
   );

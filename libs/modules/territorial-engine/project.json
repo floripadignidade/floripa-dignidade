@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/modules/territorial-engine"],
       "options": {
-        "command": "tsc -p libs/modules/territorial-engine/tsconfig.lib.json"
+        "command": "tsc -p libs/modules/territorial-engine/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

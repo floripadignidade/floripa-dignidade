@@ -1,7 +1,6 @@
-// libs/engines/impact-analytics-engine/src/lib/logic/atomic/schemas/AssemblePopularAcceptanceIndicator.schema.ts
-
 /**
- * @section Impact Analytics Contracts - Indicator Assembler Parameters Schema (Atom)
+ * @file libs/engines/impact-analytics-engine/src/lib/logic/atomic/schemas/AssemblePopularAcceptanceIndicator.schema.ts
+ * @section Impact Analytics - Indicator Assembler Parameters Schema (Atom)
  * @description Contrato Zod inmutable para validar los parámetros requeridos al
  * ensamblar y sellar un indicador de aceptación popular bayesiana.
  *
@@ -21,7 +20,7 @@ import {
 
 /**
  * @name AssemblerParametersSchema
- * @description Aduana Zod inmutable para validar los parámetros de ensamblaje del indicador.
+ * @description Validador Zod inmutable para los parámetros de ensamblaje del indicador.
  */
 export const AssemblerParametersSchema = z
   .object({
@@ -44,7 +43,8 @@ export const AssemblerParametersSchema = z
       })
       .readonly(),
   })
-  .readonly();
+  .readonly()
+  .describe('Parámetros inmutables validados para el ensamblador de indicadores.');
 
 /**
  * @interface IAssemblerParameters

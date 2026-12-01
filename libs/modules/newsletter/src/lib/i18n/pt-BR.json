@@ -2,7 +2,8 @@
   "email": {
     "confirmationSubjectLiteral": "Confirme sua inscrição | Floripa Dignidade",
     "greetingLiteral": "Olá,",
-    "instructionLiteral": "Você solicitou a entrada em nossa rede de transparência. Seu código de verificação soberana é:",
+    "instructionLiteral": "Você solicitou a entrada em nossa rede de transparência. Confirme sua inscrição no link abaixo ou utilize o código de verificação:",
+    "ctaButtonLiteral": "Confirmar minha inscrição",
     "trackingFooterLiteral": "ID de Rastreamento Forense:"
   }
 }

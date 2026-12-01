@@ -1,198 +1,124 @@
 /**
- * @section Localized Layout Logic - Navigation Header Dictionary Loader (Atom)
- * @description Átomo encargado de cargar y validar contra `MainNavigationHeaderI18nSchema`
- * el diccionario de navegación institucional siguiendo la cascada resiliente de ADR 0030:
- * `locale solicitado → idioma base sin región → idioma fuente (pt-BR) → fallback en memoria`,
- * garantizando inmunidad total frente a pantallas en blanco o 404 por falta de traducciones
- * y eliminando cualquier aserción no nula para cumplimiento de linting estricto.
+ * @file apps/floripa-dignidade/src/app/[locale]/logic/LoadNavigationHeaderDictionary.ts
+ * @section Layout Logic - Resilient Header Dictionary Loader
+ * @description Resuelve el diccionario de navegación (`shared/ui-contracts -> header`)
+ * mediante `LoadResilientNamespace` con respaldo inmutable en memoria y ensambla
+ * `IMainNavigationHeaderProperties`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
- * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010 (Confiabilidad y Disponibilidad).
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import {
-  DEFAULT_LOCALE_IDENTIFIER,
-  SUPPORTED_LOCALES_REGISTRY,
-} from '@floripa-dignidade/contracts';
+import { DEFAULT_LOCALE_IDENTIFIER, SupportedLocaleSchema } from '@floripa-dignidade/contracts';
 import {
   type IMainNavigationHeaderI18n,
+  type IMainNavigationHeaderProperties,
   MainNavigationHeaderI18nSchema,
 } from '@floripa-dignidade/shared-ui-contracts';
-import {
-  type CorrelationIdentifier,
-  EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
-  TraceExecutionTime,
-} from '@floripa-dignidade/telemetry';
 
-const HEADER_LOADER_MODULE_IDENTIFIER =
-  'LOCALIZED_LAYOUT_HEADER_DICTIONARY_LOADER' as ModuleIdentifier;
+import { LoadResilientNamespace } from './CreateResilientDictionaryLoader';
 
-/**
- * Respaldo canónico institucional en memoria para idioma portugués (Fuente de Verdad).
- */
-const CANONICAL_PORTUGUESE_HEADER_FALLBACK: IMainNavigationHeaderI18n = Object.freeze({
-  navigationPaths: Object.freeze({
-    identity: 'Identidade',
-    transparency: 'Transparência',
-    press: 'Imprensa & Voz',
-    complaint: 'Denúncia Cívica',
-  }),
-  actions: Object.freeze({
-    donateCallToAction: 'Apoiar Causa',
-    searchPlaceholder: 'Buscar no observatório...',
-    mobileMenuToggle: 'Alternar menu',
-    reportEmergencyLabel: 'Denúncia Urgente',
-  }),
-});
+const DEFAULT_PORTUGUESE_HEADER_DICTIONARY: IMainNavigationHeaderI18n =
+  MainNavigationHeaderI18nSchema.parse({
+    navigationPaths: {
+      identity: 'Identidade',
+      transparency: 'Transparência',
+      press: 'Imprensa & Voz',
+      complaint: 'Denúncia Cívica',
+    },
+    actions: {
+      donateCallToAction: 'Apoiar Causa',
+      searchPlaceholder: 'Buscar no observatório...',
+      mobileMenuToggle: 'Alternar menu',
+      reportEmergencyLabel: 'Denúncia Urgente',
+    },
+  });
 
-/**
- * Catálogo inmutable de diccionarios de respaldo indexados por código de idioma base ISO 639-1.
- */
-const IN_MEMORY_HEADER_FALLBACKS: Readonly<Record<string, IMainNavigationHeaderI18n>> =
-  Object.freeze({
-    pt: CANONICAL_PORTUGUESE_HEADER_FALLBACK,
-    es: Object.freeze({
-      navigationPaths: Object.freeze({
+const HEADER_FALLBACK_BY_LANGUAGE_MAP: ReadonlyMap<string, IMainNavigationHeaderI18n> = new Map<
+  string,
+  IMainNavigationHeaderI18n
+>([
+  ['pt', DEFAULT_PORTUGUESE_HEADER_DICTIONARY],
+  [
+    'es',
+    MainNavigationHeaderI18nSchema.parse({
+      navigationPaths: {
         identity: 'Identidad',
         transparency: 'Transparencia',
         press: 'Prensa y Voz',
         complaint: 'Denuncia Cívica',
-      }),
-      actions: Object.freeze({
+      },
+      actions: {
         donateCallToAction: 'Apoyar Causa',
         searchPlaceholder: 'Buscar en el observatorio...',
         mobileMenuToggle: 'Alternar menú',
         reportEmergencyLabel: 'Denuncia Urgente',
-      }),
+      },
     }),
-    en: Object.freeze({
-      navigationPaths: Object.freeze({
+  ],
+  [
+    'en',
+    MainNavigationHeaderI18nSchema.parse({
+      navigationPaths: {
         identity: 'Identity',
         transparency: 'Transparency',
         press: 'Press & Voice',
         complaint: 'Citizen Report',
-      }),
-      actions: Object.freeze({
+      },
+      actions: {
         donateCallToAction: 'Support Cause',
         searchPlaceholder: 'Search observatory...',
         mobileMenuToggle: 'Toggle menu',
         reportEmergencyLabel: 'Urgent Report',
+      },
+    }),
+  ],
+]);
+
+const resolveHeaderInMemoryFallback = (localeIdentifier: string): IMainNavigationHeaderI18n => {
+  const baseLanguageLiteral = localeIdentifier.split('-')[0]?.toLowerCase() ?? 'pt';
+  return (
+    HEADER_FALLBACK_BY_LANGUAGE_MAP.get(baseLanguageLiteral) ?? DEFAULT_PORTUGUESE_HEADER_DICTIONARY
+  );
+};
+
+/**
+ * Carga el contrato completo de propiedades para `GlobalMainNavigationHeader`.
+ */
+export const LoadNavigationHeaderDictionary = async (
+  localeIdentifier: string,
+): Promise<IMainNavigationHeaderProperties> => {
+  const localeValidation = SupportedLocaleSchema.safeParse(localeIdentifier);
+  const validatedLocaleLiteral = localeValidation.success
+    ? localeValidation.data
+    : DEFAULT_LOCALE_IDENTIFIER;
+
+  const navigationDictionary = await LoadResilientNamespace({
+    requestedLocaleLiteral: validatedLocaleLiteral,
+    moduleIdentifierLiteral: 'NAVIGATION_HEADER_DICTIONARY_LOADER',
+    weaverModuleKeyLiteral: 'shared/ui-contracts',
+    namespaceKeyLiteral: 'header',
+    schema: MainNavigationHeaderI18nSchema,
+    loadLocalSiloAction: async (candidateLocale) => resolveHeaderInMemoryFallback(candidateLocale),
+    resolveInMemoryFallbackAction: resolveHeaderInMemoryFallback,
+  });
+
+  return Object.freeze({
+    activeLocaleIdentifier: validatedLocaleLiteral,
+    brandLogo: Object.freeze({
+      imageWidthPixelQuantity: 180,
+      imageHeightPixelQuantity: 60,
+      isNavigationLinkEnabledBoolean: true,
+      isPolymorphicBoolean: false,
+      visualVariantLiteral: 'STANDARD' as const,
+      labels: Object.freeze({
+        logoAlternativeTextLiteral: 'Floripa Dignidade',
+        navigationAriaLabelLiteral: 'Floripa Dignidade',
       }),
     }),
+    navigationDictionary,
   });
-
-const extractHeaderCandidate = (snapshot: Readonly<Record<string, unknown>>): unknown => {
-  const entry = snapshot['shared/ui-contracts'];
-  if (typeof entry === 'object' && entry !== null && !Array.isArray(entry)) {
-    return (entry as Record<string, unknown>)['header'] ?? entry;
-  }
-  return snapshot['shared/composite-ui'];
-};
-
-const buildLocaleCascadeCandidatesCollection = (
-  requestedLocaleLiteral: string,
-): readonly string[] => {
-  const baseLanguageCode = requestedLocaleLiteral.split('-')[0]?.toLowerCase() ?? '';
-  const baseEntry = SUPPORTED_LOCALES_REGISTRY.find(
-    (entry) =>
-      entry.isEnabledBoolean && entry.iso639LanguageCodeLiteral.toLowerCase() === baseLanguageCode,
-  );
-
-  return Object.freeze(
-    Array.from(
-      new Set(
-        [requestedLocaleLiteral, baseEntry?.localeCodeLiteral, DEFAULT_LOCALE_IDENTIFIER].filter(
-          Boolean,
-        ),
-      ),
-    ) as string[],
-  );
-};
-
-const tryReadValidatedHeaderForLocaleAction = async (
-  candidateLocaleLiteral: string,
-): Promise<IMainNavigationHeaderI18n | null> => {
-  try {
-    const importedModule = (await import(
-      `../../i18n/dictionaries/${candidateLocaleLiteral}.json`
-    )) as {
-      readonly default?: Readonly<Record<string, unknown>>;
-    };
-    if (!importedModule.default) return null;
-
-    const candidatePayload = extractHeaderCandidate(importedModule.default);
-    const validationResult = MainNavigationHeaderI18nSchema.safeParse(candidatePayload);
-    return validationResult.success ? validationResult.data : null;
-  } catch {
-    return null;
-  }
-};
-
-const resolveInMemoryHeaderFallback = (
-  requestedLocaleLiteral: string,
-): IMainNavigationHeaderI18n => {
-  const baseLanguageCode = requestedLocaleLiteral.split('-')[0]?.toLowerCase() ?? 'pt';
-  const matchingFallback = IN_MEMORY_HEADER_FALLBACKS[baseLanguageCode];
-
-  return matchingFallback ?? CANONICAL_PORTUGUESE_HEADER_FALLBACK;
-};
-
-const emitFallbackWarningTelemetryAction = (
-  requestedLocaleLiteral: string,
-  resolvedSourceLiteral: string,
-  correlationIdentifier: CorrelationIdentifier,
-): void => {
-  void EmitTelemetrySignal({
-    occurrenceTimestampISO: new Date().toISOString(),
-    severityLevelLiteral: 'WARNING',
-    moduleIdentifierLiteral: HEADER_LOADER_MODULE_IDENTIFIER,
-    operationCodeLiteral: 'HEADER_DICTIONARY_FALLBACK_APPLIED' as OperationCode,
-    correlationIdentifier,
-    messageContentLiteral: `Cascada de fallback para encabezado: [${requestedLocaleLiteral}] -> [${resolvedSourceLiteral}].`,
-    semanticIntentTag: 'I18N_FALLBACK_ENGAGED',
-    contextMetadataSnapshot: { requestedLocaleLiteral, resolvedSourceLiteral },
-  });
-};
-
-export const LoadNavigationHeaderDictionary = async (
-  validatedLocaleLiteral: string,
-): Promise<IMainNavigationHeaderI18n> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
-
-  return await TraceExecutionTime(
-    HEADER_LOADER_MODULE_IDENTIFIER,
-    'LOAD_NAVIGATION_HEADER_DICTIONARY' as OperationCode,
-    correlationIdentifier,
-    async (): Promise<IMainNavigationHeaderI18n> => {
-      const cascadeCandidates = buildLocaleCascadeCandidatesCollection(validatedLocaleLiteral);
-
-      for (const candidateLocale of cascadeCandidates) {
-        const validatedHeaderSnapshot =
-          await tryReadValidatedHeaderForLocaleAction(candidateLocale);
-        if (validatedHeaderSnapshot !== null) {
-          if (candidateLocale !== validatedLocaleLiteral) {
-            emitFallbackWarningTelemetryAction(
-              validatedLocaleLiteral,
-              candidateLocale,
-              correlationIdentifier,
-            );
-          }
-          return validatedHeaderSnapshot;
-        }
-      }
-
-      emitFallbackWarningTelemetryAction(
-        validatedLocaleLiteral,
-        'IN_MEMORY_INSTITUTIONAL_FALLBACK',
-        correlationIdentifier,
-      );
-      return resolveInMemoryHeaderFallback(validatedLocaleLiteral);
-    },
-  );
 };

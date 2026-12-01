@@ -18,9 +18,9 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/shared/utility"],
       "options": {
-        "command": "tsc -p libs/shared/utility/tsconfig.lib.json"
+        "command": "tsc -p libs/shared/utility/tsconfig.lib.json --noEmit",
+        "color": true
       },
       "cache": true
     },

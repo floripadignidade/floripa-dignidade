@@ -32,6 +32,80 @@
       }
     }
   },
+  "apps/floripa-dignidade/denuncia": {
+    "denuncia": {
+      "hero": {
+        "badgeLabelLiteral": "Proteção Cívica • Sigilo LGPD • Florianópolis",
+        "headlineMainLiteral": "Canal seguro para",
+        "headlineAccentLiteral": "denúncia e defesa de direitos",
+        "leadDescriptionLiteral": "Espaço dedicado ao acolhimento de relatos sobre violações de direitos humanos, abusos institucionais e falhas graves em serviços públicos municipais com proteção rigorosa de identidade."
+      },
+      "privacyShield": {
+        "headlineLiteral": "Blindagem de Identidade e Conformidade LGPD",
+        "descriptionLiteral": "Nossa arquitetura aplica mascaramento preventivo de dados pessoais e minimização de rastros desde o primeiro contato.",
+        "guaranteesCollection": [
+          {
+            "identifier": "PII_MASKING",
+            "titleLiteral": "Ofuscação Imediata de PII",
+            "descriptionLiteral": "Identificadores civis, telefones e e-mails são mascarados antes de qualquer registro em telemetria operacional."
+          },
+          {
+            "identifier": "MERKLE_AUDIT",
+            "titleLiteral": "Cadeia de Custódia Íntegra",
+            "descriptionLiteral": "Cada registro de evidência recebe assinatura criptográfica SHA-256 para preservar autenticidade documental."
+          },
+          {
+            "identifier": "ZERO_RETAIL_TRACKING",
+            "titleLiteral": "Zero Rastreamento Comercial",
+            "descriptionLiteral": "Não compartilhamos dados de denunciantes com terceiros nem utilizamos rastreadores publicitários no portal."
+          }
+        ]
+      },
+      "intakeChannels": {
+        "sectionHeadingLiteral": "Protocolos de Proteção e Encaminhamento",
+        "sectionSubtitleLiteral": "Enquanto finalizamos a ativação do cofre criptográfico web, utilize os recursos verificados abaixo para documentar fatos e fiscalizar contratos vinculados.",
+        "channelsCollection": [
+          {
+            "channelIdentifier": "EVIDENCE_CHECKLIST",
+            "titleLiteral": "Preservação Segura de Evidências",
+            "descriptionLiteral": "Registre data, local aproximado (bairro ou ponto de referência) e órgão ou contrato envolvido, evitando expor rostos ou documentos próprios em redes abertas.",
+            "statusBadgeLiteral": "Orientação Ativa",
+            "actionLabelLiteral": "Conhecer Nossa Governança",
+            "targetPathLiteral": "/identidad"
+          },
+          {
+            "channelIdentifier": "FISCAL_CROSSCHECK",
+            "titleLiteral": "Conferência de Contratos e Gastos",
+            "descriptionLiteral": "Se a ocorrência envolver serviços terceirizados, abrigos ou alimentação pública, consulte os valores e entidades responsáveis diretamente no Observatório.",
+            "statusBadgeLiteral": "Disponível Agora",
+            "actionLabelLiteral": "Abrir Observatório de Gastos",
+            "targetPathLiteral": "/observatorio/gastos-publicos"
+          },
+          {
+            "channelIdentifier": "CIVIC_GAZETTE_LINK",
+            "titleLiteral": "Monitoramento por Secretarias",
+            "descriptionLiteral": "Acompanhe alertas prioritários e notas técnicas já publicadas sobre saneamento, acolhimento e saúde pública em Florianópolis.",
+            "statusBadgeLiteral": "Atualizado",
+            "actionLabelLiteral": "Ver Cadernos Setoriais",
+            "targetPathLiteral": "/transparencia"
+          }
+        ]
+      },
+      "roadmapNotice": {
+        "titleLiteral": "Integração Direta de Recebimento Criptografado em Implantação",
+        "descriptionLiteral": "O envio web protegido com armazenamento direto em cofre S3 e triagem via WhatsApp Business encontra-se em etapa final de provisionamento operacional.",
+        "legalBasisLiteral": "Lei 13.709/2018 (LGPD) • Lei 12.527/2011 (LAI) • Marco Regulatório MROSC"
+      },
+      "actions": {
+        "primaryCtaLabelLiteral": "Ver Transparência por Secretarias",
+        "secondaryCtaLabelLiteral": "Acessar Observatório de Gastos"
+      },
+      "metadata": {
+        "pageTitleLiteral": "Canal de Denúncia Cívica e Proteção",
+        "pageDescriptionLiteral": "Orientações de proteção de identidade, preservação de provas e encaminhamento seguro de denúncias de direitos humanos em Florianópolis."
+      }
+    }
+  },
   "apps/floripa-dignidade/error": {
     "error": {
       "hero": {
@@ -172,6 +246,65 @@
       "restrictAccessToggle": "Filtrar por Gravidade"
     }
   },
+  "apps/floripa-dignidade/prensa": {
+    "press": {
+      "hero": {
+        "badgeLabelLiteral": "Imprensa & Voz Dignidade • Jornalismo Cívico • Florianópolis",
+        "headlineMainLiteral": "Apuração independente com",
+        "headlineAccentLiteral": "dados públicos verificáveis",
+        "leadDescriptionLiteral": "Notas técnicas, comunicados oficiais e sínteses investigativas produzidas a partir de contratos municipais, diários oficiais e indicadores territoriais."
+      },
+      "featuredBriefings": {
+        "sectionHeadingLiteral": "Comunicados e Apurações Recentes",
+        "sectionSubtitleLiteral": "Cada publicação disponibiliza a referência documental pública para checagem direta por jornalistas, pesquisadores e cidadãos.",
+        "sourcePrefixLiteral": "Fonte:",
+        "accessLabelLiteral": "Consultar",
+        "briefingsCollection": [
+          {
+            "briefingIdentifier": "press-acolhimento-orcamento-2026",
+            "categoryBadgeLiteral": "Nota Técnica • Orçamento",
+            "publishedDateIsoLiteral": "2026-11-12",
+            "headlineLiteral": "Dossiê cruza repasses da assistência social com metas de acolhimento em Florianópolis",
+            "summaryLiteral": "Levantamento analisa termos de colaboração vigentes, capacidade de vagas e execução mensal registrada no portal de transparência.",
+            "sourceReferenceLiteral": "Portal PMF • Observatório Floripa Dignidade",
+            "targetPathLiteral": "/observatorio/gastos-publicos"
+          },
+          {
+            "briefingIdentifier": "press-cadernos-secretarias-2026",
+            "categoryBadgeLiteral": "Edição Cívica • Transparência",
+            "publishedDateIsoLiteral": "2026-11-09",
+            "headlineLiteral": "Jornal por Secretarias consolida monitoramento em assistência, saúde e saneamento",
+            "summaryLiteral": "Cadernos setoriais reúnem resumos executivos periódicos e alertas prioritários com base na Lei de Acesso à Informação.",
+            "sourceReferenceLiteral": "Lei 12.527/2011 (LAI) • Edição 2026",
+            "targetPathLiteral": "/transparencia"
+          },
+          {
+            "briefingIdentifier": "press-protecao-denunciantes-2026",
+            "categoryBadgeLiteral": "Direitos Humanos • LGPD",
+            "publishedDateIsoLiteral": "2026-11-02",
+            "headlineLiteral": "Protocolos de sigilo garantem proteção de identidade em relatos de violações urbanas",
+            "summaryLiteral": "Plataforma adota mascaramento imediato de dados civis e preservação de evidências sem exposição de denunciantes.",
+            "sourceReferenceLiteral": "Lei 13.709/2018 (LGPD) • Arquitetura Cívica",
+            "targetPathLiteral": "/denuncia"
+          }
+        ]
+      },
+      "pressKit": {
+        "headlineLiteral": "Sala de Imprensa, Dados Abertos e Checagem",
+        "descriptionLiteral": "Nossas apurações utilizam fontes primárias municipais, dados abertos do IBGE e auditoria estatística contra manipulação automatizada.",
+        "verificationStandardLiteral": "Base Normativa: LAI (12.527/2011) • MROSC (13.019/2014) • LGPD (13.709/2018)",
+        "contactNoticeLiteral": "Cadastre-se nos alertas públicos para receber novos relatórios e comunicados assim que forem publicados."
+      },
+      "actions": {
+        "primaryCtaLabelLiteral": "Abrir Jornal de Transparência",
+        "secondaryCtaLabelLiteral": "Receber Alertas por E-mail"
+      },
+      "metadata": {
+        "pageTitleLiteral": "Imprensa e Voz Dignidade",
+        "pageDescriptionLiteral": "Comunicados oficiais, notas técnicas e apurações independentes de interesse público em Florianópolis."
+      }
+    }
+  },
   "apps/floripa-dignidade/transparencia": {
     "transparency": {
       "hero": {
@@ -179,48 +312,51 @@
         "editionLabelLiteral": "Diário Cívico por Secretarias",
         "headlineMainLiteral": "Jornal da transparência pública:",
         "headlineAccentLiteral": "fatos auditados por secretaria",
-        "leadDescriptionLiteral": "Acompanhe sínteses jornalísticas, resumos executivos e alertas de fiscalização sobre contratos, acolhimento social e serviços municipais em Florianópolis.",
+        "leadDescriptionLiteral": "Sínteses jornalísticas, resumos executivos e alertas de fiscalização sobre contratos e serviços municipais em Florianópolis.",
         "primaryCtaLabelLiteral": "Abrir Observatório de Gastos",
         "secondaryCtaLabelLiteral": "Enviar Denúncia Protegida"
       },
       "heroCarousel": {
-        "carouselAriaLabelLiteral": "Destaques editoriais do Diário Cívico de Transparência Ativa",
+        "carouselAriaLabelLiteral": "Destaques editoriais do jornal de transparência pública",
         "carouselRoleDescriptionLiteral": "carrossel",
         "slideRoleDescriptionLiteral": "slide",
         "pauseRotationLabelLiteral": "Pausar rotação automática dos destaques",
         "resumeRotationLabelLiteral": "Retomar rotação automática dos destaques",
-        "previousSlideLabelLiteral": "Slide anterior",
-        "nextSlideLabelLiteral": "Próximo slide",
-        "readMoreLabelLiteral": "Leia mais",
-        "viewInObservatoryLabelLiteral": "Conferir no Observatório",
-        "slidePositionTemplateLiteral": "Slide {current} de {total}",
+        "previousSlideLabelLiteral": "Ir para o destaque anterior",
+        "nextSlideLabelLiteral": "Ir para o próximo destaque",
+        "readMoreLabelLiteral": "Ler dossiê completo",
+        "viewInObservatoryLabelLiteral": "Auditar no Observatório",
+        "slidePositionTemplateLiteral": "Destaque {current} de {total}",
         "dotNavigationAriaLabelLiteral": "Selecionar destaque por posição",
         "featuredSlidesCollection": [
           {
-            "articleIdentifier": "hero-passarela-acolhimento-2026",
+            "articleIdentifier": "lead-passarela-acolhimento-2026",
             "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-            "headlineLiteral": "Auditoria cidadã acompanha execução dos termos de acolhimento e segurança alimentar na capital",
-            "summaryLiteral": "Levantamento documental cruza convênios municipais da Passarela da Cidadania e cozinhas solidárias com metas de atendimento territorial, garantindo visibilidade sobre qualidade nutricional e dignidade humana.",
+            "slugLiteral": "auditoria-acolhimento-seguranca-alimentar-2026",
+            "headlineLiteral": "Auditoria cidadã acompanha execução dos termos de acolhimento e segurança alimentar",
+            "summaryLiteral": "Levantamento documental cruza convênios da Passarela da Cidadania e cozinhas solidárias com metas territoriais.",
             "publishedDateIsoLiteral": "2026-11-12",
-            "sourceReferenceLiteral": "Portal da Transparência PMF • Termos de Colaboração 2026",
+            "sourceReferenceLiteral": "Portal da Transparência PMF • Termos 2026",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
             "targetActionPathLiteral": "/observatorio/gastos-publicos"
           },
           {
-            "articleIdentifier": "hero-consultorio-rua-2026",
+            "articleIdentifier": "sau-consultorio-rua-2026",
             "secretariatIdentifier": "PUBLIC_HEALTH",
-            "headlineLiteral": "Expansão de atendimentos itinerantes reduz barreiras de acesso para cidadãos sem documentação civil",
-            "summaryLiteral": "Equipes multiprofissionais do Consultório na Rua ampliaram o acompanhamento clínico e encaminhamentos de saúde mental sem exigência prévia de comprovante de residência fixa.",
+            "slugLiteral": "monitoramento-consultorio-rua-atencao-primaria-2026",
+            "headlineLiteral": "Atendimentos itinerantes ampliam acesso à saúde para cidadãos sem documentação civil",
+            "summaryLiteral": "Equipes multiprofissionais reforçam acompanhamento clínico e distribuição de insumos sem exigência prévia de residência fixa.",
             "publishedDateIsoLiteral": "2026-11-09",
             "sourceReferenceLiteral": "Boletim Técnico SMS • Atenção Primária",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
             "targetActionPathLiteral": "/observatorio/gastos-publicos"
           },
           {
-            "articleIdentifier": "hero-agua-pontos-criticos-2026",
+            "articleIdentifier": "inf-agua-pontos-criticos-2026",
             "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
-            "headlineLiteral": "Nota técnica reforça urgência de pontos públicos de água potável e banheiros acessíveis no Centro",
-            "summaryLiteral": "Indicadores territoriais recomendam instalação prioritária em corredores urbanos de alta circulação para prevenção de agravos sanitários e proteção da dignidade humana.",
+            "slugLiteral": "nota-tecnica-agua-potavel-saneamento-2026",
+            "headlineLiteral": "Nota técnica reforça urgência de pontos públicos de água potável e sanitários",
+            "summaryLiteral": "Indicadores territoriais recomendam instalação prioritária em corredores urbanos centrais e proteção contra remoções.",
             "publishedDateIsoLiteral": "2026-11-02",
             "sourceReferenceLiteral": "Diagnóstico Territorial • Floripa Dignidade",
             "verificationStatusLiteral": "CRITICAL_ALERT",
@@ -240,10 +376,11 @@
         "article": {
           "articleIdentifier": "lead-passarela-acolhimento-2026",
           "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-          "headlineLiteral": "Auditoria cidadã acompanha execução dos termos de acolhimento e segurança alimentar na capital",
-          "summaryLiteral": "Levantamento documental cruza convênios municipais da Passarela da Cidadania e cozinhas solidárias com metas de atendimento territorial, garantindo visibilidade sobre qualidade nutricional e dignidade humana.",
+          "slugLiteral": "auditoria-acolhimento-seguranca-alimentar-2026",
+          "headlineLiteral": "Auditoria cidadã acompanha execução dos termos de acolhimento e segurança alimentar",
+          "summaryLiteral": "Levantamento documental cruza convênios da Passarela da Cidadania e cozinhas solidárias com metas territoriais.",
           "publishedDateIsoLiteral": "2026-11-12",
-          "sourceReferenceLiteral": "Portal da Transparência PMF • Termos de Colaboração 2026",
+          "sourceReferenceLiteral": "Portal da Transparência PMF • Termos 2026",
           "verificationStatusLiteral": "VERIFIED_AUDIT",
           "targetActionPathLiteral": "/observatorio/gastos-publicos"
         }
@@ -258,86 +395,63 @@
         "sectionSubtitleLiteral": "Cada pasta reúne um resumo executivo do período e os boletins noticiosos vinculados a atos oficiais e contratos públicos.",
         "summaryHeadingLiteral": "Resumo Executivo da Secretaria",
         "sourcePrefixLiteral": "Fonte:",
+        "articleAccessLabelLiteral": "Acessar",
         "secretariatsCollection": [
           {
             "secretariatIdentifier": "SOCIAL_ASSISTANCE",
             "secretariatNameLiteral": "Assistência Social e Direitos Humanos",
-            "executiveSummaryLiteral": "Foco no monitoramento de abrigos municipais, equipes de abordagem social e fornecimento contínuo de refeições à população em situação de rua.",
+            "executiveSummaryLiteral": "Monitoramento de abrigos municipais, abordagem social e fornecimento contínuo de refeições.",
             "keyFocusAreaLiteral": "Proteção Social Especial e Segurança Alimentar",
             "articlesCollection": [
               {
                 "articleIdentifier": "soc-acolhimento-inverno-2026",
                 "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-                "headlineLiteral": "Relatório avalia capacidade de vagas e protocolos de acolhimento digno nos centros municipais",
-                "summaryLiteral": "A apuração consolida registros de ocupação, disponibilidade de higiene básica e cumprimento das diretrizes MROSC em unidades conveniadas no Centro e Continente.",
+                "slugLiteral": "capacidade-vagas-protocolos-acolhimento-2026",
+                "headlineLiteral": "Relatório avalia capacidade de vagas e protocolos de acolhimento digno",
+                "summaryLiteral": "Apuração consolida ocupação e cumprimento das diretrizes MROSC no Centro e Continente.",
                 "publishedDateIsoLiteral": "2026-11-10",
-                "sourceReferenceLiteral": "Diário Oficial do Município • Convênios MROSC",
+                "sourceReferenceLiteral": "Diário Oficial do Município • MROSC",
                 "verificationStatusLiteral": "VERIFIED_AUDIT",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               },
               {
-                "articleIdentifier": "soc-abordagem-direitos-2026",
+                "articleIdentifier": "soc-cozinhas-solidarias-2026",
                 "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-                "headlineLiteral": "Canal cívico registra demandas por preservação de pertences pessoais durante abordagens urbanas",
-                "summaryLiteral": "Moradores e redes de apoio relataram recolhimentos irregulares em áreas centrais; o observatório solicitou esclarecimentos formais sobre o protocolo aplicado.",
-                "publishedDateIsoLiteral": "2026-11-08",
-                "sourceReferenceLiteral": "Rede de Denúncia Cívica • Protocolo LGPD",
-                "verificationStatusLiteral": "CRITICAL_ALERT",
-                "targetActionPathLiteral": "/denuncia"
-              }
-            ]
-          },
-          {
-            "secretariatIdentifier": "PUBLIC_HEALTH",
-            "secretariatNameLiteral": "Saúde Pública e Atenção Primária",
-            "executiveSummaryLiteral": "Acompanhamento de estoques de medicamentos essenciais, escalas de consultórios de rua e cobertura básica nas regiões insulares e continentais.",
-            "keyFocusAreaLiteral": "Consultório na Rua e Unidades Básicas (CS)",
-            "articlesCollection": [
-              {
-                "articleIdentifier": "sau-consultorio-rua-2026",
-                "secretariatIdentifier": "PUBLIC_HEALTH",
-                "headlineLiteral": "Expansão de atendimentos itinerantes reduz barreiras de acesso para cidadãos sem documentação civil",
-                "summaryLiteral": "Equipes multiprofissionais ampliaram o acompanhamento clínico e encaminhamentos de saúde mental sem exigência prévia de comprovante de residência fixa.",
-                "publishedDateIsoLiteral": "2026-11-09",
-                "sourceReferenceLiteral": "Boletim Técnico SMS • Atenção Primária",
-                "verificationStatusLiteral": "VERIFIED_AUDIT",
-                "targetActionPathLiteral": "/observatorio/gastos-publicos"
-              },
-              {
-                "articleIdentifier": "sau-insumos-basicos-2026",
-                "secretariatIdentifier": "PUBLIC_HEALTH",
-                "headlineLiteral": "Monitoramento verifica prazos de reposição de insumos em farmácias distritais do Sul e Norte da Ilha",
-                "summaryLiteral": "Contratos vigentes de compra emergencial passam por acompanhamento de entrega para evitar desabastecimento em postos com maior demanda comunitária.",
-                "publishedDateIsoLiteral": "2026-11-05",
-                "sourceReferenceLiteral": "Portal E-Pública • Contratos Saúde",
+                "slugLiteral": "execucao-cozinhas-solidarias-contratos-2026",
+                "headlineLiteral": "Acompanhamento de repasses para rede de cozinhas comunitárias e restaurantes populares",
+                "summaryLiteral": "Painel verifica regularidade de entregas diárias de refeições e critérios de transparência contratual.",
+                "publishedDateIsoLiteral": "2026-11-06",
+                "sourceReferenceLiteral": "Termo de Colaboração PMF • 2026",
                 "verificationStatusLiteral": "MONITORING_ACTIVE",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               }
             ]
           },
           {
-            "secretariatIdentifier": "EDUCATION_CITIZENSHIP",
-            "secretariatNameLiteral": "Educação e Inclusão Comunitária",
-            "executiveSummaryLiteral": "Vigilância sobre alimentação escolar, vagas em creches territoriais e programas de alfabetização de jovens e adultos em áreas vulneráveis.",
-            "keyFocusAreaLiteral": "Merenda Escolar e Vagas na Educação Infantil",
+            "secretariatIdentifier": "PUBLIC_HEALTH",
+            "secretariatNameLiteral": "Saúde Pública e Atenção Primária",
+            "executiveSummaryLiteral": "Acompanhamento de medicamentos essenciais, consultórios na rua e cobertura básica.",
+            "keyFocusAreaLiteral": "Consultório na Rua e Unidades Básicas",
             "articlesCollection": [
               {
-                "articleIdentifier": "edu-merenda-agricultura-2026",
-                "secretariatIdentifier": "EDUCATION_CITIZENSHIP",
-                "headlineLiteral": "Compras da agricultura familiar garantem cardápio regional em núcleos educativos municipais",
-                "summaryLiteral": "Auditoria dos editais de fornecimento confirma cumprimento do percentual legal de aquisição direta de cooperativas catarinenses.",
-                "publishedDateIsoLiteral": "2026-11-07",
-                "sourceReferenceLiteral": "Edital Alimentação Escolar • PMF",
+                "articleIdentifier": "sau-consultorio-rua-2026",
+                "secretariatIdentifier": "PUBLIC_HEALTH",
+                "slugLiteral": "atendimento-itinerante-sem-documentacao-2026",
+                "headlineLiteral": "Atendimentos itinerantes ampliam acesso para cidadãos sem documentação civil",
+                "summaryLiteral": "Equipes multiprofissionais reforçam acompanhamento clínico sem exigência prévia de residência fixa.",
+                "publishedDateIsoLiteral": "2026-11-09",
+                "sourceReferenceLiteral": "Boletim Técnico SMS • Atenção Primária",
                 "verificationStatusLiteral": "VERIFIED_AUDIT",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               },
               {
-                "articleIdentifier": "edu-vagas-territoriais-2026",
-                "secretariatIdentifier": "EDUCATION_CITIZENSHIP",
-                "headlineLiteral": "Levantamento mapeia fila de espera por educação infantil nos distritos de maior crescimento",
-                "summaryLiteral": "Dados abertos apontam concentração de demanda no Norte da Ilha e Continente, orientando recomendações cívicas de ampliação orçamentária.",
-                "publishedDateIsoLiteral": "2026-11-03",
-                "sourceReferenceLiteral": "Painel Educacional Aberto • IBGE/PMF",
+                "articleIdentifier": "sau-insumos-ubs-2026",
+                "secretariatIdentifier": "PUBLIC_HEALTH",
+                "slugLiteral": "estoque-medicamentos-essenciais-ubs-2026",
+                "headlineLiteral": "Monitoramento de estoque de medicamentos essenciais nas unidades básicas de saúde",
+                "summaryLiteral": "Levantamento territorial acompanha prazos de reposição e contratos vigentes de insumos clínicos.",
+                "publishedDateIsoLiteral": "2026-11-04",
+                "sourceReferenceLiteral": "Portal SMS • Farmácia Básica",
                 "verificationStatusLiteral": "MONITORING_ACTIVE",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               }
@@ -346,28 +460,30 @@
           {
             "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
             "secretariatNameLiteral": "Infraestrutura, Moradia e Saneamento",
-            "executiveSummaryLiteral": "Fiscalização de obras de drenagem, acesso à água potável, iluminação segura e prevenção de remoções forçadas sem alternativa habitacional.",
+            "executiveSummaryLiteral": "Fiscalização de drenagem, água potável e prevenção de remoções sem alternativa habitacional.",
             "keyFocusAreaLiteral": "Saneamento Básico e Direito à Cidade",
             "articlesCollection": [
               {
-                "articleIdentifier": "inf-saneamento-tapera-2026",
-                "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
-                "headlineLiteral": "Comunidades acompanham cronograma de rede de esgotamento e drenagem pluvial na Tapera",
-                "summaryLiteral": "O boletim sintetiza marcos físicos executados em campo frente ao orçamento liquidado, com participação de lideranças comunitárias locais.",
-                "publishedDateIsoLiteral": "2026-11-06",
-                "sourceReferenceLiteral": "Cronograma de Obras Públicas • PMF",
-                "verificationStatusLiteral": "MONITORING_ACTIVE",
-                "targetActionPathLiteral": "/observatorio/gastos-publicos"
-              },
-              {
                 "articleIdentifier": "inf-agua-pontos-criticos-2026",
                 "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
-                "headlineLiteral": "Nota técnica reforça urgência de pontos públicos de água potável e banheiros acessíveis",
-                "summaryLiteral": "Indicadores territoriais recomendam instalação prioritária em corredores urbanos de alta circulação para prevenção de agravos sanitários.",
+                "slugLiteral": "nota-tecnica-agua-potavel-saneamento-2026",
+                "headlineLiteral": "Nota técnica reforça urgência de pontos públicos de água potável e sanitários",
+                "summaryLiteral": "Indicadores territoriais recomendam instalação prioritária em corredores urbanos centrais.",
                 "publishedDateIsoLiteral": "2026-11-02",
                 "sourceReferenceLiteral": "Diagnóstico Territorial • Floripa Dignidade",
                 "verificationStatusLiteral": "CRITICAL_ALERT",
                 "targetActionPathLiteral": "/denuncia"
+              },
+              {
+                "articleIdentifier": "inf-drenagem-moradia-2026",
+                "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
+                "slugLiteral": "drenagem-prevencao-remocoes-2026",
+                "headlineLiteral": "Vistoria comunitária acompanha obras de drenagem e garantia de moradia segura",
+                "summaryLiteral": "Registro técnico documenta áreas vulneráveis a alagamentos e protocolos de defesa civil.",
+                "publishedDateIsoLiteral": "2026-10-28",
+                "sourceReferenceLiteral": "Relatório Territorial • Defesa Civil SC",
+                "verificationStatusLiteral": "MONITORING_ACTIVE",
+                "targetActionPathLiteral": "/identidad"
               }
             ]
           }
@@ -375,12 +491,12 @@
       },
       "methodologyBanner": {
         "headlineLiteral": "Metodologia Editorial e Independência Cívica",
-        "descriptionLiteral": "Cada resumo publicado neste diário é vinculado a documentos públicos oficiais ou relatos comunitários anonimizados conforme a LGPD, sem financiamento partidário.",
-        "legalBasisLiteral": "Lei Federal 12.527/2011 (LAI) • Lei 13.019/2014 (MROSC) • Lei 13.709/2018 (LGPD)"
+        "descriptionLiteral": "Cada resumo publicado vincula-se a documentos oficiais ou relatos anonimizados conforme a LGPD.",
+        "legalBasisLiteral": "Lei 12.527/2011 (LAI) • Lei 13.019/2014 (MROSC) • Lei 13.709/2018 (LGPD)"
       },
       "metadata": {
         "pageTitleLiteral": "Transparência Ativa e Diário por Secretarias",
-        "pageDescriptionLiteral": "Periódico cívico com notícias resumidas, auditorias documentais e resumos executivos organizados por secretarias municipais de Florianópolis."
+        "pageDescriptionLiteral": "Periódico cívico com notícias resumidas e auditorias por secretarias municipais de Florianópolis."
       }
     }
   },
@@ -428,7 +544,7 @@
       "UNAUTHORIZED_IDENTITY_PROVIDER": "O provedor de identidade solicitado não possui selo de confiança institucional."
     },
     "authorityRoles": {
-      "INFRASTRUCTURE_CORE_AUDITOR": "Auditor de Infraestrutura Core (SRE)",
+      "INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR": "Auditor Administrativo de Infraestrutura (SRE)",
       "PLATFORM_GLOBAL_MANAGER": "Gestor Global da Plataforma",
       "ORGANIZATION_ADMINISTRATOR": "Administrador de Organização",
       "ORGANIZATION_OPERATOR": "Operador de Impacto Social",

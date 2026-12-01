@@ -2,8 +2,23 @@
   "name": "@floripa-dignidade/contracts",
   "version": "1.0.0",
   "private": true,
+  "description": "Single Source of Truth (SSOT) for domain contracts, nominal Branded Types, Zod schemas, RBAC hierarchy, and BCP 47 internationalization catalogs.",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "nx": {
+    "name": "@floripa-dignidade/contracts",
+    "projectType": "library",
+    "sourceRoot": "libs/contracts/src",
+    "tags": [
+      "scope:contracts",
+      "type:schema",
+      "platform:isomorphic"
+    ]
   }
 }

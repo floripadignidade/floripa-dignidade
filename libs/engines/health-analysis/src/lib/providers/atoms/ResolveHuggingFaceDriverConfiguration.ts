@@ -1,9 +1,10 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/ResolveHuggingFaceDriverConfiguration.ts
  * @section AI Providers - Hugging Face Multi-Model Configuration Resolver (Atom)
  * @description Átomo encargado de extraer credenciales mediante `GatherEnvironmentMetadata`,
- * validar la estructura del token (`hf_*`) y transporte HTTPS (ADR 0015), normalizar URLs
- * legadas de `api-inference.huggingface.co` hacia `router.huggingface.co/hf-inference` y
- * resolver dinámicamente el protocolo y modelo destino.
+ * validar formato del token (`hf_*`) y transporte HTTPS (ADR 0015), normalizar URLs legadas
+ * de `api-inference.huggingface.co` hacia `router.huggingface.co/hf-inference` y resolver
+ * dinámicamente el protocolo y modelo destino.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0015).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -29,7 +30,6 @@ const CURRENT_ROUTER_TASK_PREFIX_LITERAL = 'router.huggingface.co/hf-inference';
 
 const normalizeLegacyRouterUrlLiteral = (rawEndpointUrlLiteral: string): string => {
   const trimmedUrlLiteral = rawEndpointUrlLiteral.trim();
-
   return trimmedUrlLiteral.includes(LEGACY_INFERENCE_DOMAIN_LITERAL)
     ? trimmedUrlLiteral.replace(LEGACY_INFERENCE_DOMAIN_LITERAL, CURRENT_ROUTER_TASK_PREFIX_LITERAL)
     : trimmedUrlLiteral;
@@ -43,35 +43,23 @@ const resolveEndpointAndProtocol = (
   readonly targetEndpointUrlLiteral: string;
   readonly inferenceProtocolLiteral: THuggingFaceInferenceProtocol;
 } => {
-  if (validatedOptions.customRouterEndpointUrlLiteral) {
-    const normalizedCustomUrlLiteral = normalizeLegacyRouterUrlLiteral(
-      validatedOptions.customRouterEndpointUrlLiteral,
-    );
-    const inferredProtocolLiteral: THuggingFaceInferenceProtocol =
-      validatedOptions.inferenceProtocolLiteral ??
-      (normalizedCustomUrlLiteral.includes('/hf-inference/models/')
-        ? 'HUGGING_FACE_TASK_API'
-        : 'OPENAI_CHAT_COMPLETIONS');
+  const candidateUrlLiteral =
+    validatedOptions.customRouterEndpointUrlLiteral ??
+    (environmentModelUrlLiteral && environmentModelUrlLiteral.trim() !== ''
+      ? environmentModelUrlLiteral
+      : undefined);
 
-    return {
-      targetEndpointUrlLiteral: normalizedCustomUrlLiteral,
-      inferenceProtocolLiteral: inferredProtocolLiteral,
-    };
-  }
-
-  if (environmentModelUrlLiteral && environmentModelUrlLiteral.trim() !== '') {
-    const normalizedEnvironmentUrlLiteral = normalizeLegacyRouterUrlLiteral(
-      environmentModelUrlLiteral,
-    );
-    const inferredProtocolLiteral: THuggingFaceInferenceProtocol =
-      validatedOptions.inferenceProtocolLiteral ??
-      (normalizedEnvironmentUrlLiteral.endsWith('/v1/chat/completions')
+  if (candidateUrlLiteral) {
+    const normalizedUrlLiteral = normalizeLegacyRouterUrlLiteral(candidateUrlLiteral);
+    const defaultProtocolLiteral: THuggingFaceInferenceProtocol =
+      normalizedUrlLiteral.endsWith('/v1/chat/completions') ||
+      !normalizedUrlLiteral.includes('/hf-inference/models/')
         ? 'OPENAI_CHAT_COMPLETIONS'
-        : 'HUGGING_FACE_TASK_API');
+        : 'HUGGING_FACE_TASK_API';
 
     return {
-      targetEndpointUrlLiteral: normalizedEnvironmentUrlLiteral,
-      inferenceProtocolLiteral: inferredProtocolLiteral,
+      targetEndpointUrlLiteral: normalizedUrlLiteral,
+      inferenceProtocolLiteral: validatedOptions.inferenceProtocolLiteral ?? defaultProtocolLiteral,
     };
   }
 
@@ -147,5 +135,8 @@ export const ResolveHuggingFaceDriverConfiguration = (
     timeoutInMillisecondsQuantity: validatedOptions.timeoutInMillisecondsQuantity,
     maxOutputTokensQuantity: validatedOptions.maxOutputTokensQuantity,
     temperatureNumeric: validatedOptions.temperatureNumeric,
+    ...(validatedOptions.responseMimeTypeLiteral !== undefined && {
+      responseMimeTypeLiteral: validatedOptions.responseMimeTypeLiteral,
+    }),
   });
 };

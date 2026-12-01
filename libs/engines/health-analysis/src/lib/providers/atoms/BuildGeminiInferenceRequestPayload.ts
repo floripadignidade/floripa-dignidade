@@ -1,8 +1,8 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/BuildGeminiInferenceRequestPayload.ts
  * @section AI Providers - Google Gemini Request Payload Builder (Atom)
  * @description Átomo de lógica pura encargado de serializar con seguridad cualquier carga
- * útil hacia el contrato `generateContent` de Google Gemini API, interceptando entradas
- * vacías o referencias circulares mediante `ValidationException`.
+ * útil hacia el contrato `generateContent` de Google Gemini API, soportando salida JSON.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Seguridad).
@@ -82,6 +82,9 @@ export const BuildGeminiInferenceRequestPayload = (
     generationConfig: {
       temperature: configurationSnapshot.temperatureNumeric,
       maxOutputTokens: configurationSnapshot.maxOutputTokensQuantity,
+      ...(configurationSnapshot.responseMimeTypeLiteral !== undefined && {
+        responseMimeType: configurationSnapshot.responseMimeTypeLiteral,
+      }),
     },
   };
 

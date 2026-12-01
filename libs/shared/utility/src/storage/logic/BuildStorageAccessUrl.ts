@@ -1,52 +1,41 @@
 /**
+ * @file libs/shared/utility/src/storage/logic/BuildStorageAccessUrl.ts
  * @section Storage Logic - Storage Access URL Builder
- * @description Átomo de lógica pura encargado de la construcción de localizadores
- * de recursos (URL) para activos públicos alojados en la nube. Proporciona la
- * interfaz técnica para recuperar evidencias y activos institucionales.
+ * @description Átomo de lógica pura encargado de construir localizadores HTTPS
+ * para recursos alojados en Supabase Storage (`public` o `authenticated`),
+ * saneando barras redundantes y codificando el identificador de bucket.
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & ISO Technical Naming.
- * 🛡️ LEY SRE: Este aparato garantiza la integridad del enlace físico mediante
- * el saneamiento de prefijos, evitando colisiones de ruteo por dobles barras.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Seguridad y Portabilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+export type TStorageAccessScopeLiteral = 'PUBLIC' | 'AUTHENTICATED';
+
 /**
- * Genera la URL absoluta de acceso público para un objeto en el Tier de Datos.
- * Implementa el protocolo estándar de Supabase Storage v1.
+ * Genera la URL HTTPS de acceso para un objeto persistido en Supabase Storage v1.
  *
- * @param cloudStorageBaseUrlLiteral - URL física del búnker de datos (ej: https://xyz.supabase.co).
- * @param storageBucketNameLiteral - Nombre del contêiner de archivos (ej: "media-vault").
- * @param internalStoragePathLiteral - Ruta jerárquica del archivo generada por el orquestador.
- * @returns {string} Localizador uniforme de recursos (URL) validado.
+ * @param cloudStorageBaseUrlLiteral - URL base del proyecto Supabase (`https://...`).
+ * @param storageBucketNameLiteral - Nombre del bucket destino (ej: `media-vault`).
+ * @param internalStoragePathLiteral - Clave jerárquica relativa generada para el objeto.
+ * @param accessScopeLiteral - Modo de acceso (`PUBLIC` por defecto o `AUTHENTICATED`).
+ * @returns {string} Localizador uniforme HTTPS normalizado.
  */
 export const BuildStorageAccessUrl = (
   cloudStorageBaseUrlLiteral: string,
   storageBucketNameLiteral: string,
   internalStoragePathLiteral: string,
+  accessScopeLiteral: TStorageAccessScopeLiteral = 'PUBLIC',
 ): string => {
-  /**
-   * @section Saneamiento de Frontera (Clean URL)
-   * Eliminamos cualquier barra final en la URL base para evitar el error de
-   * concatenación redundante (//).
-   */
-  const sanitizedBaseUrlLiteral = cloudStorageBaseUrlLiteral.endsWith('/')
-    ? cloudStorageBaseUrlLiteral.slice(0, -1)
-    : cloudStorageBaseUrlLiteral;
+  const sanitizedBaseUrlLiteral = cloudStorageBaseUrlLiteral.trim().replace(/\/+$/, '');
+  const encodedBucketSegmentLiteral = encodeURIComponent(storageBucketNameLiteral.trim());
+  const sanitizedObjectPathLiteral = internalStoragePathLiteral.trim().replace(/^\/+/, '');
+  const protocolPathLiteral =
+    accessScopeLiteral === 'AUTHENTICATED'
+      ? 'storage/v1/object/authenticated'
+      : 'storage/v1/object/public';
 
-  /**
-   * @section Ensamblaje de Identidad de Red
-   * Estructura oficial: {BaseUrl}/storage/v1/object/public/{Bucket}/{Path}
-   */
-  const protocolPathLiteral = 'storage/v1/object/public';
-
-  const finalAccessUrlCollection: string[] = [
-    sanitizedBaseUrlLiteral,
-    protocolPathLiteral,
-    storageBucketNameLiteral,
-    internalStoragePathLiteral,
-  ];
-
-  return finalAccessUrlCollection.join('/');
+  return `${sanitizedBaseUrlLiteral}/${protocolPathLiteral}/${encodedBucketSegmentLiteral}/${sanitizedObjectPathLiteral}`;
 };

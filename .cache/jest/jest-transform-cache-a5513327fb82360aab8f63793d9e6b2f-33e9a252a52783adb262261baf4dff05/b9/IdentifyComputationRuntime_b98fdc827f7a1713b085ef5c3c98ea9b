@@ -1,0 +1,27 @@
+c7186876d96d05ffe1c4ed5f96187725
+/**
+ * @section Telemetry Logic - Runtime Identity Atom
+ * @description Átomo encargado de identificar el contexto de ejecución actual
+ * (SERVER vs CLIENT) de forma isomórfica, evitando errores de referencia global.
+ *
+ * Protocolo OEDP-V17.0 - Hardware Isolation & Pure Logic.
+ */ /**
+ * Determina el literal del runtime actual consultando globalThis.
+ *
+ * @returns {"SERVER" | "CLIENT"} Identificador técnico del entorno.
+ */ "use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+Object.defineProperty(exports, "IdentifyComputationRuntime", {
+    enumerable: true,
+    get: function() {
+        return IdentifyComputationRuntime;
+    }
+});
+const IdentifyComputationRuntime = ()=>{
+    const globalContext = globalThis;
+    return typeof globalContext.window === 'undefined' ? 'SERVER' : 'CLIENT';
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcVkFJT1xcYXBwc1xcYWFhLXByb3llY3Rvcy1wcm9waW9zXFxmbG9yaXBhLWRpZ25pZGFkZS1jb250YWluZXJcXGZsb3JpcGEtZGlnbmlkYWRlXFxsaWJzXFxjb3JlXFx0ZWxlbWV0cnlcXHNyY1xcbGliXFxsb2dpY1xcZHJpdmVyc1xcaW50ZXJuYWxcXElkZW50aWZ5Q29tcHV0YXRpb25SdW50aW1lLnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogQHNlY3Rpb24gVGVsZW1ldHJ5IExvZ2ljIC0gUnVudGltZSBJZGVudGl0eSBBdG9tXG4gKiBAZGVzY3JpcHRpb24gw4F0b21vIGVuY2FyZ2FkbyBkZSBpZGVudGlmaWNhciBlbCBjb250ZXh0byBkZSBlamVjdWNpw7NuIGFjdHVhbFxuICogKFNFUlZFUiB2cyBDTElFTlQpIGRlIGZvcm1hIGlzb23Ds3JmaWNhLCBldml0YW5kbyBlcnJvcmVzIGRlIHJlZmVyZW5jaWEgZ2xvYmFsLlxuICpcbiAqIFByb3RvY29sbyBPRURQLVYxNy4wIC0gSGFyZHdhcmUgSXNvbGF0aW9uICYgUHVyZSBMb2dpYy5cbiAqL1xuXG4vKipcbiAqIERldGVybWluYSBlbCBsaXRlcmFsIGRlbCBydW50aW1lIGFjdHVhbCBjb25zdWx0YW5kbyBnbG9iYWxUaGlzLlxuICpcbiAqIEByZXR1cm5zIHtcIlNFUlZFUlwiIHwgXCJDTElFTlRcIn0gSWRlbnRpZmljYWRvciB0w6ljbmljbyBkZWwgZW50b3Juby5cbiAqL1xuZXhwb3J0IGNvbnN0IElkZW50aWZ5Q29tcHV0YXRpb25SdW50aW1lID0gKCk6ICdTRVJWRVInIHwgJ0NMSUVOVCcgPT4ge1xuICBjb25zdCBnbG9iYWxDb250ZXh0ID0gZ2xvYmFsVGhpcyBhcyB1bmtub3duIGFzIHsgcmVhZG9ubHkgd2luZG93PzogdW5rbm93biB9O1xuXG4gIHJldHVybiB0eXBlb2YgZ2xvYmFsQ29udGV4dC53aW5kb3cgPT09ICd1bmRlZmluZWQnID8gJ1NFUlZFUicgOiAnQ0xJRU5UJztcbn07XG4iXSwibmFtZXMiOlsiSWRlbnRpZnlDb21wdXRhdGlvblJ1bnRpbWUiLCJnbG9iYWxDb250ZXh0IiwiZ2xvYmFsVGhpcyIsIndpbmRvdyJdLCJtYXBwaW5ncyI6IkFBQUE7Ozs7OztDQU1DLEdBRUQ7Ozs7Q0FJQzs7OzsrQkFDWUE7OztlQUFBQTs7O0FBQU4sTUFBTUEsNkJBQTZCO0lBQ3hDLE1BQU1DLGdCQUFnQkM7SUFFdEIsT0FBTyxPQUFPRCxjQUFjRSxNQUFNLEtBQUssY0FBYyxXQUFXO0FBQ2xFIn0=

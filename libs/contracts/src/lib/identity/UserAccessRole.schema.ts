@@ -1,17 +1,16 @@
 /**
+ * @file libs/contracts/src/lib/identity/UserAccessRole.schema.ts
  * @section Enterprise Contracts - Authority & Role Hierarchy SSOT
  * @description Única Fuente de Verdad (SSOT) para la jerarquía de autoridad institucional.
  * Define los niveles de actuación permitidos en el ecosistema multi-tenant y deriva
  * dinámicamente el esquema de validación en tiempo de ejecución.
  *
  * Implementa la estrategia de exportación dual para garantizar compatibilidad absoluta:
- * 1. Nomenclatura ISO 11179 Estricta (IdentityAccessRoleSchema / TIdentityAccessRole).
- * 2. Alias de Compatibilidad Institucional (UserAccessRoleSchema / UserAccessRole).
+ * 1. Nomenclatura ISO 11179 Estricta (`IdentityAccessRoleSchema` / `TIdentityAccessRole`).
+ * 2. Alias de Compatibilidad Institucional (`UserAccessRoleSchema` / `UserAccessRole`).
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Seguridad y Mantenibilidad).
- * SANEADO Zenith: Erradicación del error TS2305 proveyendo las exportaciones nominales
- * requeridas por las aduanas de acceso y los motores de interacción y mensajería.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Seguridad y Mantenibilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -54,7 +53,7 @@ export const IDENTITY_ACCESS_ROLES_COLLECTION = {
 export const USER_ACCESS_ROLES_COLLECTION = IDENTITY_ACCESS_ROLES_COLLECTION;
 
 /**
- * @section Extracción Dinámica de ADN
+ * @section Extracción Dinámica de Contratos
  * Transformación de llaves del catálogo en una tupla tipada para Zod Enum.
  */
 const rolesKeysCollection = Object.keys(IDENTITY_ACCESS_ROLES_COLLECTION) as [
@@ -72,7 +71,7 @@ export const IdentityAccessRoleSchema = z
 
 /**
  * @name UserAccessRoleSchema
- * @description Alias de compatibilidad estructural requerido por AccessIntegrityRequest y el módulo IAM.
+ * @description Alias de compatibilidad estructural requerido por `AccessIntegrityRequest` y el módulo de identidad.
  */
 export const UserAccessRoleSchema = IdentityAccessRoleSchema;
 
@@ -83,5 +82,5 @@ export const UserAccessRoleSchema = IdentityAccessRoleSchema;
 /** Tipo nominal para la jerarquía de acceso institucional bajo la norma ISO 11179. */
 export type TIdentityAccessRole = z.infer<typeof IdentityAccessRoleSchema>;
 
-/** Tipo de compatibilidad histórica para los módulos consumidores del enjambre. */
+/** Tipo de compatibilidad histórica para los módulos consumidores del ecosistema. */
 export type UserAccessRole = TIdentityAccessRole;

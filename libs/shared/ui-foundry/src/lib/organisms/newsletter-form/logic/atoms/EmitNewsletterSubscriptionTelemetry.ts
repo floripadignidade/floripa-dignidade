@@ -1,6 +1,7 @@
 /**
- * @section Shared UI Foundry - Newsletter Telemetry Dispatcher (Atom)
- * @description Átomo encargado exclusivamente de emitir señales telemétricas conformes a
+ * @file EmitNewsletterSubscriptionTelemetry.ts
+ * @section Shared UI Foundry - Newsletter Telemetry Dispatcher
+ * @description Átomo encargado de emitir señales telemétricas conformes a
  * `TelemetrySignalSchema` para cada etapa del flujo de conversión de suscripción.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
@@ -14,11 +15,15 @@ import {
   type CorrelationIdentifier,
   EmitTelemetrySignal,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
   type SeverityLevel,
 } from '@floripa-dignidade/telemetry';
 
-const NEWSLETTER_HOOK_MODULE_IDENTIFIER = 'USE_NEWSLETTER_SUBSCRIPTION_HOOK' as ModuleIdentifier;
+const NEWSLETTER_HOOK_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'USE_NEWSLETTER_SUBSCRIPTION_HOOK',
+);
 
 export type TSubscriptionTelemetryStageLiteral = 'STARTED' | 'SUCCESS' | 'FAULT';
 
@@ -32,24 +37,24 @@ interface ITelemetryStageDefinition {
 const TELEMETRY_STAGE_CATALOG_MAPPING: Readonly<
   Record<TSubscriptionTelemetryStageLiteral, ITelemetryStageDefinition>
 > = Object.freeze({
-  STARTED: {
+  STARTED: Object.freeze({
     severityLevelLiteral: 'INFO',
-    operationCodeLiteral: 'SUBSCRIPTION_TRANSACTION_STARTED' as OperationCode,
+    operationCodeLiteral: OperationCodeSchema.parse('SUBSCRIPTION_TRANSACTION_STARTED'),
     messageContentLiteral: 'UI_FOUNDRY.NEWSLETTER.SUBSCRIPTION_TRANSACTION_STARTED',
     semanticIntentTag: 'NEWSLETTER_CONVERSION_START',
-  },
-  SUCCESS: {
+  }),
+  SUCCESS: Object.freeze({
     severityLevelLiteral: 'INFO',
-    operationCodeLiteral: 'SUBSCRIPTION_CONVERSION_SUCCESS' as OperationCode,
+    operationCodeLiteral: OperationCodeSchema.parse('SUBSCRIPTION_CONVERSION_SUCCESS'),
     messageContentLiteral: 'UI_FOUNDRY.NEWSLETTER.SUBSCRIPTION_CONVERSION_SUCCESS',
     semanticIntentTag: 'NEWSLETTER_CONVERSION_COMPLETE',
-  },
-  FAULT: {
+  }),
+  FAULT: Object.freeze({
     severityLevelLiteral: 'ERROR',
-    operationCodeLiteral: 'SUBSCRIPTION_DISPATCH_FAULT' as OperationCode,
+    operationCodeLiteral: OperationCodeSchema.parse('SUBSCRIPTION_DISPATCH_FAULT'),
     messageContentLiteral: 'UI_FOUNDRY.NEWSLETTER.SUBSCRIPTION_DISPATCH_FAULT',
     semanticIntentTag: 'INFRASTRUCTURE_IO_FAULT',
-  },
+  }),
 });
 
 /**
@@ -86,7 +91,7 @@ export const EmitNewsletterSubscriptionTelemetry = (
         parametersSnapshot.executionLatencyInMillisecondsQuantity,
     }),
     ...(parametersSnapshot.contextMetadataSnapshot !== undefined && {
-      contextMetadataSnapshot: parametersSnapshot.contextMetadataSnapshot,
+      contextMetadataSnapshot: Object.freeze({ ...parametersSnapshot.contextMetadataSnapshot }),
     }),
   });
 };

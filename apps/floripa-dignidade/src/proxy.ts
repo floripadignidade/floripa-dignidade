@@ -1,57 +1,69 @@
 /**
- * @section Application Edge Proxy - Network Perimeter Routing Interceptor
- * @description Puerta de enlace primaria y proxy perimetral del portal Floripa Dignidade.
- * Intercepta el tráfico de red antes del renderizado de páginas para coordinar la
- * localización BCP 47 (i18n), la protección contra interferencias automatizadas y la
- * emisión del identificador inalterable de correlación forense (Correlation ID).
+ * @file apps/floripa-dignidade/src/proxy.ts
+ * @section Edge Routing - Global Request Proxy Interceptor (Next.js 16)
+ * @description Punto de entrada oficial del interceptor perimetral de Next.js 16.
+ * Delega la filtración anti-bots y redirección lingüística BCP 47 en
+ * `GlobalRequestOrchestrator` y propaga `x-floripa-active-locale` hacia las cabeceras
+ * de solicitud entrante para renderizado SSR dinámico de `<html lang>` y `dir`.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Next.js 16 Proxy Specification).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad y Eficiencia) y ADR 0028.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Runtime).
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import type { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 
-/* 1. Orquestación de Enrutamiento e Infraestructura Perimetral */
+import { DEFAULT_LOCALE_IDENTIFIER, SupportedLocaleSchema } from '@floripa-dignidade/contracts';
 import { GlobalRequestOrchestrator } from '@floripa-dignidade/routing';
 
+const resolveLocaleFromPathnameAction = (pathnameLiteral: string) => {
+  const firstSegmentLiteral = pathnameLiteral.split('/')[1] ?? '';
+  const validationResult = SupportedLocaleSchema.safeParse(firstSegmentLiteral);
+  return validationResult.success ? validationResult.data : DEFAULT_LOCALE_IDENTIFIER;
+};
+
 /**
- * Manejador perimetral de red (Next.js 16 Proxy).
- * Actúa como sensor primario en la frontera de red antes de alcanzar el App Router.
+ * Interceptor de borde Next.js 16 (`proxy.ts`).
  *
- * @param incomingRequestSnapshot - Solicitud física entrante capturada por el runtime de Vercel.
- * @returns {Promise<NextResponse>} Respuesta procesada, redirigida o autorizada con cabeceras forenses.
+ * @param incomingRequestSnapshot - Solicitud HTTP entrante antes del renderizado de rutas.
+ * @returns {Promise<NextResponse>} Respuesta orquestada con cabecera `x-floripa-active-locale`.
  */
 export async function proxy(incomingRequestSnapshot: NextRequest): Promise<NextResponse> {
-  /**
-   * Delegación al orquestador perimetral para evaluación anti-automatización,
-   * detección BCP 47 e inyección de trazabilidad forense.
-   */
-  return await GlobalRequestOrchestrator(incomingRequestSnapshot);
+  const orchestratedResponse = await GlobalRequestOrchestrator(incomingRequestSnapshot);
+
+  if (orchestratedResponse.status >= 300 || orchestratedResponse.headers.has('location')) {
+    return orchestratedResponse;
+  }
+
+  const detectedHeaderLocale = orchestratedResponse.headers.get('x-floripa-detected-locale');
+  const headerValidation = SupportedLocaleSchema.safeParse(detectedHeaderLocale);
+  const activeLocaleLiteral = headerValidation.success
+    ? headerValidation.data
+    : resolveLocaleFromPathnameAction(incomingRequestSnapshot.nextUrl.pathname);
+
+  const enrichedRequestHeaders = new Headers(incomingRequestSnapshot.headers);
+  enrichedRequestHeaders.set('x-floripa-active-locale', activeLocaleLiteral);
+
+  const nextPassThroughResponse = NextResponse.next({
+    request: {
+      headers: enrichedRequestHeaders,
+    },
+  });
+
+  orchestratedResponse.headers.forEach((headerValueLiteral, headerNameLiteral) => {
+    nextPassThroughResponse.headers.set(headerNameLiteral, headerValueLiteral);
+  });
+
+  return nextPassThroughResponse;
 }
 
 /**
- * Exportación por defecto para compatibilidad con empaquetadores y Turbopack.
- */
-export default proxy;
-
-/**
- * @section Gobernanza de Radio de Acción (Routing Matcher Configuration)
- * Define mediante literal estático las rutas de red excluidas de la intercepción del proxy,
- * optimizando cómputo perimetral y preservando acceso directo a activos públicos y PWA.
+ * Excluye APIs internas, chunks de Next.js, activos estáticos y metadatos W3C/SEO.
  */
 export const config = {
-  /**
-   * Exclusiones perimetrales:
-   * - api: Gateways de API internos y webhooks.
-   * - _next/static, _next/image: Chunks compilados y optimizador de imágenes.
-   * - brand, meta: Bóvedas públicas de identidad visual y tarjetas OpenGraph/Twitter (ADR 0028).
-   * - favicon.ico, manifest.webmanifest, robots.txt, sitemap.xml: Manifiestos raíz W3C/SEO.
-   * - Extensiones estáticas: svg, png, jpg, jpeg, webp, avif, ico, webmanifest.
-   */
   matcher: [
-    '/((?!api|_next/static|_next/image|brand|meta|favicon\\.ico|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|webmanifest)$).*)',
+    '/((?!api|_next/static|_next/image|brand|meta|favicon\\.ico|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|webmanifest)$).*)',
   ],
 };

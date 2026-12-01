@@ -1,146 +1,176 @@
 /**
- * @section Messaging Logic - Voting Authority Delegator (Next-Gen)
- * @description Orquestador encargado de la cesión de poder de voto a un mandatario
- * dentro de un Action Hub. Implementa un protocolo de validación de seguridad
- * y persistencia inmutable en el Ledger de membresías para asegurar la
- * integridad de los procesos de Democracia Líquida.
+ * @file libs/modules/messaging-engine/src/lib/logic/mutators/DelegateVotingAuthority.ts
+ * @section Messaging Logic - Voting Authority Delegator
+ * @description Orquestador encargado de ceder la representación de voto a un mandatario
+ * dentro de un círculo de comunicación, validando UUIDs, impidiendo auto-delegación y
+ * verificando filas modificadas mediante `Prefer: return=representation`.
  *
- * Protocolo OEDP-V17.0 - High Performance Governance & SRE Resilience.
- * SANEADO Zenith: Resolución de Paradoja Asíncrona (await) en Aduana de Entorno.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010, ISO/IEC 27001 y LGPD.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { ValidateEnvironmentAduana } from '@floripa-dignidade/environment-validator';
-import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
+import { z } from 'zod';
+
+import { MapHttpErrorToException, ValidationException } from '@floripa-dignidade/exceptions';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 1. Átomos de Infraestructura Internos */
-import { CreateSovereignDatabaseHeaders } from '../dispatchers/CreateSovereignDatabaseHeaders';
+import {
+  createMessagingTimeoutSignalAction,
+  maskOpaqueUuidLiteral,
+  normalizeAndReportMessagingErrorAction,
+  reportMessagingExceptionOnceAction,
+  resolveSupabaseRestCredentialsAction,
+} from '../atomic/MessagingOrchestrationHelpers';
+import { CreatePrimaryDatabaseHeaders } from '../dispatchers/CreatePrimaryDatabaseHeaders';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const DELEGATION_ORCHESTRATOR_IDENTIFIER = 'VOTING_AUTHORITY_DELEGATOR_ORCHESTRATOR';
+const DELEGATION_ORCHESTRATOR_IDENTIFIER = ModuleIdentifierSchema.parse(
+  'VOTING_AUTHORITY_DELEGATOR_ORCHESTRATOR',
+);
+const DELEGATION_TRACE_OPERATION_CODE = OperationCodeSchema.parse(
+  'EXECUTE_VOTING_AUTHORITY_DELEGATION_PIPELINE',
+);
+const DELEGATION_SUCCESS_OPERATION_CODE = OperationCodeSchema.parse('VOTING_AUTHORITY_DELEGATED');
+const DELEGATION_COLLAPSE_OPERATION_CODE = OperationCodeSchema.parse('VOTING_DELEGATION_COLLAPSE');
+const DELEGATION_TIMEOUT_IN_MILLISECONDS_QUANTITY = 10_000;
+
+const DelegateVotingInputSchema = z
+  .object({
+    citizenIdentifierLiteral: z.string().trim().uuid(),
+    groupIdentifierLiteral: z.string().trim().uuid(),
+    mandataryIdentifierLiteral: z.string().trim().uuid(),
+    securityChallengeSecret: z.string().trim().min(4),
+  })
+  .refine(
+    (payloadSnapshot) =>
+      payloadSnapshot.citizenIdentifierLiteral !== payloadSnapshot.mandataryIdentifierLiteral,
+    {
+      message: 'AUTO_DELEGATION_PROHIBITED',
+      path: ['mandataryIdentifierLiteral'],
+    },
+  )
+  .readonly();
 
 /**
- * Ejecuta la delegación de soberanía de voto de un ciudadano a un representante (Mandatario).
- * Implementa el patrón "Cloud Sovereign" garantizando la resolución asíncrona de
- * infraestructura antes de impactar el Ledger de gobernanza.
- *
- * @param citizenIdentifierLiteral - Identificador único del ciudadano que delega su poder.
- * @param groupIdentifierLiteral - Identificador del círculo de comunicación (Action Hub).
- * @param mandataryIdentifierLiteral - Identificador del ciudadano que recibe la autoridad delegada.
- * @param securityChallengeSecret - Pin o contraseña de validación (Desafío de identidad).
- * @returns {Promise<boolean>} Verdadero si la delegación fue consolidada en la nube.
- * @throws {ValidationException} Si el desafío de seguridad no cumple los requisitos mínimos.
- * @throws {InternalSystemException} Si la persistencia en el Tier de Datos colapsa.
+ * Delega la representación de voto de un ciudadano hacia un mandatario válido en un grupo.
  */
 export const DelegateVotingAuthority = async (
   citizenIdentifierLiteral: string,
   groupIdentifierLiteral: string,
   mandataryIdentifierLiteral: string,
   securityChallengeSecret: string,
+  correlationIdentifierFallback?: string,
 ): Promise<boolean> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     DELEGATION_ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_SOVEREIGN_VOTE_DELEGATION_PIPELINE',
+    DELEGATION_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
-      /**
-       * 1. CAPTURA DE INFRAESTRUCTURA (Sovereign Secret Capture)
-       * 🛡️ SANEADO Zenith (Fix TS2339): Inyección de await mandatorio.
-       * Los secretos se resuelven asincrónicamente para compatibilidad con Edge Runtime.
-       */
-      const {
-        SUPABASE_URL: cloudStorageUrlLiteral,
-        SUPABASE_SERVICE_ROLE_KEY: cloudSecurityKeySecret,
-      } = await ValidateEnvironmentAduana();
-
-      // 2. VALIDACIÓN DE DESAFÍO (Security Perimeter)
-      /**
-       * TODO: En la Fase 12, este bloque se sustituirá por una llamada
-       * al 'IdentityBiometricValidator'.
-       */
-      const minimumChallengeLengthQuantity = 4;
-      if (securityChallengeSecret.length < minimumChallengeLengthQuantity) {
-        throw new ValidationException('DESAFIO_DE_SEGURIDAD_INSUFICIENTE_PARA_DELEGACION', {
-          currentLengthQuantity: securityChallengeSecret.length,
-          requiredLengthQuantity: minimumChallengeLengthQuantity,
-        });
-      }
-
+    async (): Promise<boolean> => {
       try {
-        // 3. PREPARACIÓN DE CABECERAS (Delegación Atómica)
-        const securityHeadersSnapshot = CreateSovereignDatabaseHeaders(
-          cloudSecurityKeySecret,
-          'minimal',
-        );
+        const validationResult = DelegateVotingInputSchema.safeParse({
+          citizenIdentifierLiteral,
+          groupIdentifierLiteral,
+          mandataryIdentifierLiteral,
+          securityChallengeSecret,
+        });
 
-        /**
-         * 4. PERSISTENCIA EN LEDGER (Cloud Transaction)
-         * Actualizamos el Ledger de Membresía inyectando al mandatario
-         * y cambiando el estatus ontológico a 'REPRESENTED'.
-         */
-        const cloudPersistenceResponse = await fetch(
-          `${cloudStorageUrlLiteral}/rest/v1/group_memberships_ledger?citizen_id=eq.${citizenIdentifierLiteral}&group_id=eq.${groupIdentifierLiteral}`,
-          {
-            method: 'PATCH',
-            headers: { ...securityHeadersSnapshot },
-            body: JSON.stringify({
-              membership_status: 'REPRESENTED',
-              delegated_mandatary_id: mandataryIdentifierLiteral,
-              updated_at: new Date().toISOString(),
-              delegation_correlation_id: correlationIdentifier,
+        if (!validationResult.success) {
+          throw reportMessagingExceptionOnceAction(
+            new ValidationException('PARAMETROS_DELEGACION_VOTO_INVALIDOS', {
+              issuesCollection: validationResult.error.flatten(),
+              correlationIdentifier,
             }),
-            /** SRE: Límite de 10 segundos para transacciones de gobernanza */
-            signal: AbortSignal.timeout(10000),
-          },
-        );
-
-        if (!cloudPersistenceResponse.ok) {
-          throw new Error(`CLOUD_DATABASE_FAULT_CODE_${cloudPersistenceResponse.status}`);
+            correlationIdentifier,
+          );
         }
 
-        // 5. REPORTE DE HITO DEMOCRÁTICO (SRE Visibility)
+        const validatedData = validationResult.data;
+        const { supabaseBaseUrlLiteral, serviceRoleKeySecret } =
+          await resolveSupabaseRestCredentialsAction(correlationIdentifier);
+
+        const securityHeadersSnapshot = CreatePrimaryDatabaseHeaders(
+          serviceRoleKeySecret,
+          'representation',
+        );
+        const timeoutSignal = createMessagingTimeoutSignalAction(
+          DELEGATION_TIMEOUT_IN_MILLISECONDS_QUANTITY,
+        );
+        const targetUrlLiteral =
+          `${supabaseBaseUrlLiteral}/rest/v1/group_memberships_ledger` +
+          `?citizen_id=eq.${encodeURIComponent(validatedData.citizenIdentifierLiteral)}` +
+          `&group_id=eq.${encodeURIComponent(validatedData.groupIdentifierLiteral)}`;
+
+        const cloudPersistenceResponse = await fetch(targetUrlLiteral, {
+          method: 'PATCH',
+          headers: {
+            ...securityHeadersSnapshot,
+            'X-Floripa-Correlation-ID': correlationIdentifier,
+          },
+          body: JSON.stringify({
+            membership_status: 'REPRESENTED',
+            delegated_mandatary_id: validatedData.mandataryIdentifierLiteral,
+            updated_at: new Date().toISOString(),
+            delegation_correlation_id: correlationIdentifier,
+          }),
+          ...(timeoutSignal !== undefined && { signal: timeoutSignal }),
+        });
+
+        if (!cloudPersistenceResponse.ok) {
+          throw reportMessagingExceptionOnceAction(
+            MapHttpErrorToException(
+              cloudPersistenceResponse.status,
+              'CLOUD_DELEGATION_PERSISTENCE_REJECTED',
+              { httpStatusCodeNumeric: cloudPersistenceResponse.status, correlationIdentifier },
+            ),
+            correlationIdentifier,
+          );
+        }
+
+        const updatedRowsCollection = (await cloudPersistenceResponse.json()) as unknown[];
+        if (!Array.isArray(updatedRowsCollection) || updatedRowsCollection.length === 0) {
+          throw reportMessagingExceptionOnceAction(
+            MapHttpErrorToException(404, 'MEMBERSHIP_NOT_FOUND_FOR_DELEGATION', {
+              groupIdentifier: validatedData.groupIdentifierLiteral,
+              correlationIdentifier,
+            }),
+            correlationIdentifier,
+          );
+        }
+
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: DELEGATION_ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'VOTING_AUTHORITY_DELEGATED',
+          operationCodeLiteral: DELEGATION_SUCCESS_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral:
-            'Soberanía de voto delegada exitosamente a un mandatario institucional.',
-          contextMetadataSnapshot: {
-            citizenId: citizenIdentifierLiteral,
-            mandataryId: mandataryIdentifierLiteral,
-            groupId: groupIdentifierLiteral,
-          },
+          messageContentLiteral: 'Representación de voto delegada exitosamente en el grupo.',
+          semanticIntentTag: 'LIQUID_DEMOCRACY_VOTE_DELEGATED',
+          contextMetadataSnapshot: Object.freeze({
+            citizenMaskLiteral: maskOpaqueUuidLiteral(validatedData.citizenIdentifierLiteral),
+            mandataryMaskLiteral: maskOpaqueUuidLiteral(validatedData.mandataryIdentifierLiteral),
+            groupIdentifier: validatedData.groupIdentifierLiteral,
+          }),
         });
 
         return true;
-      } catch (caughtError: unknown) {
-        // 6. GESTIÓN FORENSE DE FALLO (Resilience Layer)
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : String(caughtError);
-
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: DELEGATION_ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'VOTING_DELEGATION_COLLAPSE',
+      } catch (caughtExecutionError: unknown) {
+        throw normalizeAndReportMessagingErrorAction(
+          caughtExecutionError,
+          DELEGATION_ORCHESTRATOR_IDENTIFIER,
+          DELEGATION_COLLAPSE_OPERATION_CODE,
+          'FALLO_EN_PROCESO_DE_DELEGACION_SRE',
           correlationIdentifier,
-          messageContentLiteral: 'Fallo catastrófico en el proceso de delegación de soberanía.',
-          contextMetadataSnapshot: { errorTraceLiteral: errorDescriptionLiteral },
-        });
-
-        throw new InternalSystemException('FALLO_EN_PROCESO_DE_DELEGACION_SRE', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier,
-        });
+        );
       }
     },
   );

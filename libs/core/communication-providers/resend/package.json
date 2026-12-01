@@ -2,7 +2,7 @@
   "name": "@floripa-dignidade/resend-provider",
   "version": "1.1.0",
   "private": true,
-  "description": "ISO-Standard: Bunker Core especializado en la transmision fisica de correos electronicos transaccionales y auditoria de salud (SRE) del proveedor Resend.",
+  "description": "ISO/IEC 11179 & 25010: Módulo core especializado en la transmisión física de correos electrónicos transaccionales y auditoría de disponibilidad (SRE) del proveedor Resend.",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podesta - MetaShark Tech",

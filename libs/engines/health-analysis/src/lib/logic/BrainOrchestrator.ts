@@ -1,11 +1,10 @@
-// libs/engines/health-analysis/src/lib/logic/BrainOrchestrator.ts
-
 /**
+ * @file libs/engines/health-analysis/src/lib/logic/BrainOrchestrator.ts
  * @section Cognitive Logic - Cognitive Reasoning Orchestrator
  * @description Orquestador central encargado de coordinar la inferencia predictiva
- * y preventiva de salud del sistema. Valida el contrato de entrada con Zod, resuelve
- * el driver del proveedor de IA correspondiente, certifica la estructura de salida
- * con `ValidateCognitiveAdn` y emite trazabilidad SRE conforme a `TelemetrySignalSchema`.
+ * y preventiva de salud del sistema. Valida el contrato de entrada con Zod, propaga
+ * opciones y formato JSON hacia el ejecutor con failover automático (`ExecuteInferenceWithFailover`)
+ * y emite trazabilidad SRE sin duplicar reportes forenses.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Mantenibilidad).
@@ -17,12 +16,12 @@
 import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -33,20 +32,13 @@ import {
 } from '../schemas/Inference.schema';
 import { type IInferenceRequest, InferenceRequestSchema } from '../schemas/InferenceRequest.schema';
 import { EmitBrainReasoningTelemetry } from './atomic/EmitBrainReasoningTelemetry';
+import { ExecuteInferenceWithFailover } from './atomic/ExecuteInferenceWithFailover';
 import { NormalizeBrainOrchestrationError } from './atomic/NormalizeBrainOrchestrationError';
-import { ValidateCognitiveAdn } from './atomic/ValidateCognitiveAdn';
-import { DetermineIntelligenceDriver } from './IntelligenceProviderFactory';
+import { type IInferenceExecutionOptions } from './IntelligenceProviderFactory';
 
 const REASONING_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'COGNITIVE_REASONING_ORCHESTRATOR',
 );
-
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
 
 const validateRequestContract = (
   unvalidatedRequestSnapshot: unknown,
@@ -71,31 +63,74 @@ const validateProviderContract = (
   const providerValidationResult = AIProviderSchema.safeParse(targetAiProviderLiteral);
 
   if (!providerValidationResult.success) {
-    throw new ValidationException('PROVEEDOR_COGNITIVO_NO_AUTORIZADO', {
+    const validationException = new ValidationException('PROVEEDOR_COGNITIVO_NO_AUTORIZADO', {
       attemptedProviderLiteral: targetAiProviderLiteral,
       correlationIdentifier,
     });
+    ReportForensicException(validationException, correlationIdentifier);
+    throw validationException;
   }
 
   return providerValidationResult.data;
 };
 
+const pickOptionField = <TValue>(
+  explicitValue: TValue | undefined,
+  requestValue: TValue | undefined,
+): TValue | undefined => explicitValue ?? requestValue;
+
+const buildMergedExecutionOptions = (
+  validatedRequestSnapshot: IInferenceRequest,
+  correlationIdentifier: CorrelationIdentifier,
+  executionOptionsSnapshot?: IInferenceExecutionOptions,
+): IInferenceExecutionOptions => {
+  const preferredModelIdentifier = pickOptionField(
+    executionOptionsSnapshot?.preferredModelIdentifier,
+    validatedRequestSnapshot.preferredModelIdentifier,
+  );
+  const systemInstructionPromptLiteral = pickOptionField(
+    executionOptionsSnapshot?.systemInstructionPromptLiteral,
+    validatedRequestSnapshot.systemInstructionPromptLiteral,
+  );
+  const responseMimeTypeLiteral = pickOptionField(
+    executionOptionsSnapshot?.responseMimeTypeLiteral,
+    validatedRequestSnapshot.responseMimeTypeLiteral,
+  );
+  const localeIdentifier = pickOptionField(
+    executionOptionsSnapshot?.localeIdentifier,
+    validatedRequestSnapshot.localeIdentifier,
+  );
+
+  return {
+    ...executionOptionsSnapshot,
+    correlationIdentifier,
+    ...(preferredModelIdentifier !== undefined && { preferredModelIdentifier }),
+    ...(systemInstructionPromptLiteral !== undefined && { systemInstructionPromptLiteral }),
+    ...(responseMimeTypeLiteral !== undefined && { responseMimeTypeLiteral }),
+    ...(localeIdentifier !== undefined && { localeIdentifier }),
+  };
+};
+
 /**
- * Ejecuta una sesión de razonamiento cognitivo orquestando proveedores de IA autorizados.
+ * Ejecuta una sesión de razonamiento cognitivo con conmutación automática entre proveedores.
  *
  * @param unvalidatedRequestSnapshot - Solicitud estructurada (`healthContextSnapshot`, `analysisScopeTagsCollection`).
- * @param targetAiProviderLiteral - Proveedor de inteligencia artificial (por defecto `'HUGGING_FACE'`).
+ * @param targetAiProviderLiteral - Proveedor primario de inferencia (por defecto `'HUGGING_FACE'`).
  * @param correlationIdentifierFallback - Identificador UUID v4 opcional para trazabilidad distribuida.
+ * @param executionOptionsSnapshot - Opciones opcionales de modelo, formato JSON, idioma y failover.
  * @returns {Promise<IInferenceResponse>} Directiva de salud validada, sellada e inmutable.
  * @throws {ValidationException} Si los parámetros o la solicitud incumplen los contratos Zod.
- * @throws {InternalSystemException} Si el modelo externo falla o produce una respuesta corrupta.
+ * @throws {InternalSystemException} Si los proveedores fallan o producen una respuesta corrupta.
  */
 export const BrainOrchestrator = async (
   unvalidatedRequestSnapshot: unknown,
   targetAiProviderLiteral: TAIProvider = 'HUGGING_FACE',
   correlationIdentifierFallback?: string,
+  executionOptionsSnapshot?: IInferenceExecutionOptions,
 ): Promise<IInferenceResponse> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    executionOptionsSnapshot?.correlationIdentifier ?? correlationIdentifierFallback,
+  );
 
   const validatedProviderLiteral = validateProviderContract(
     targetAiProviderLiteral,
@@ -117,14 +152,20 @@ export const BrainOrchestrator = async (
           correlationIdentifier,
         );
 
-        const executeInferenceAction = DetermineIntelligenceDriver(validatedProviderLiteral);
-        const unvalidatedIntelligenceResponse =
-          await executeInferenceAction(validatedRequestSnapshot);
-
-        const validatedInferenceResult = ValidateCognitiveAdn(
-          unvalidatedIntelligenceResponse,
+        const mergedOptionsSnapshot = buildMergedExecutionOptions(
+          validatedRequestSnapshot,
           correlationIdentifier,
+          executionOptionsSnapshot,
         );
+
+        const validatedInferenceResult = await ExecuteInferenceWithFailover({
+          payloadSnapshot: validatedRequestSnapshot,
+          primaryProviderLiteral: validatedProviderLiteral,
+          optionsSnapshot: mergedOptionsSnapshot,
+          ...(mergedOptionsSnapshot.isFailoverEnabledBoolean !== undefined && {
+            isFailoverEnabledBoolean: mergedOptionsSnapshot.isFailoverEnabledBoolean,
+          }),
+        });
 
         EmitBrainReasoningTelemetry({
           moduleIdentifierLiteral: REASONING_MODULE_IDENTIFIER,

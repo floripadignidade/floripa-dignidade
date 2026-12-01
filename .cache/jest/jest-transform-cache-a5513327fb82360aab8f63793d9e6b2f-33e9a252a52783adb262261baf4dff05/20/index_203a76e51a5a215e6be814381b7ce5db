@@ -1,0 +1,64 @@
+382f1c371c72b5d0c20ae8482b1c1128
+/**
+ * @file libs/core/exceptions/src/index.ts
+ * @section Core Exceptions - Master Entry Point (Barrel)
+ * @description Único punto de exportación autorizado para la gestión unificada de anomalías
+ * y contratos de error en el ecosistema Floripa Dignidade. Centraliza la taxonomía del fallo,
+ * las capturas forenses inmutables y los traductores de protocolo HTTP.
+ *
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Mantenibilidad).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
+ */ /**
+ * @version 1.3.2
+ * Estatus: Exposición pública nominal de `TExtendedHttpErrorCategoryLiteral` y rutas limpias.
+ */ "use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+function _export(target, all) {
+    for(var name in all)Object.defineProperty(target, name, {
+        enumerable: true,
+        get: Object.getOwnPropertyDescriptor(all, name).get
+    });
+}
+_export(exports, {
+    get CORE_EXCEPTIONS_VERSION () {
+        return CORE_EXCEPTIONS_VERSION;
+    },
+    get ErrorCodeSchema () {
+        return _Exceptionschema.ErrorCodeSchema;
+    },
+    get ExceptionContractSchema () {
+        return _Exceptionschema.ExceptionContractSchema;
+    },
+    get ExceptionsLinguisticDictionarySchema () {
+        return _ExceptionsI18nschema.ExceptionsLinguisticDictionarySchema;
+    },
+    get GlobalBaseException () {
+        return _GlobalBaseException.GlobalBaseException;
+    },
+    get InternalSystemException () {
+        return _InternalSystemException.InternalSystemException;
+    },
+    get MapHttpErrorToException () {
+        return _MapHttpErrorToException.MapHttpErrorToException;
+    },
+    get RuntimeSnapshotSchema () {
+        return _Exceptionschema.RuntimeSnapshotSchema;
+    },
+    get ValidationException () {
+        return _ValidationException.ValidationException;
+    }
+});
+const _Exceptionschema = require("./lib/schemas/Exception.schema");
+const _ExceptionsI18nschema = require("./lib/i18n/ExceptionsI18n.schema");
+const _GlobalBaseException = require("./lib/codes/GlobalBaseException");
+const _InternalSystemException = require("./lib/codes/InternalSystemException");
+const _ValidationException = require("./lib/codes/ValidationException");
+const _MapHttpErrorToException = require("./lib/mappers/MapHttpErrorToException");
+const CORE_EXCEPTIONS_VERSION = '1.3.2';
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcVkFJT1xcYXBwc1xcYWFhLXByb3llY3Rvcy1wcm9waW9zXFxmbG9yaXBhLWRpZ25pZGFkZS1jb250YWluZXJcXGZsb3JpcGEtZGlnbmlkYWRlXFxsaWJzXFxjb3JlXFxleGNlcHRpb25zXFxzcmNcXGluZGV4LnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogQGZpbGUgbGlicy9jb3JlL2V4Y2VwdGlvbnMvc3JjL2luZGV4LnRzXG4gKiBAc2VjdGlvbiBDb3JlIEV4Y2VwdGlvbnMgLSBNYXN0ZXIgRW50cnkgUG9pbnQgKEJhcnJlbClcbiAqIEBkZXNjcmlwdGlvbiDDmm5pY28gcHVudG8gZGUgZXhwb3J0YWNpw7NuIGF1dG9yaXphZG8gcGFyYSBsYSBnZXN0acOzbiB1bmlmaWNhZGEgZGUgYW5vbWFsw61hc1xuICogeSBjb250cmF0b3MgZGUgZXJyb3IgZW4gZWwgZWNvc2lzdGVtYSBGbG9yaXBhIERpZ25pZGFkZS4gQ2VudHJhbGl6YSBsYSB0YXhvbm9tw61hIGRlbCBmYWxsbyxcbiAqIGxhcyBjYXB0dXJhcyBmb3JlbnNlcyBpbm11dGFibGVzIHkgbG9zIHRyYWR1Y3RvcmVzIGRlIHByb3RvY29sbyBIVFRQLlxuICpcbiAqIFByb3RvY29sbyBPRURQLVYxOC4xIC0gUmVmZXJlbmNlIEFyY2hpdGVjdHVyZSAoU291cmNlLUZpcnN0ICYgQ2xlYW4gUGF0aHMpLlxuICogTm9ybWFzOiBJU08vSUVDIDExMTc5IChOb21lbmNsYXR1cmEgUHJvc2EpIGUgSVNPL0lFQyAyNTAxMCAoQ29uZmlhYmlsaWRhZCB5IE1hbnRlbmliaWxpZGFkKS5cbiAqXG4gKiBAYXV0aG9yIFJheiBQb2Rlc3TDoSAtIE1ldGFTaGFyayBUZWNoXG4gKiBAbGljZW5zZSBVTkxJQ0VOU0VEXG4gKi9cblxuLyoqXG4gKiBAdmVyc2lvbiAxLjMuMlxuICogRXN0YXR1czogRXhwb3NpY2nDs24gcMO6YmxpY2Egbm9taW5hbCBkZSBgVEV4dGVuZGVkSHR0cEVycm9yQ2F0ZWdvcnlMaXRlcmFsYCB5IHJ1dGFzIGxpbXBpYXMuXG4gKi9cbmV4cG9ydCBjb25zdCBDT1JFX0VYQ0VQVElPTlNfVkVSU0lPTiA9ICcxLjMuMic7XG5cbi8qKlxuICogQHNlY3Rpb24gQ2FwYSAxOiBDb250cmF0b3MgRXN0cnVjdHVyYWxlcyAoU2NoZW1hcyAmIE5vbWluYWwgVHlwZXMpXG4gKiBFeHBvcnRhY2nDs24gZGUgY29udHJhdG9zIGRlIHZhbGlkYWNpw7NuIGVuIHRpZW1wbyBkZSBlamVjdWNpw7NuIHkgdGlwb3Mgc2VsbGFkb3Mgbm9taW5hbG1lbnRlLlxuICovXG5leHBvcnQge1xuICBFcnJvckNvZGVTY2hlbWEsXG4gIEV4Y2VwdGlvbkNvbnRyYWN0U2NoZW1hLFxuICBSdW50aW1lU25hcHNob3RTY2hlbWEsXG59IGZyb20gJy4vbGliL3NjaGVtYXMvRXhjZXB0aW9uLnNjaGVtYSc7XG5cbmV4cG9ydCB0eXBlIHtcbiAgRXJyb3JDb2RlLFxuICBJRXhjZXB0aW9uQ29udHJhY3QsXG4gIElSdW50aW1lU25hcHNob3QsXG59IGZyb20gJy4vbGliL3NjaGVtYXMvRXhjZXB0aW9uLnNjaGVtYSc7XG5cbi8qKlxuICogQHNlY3Rpb24gQ2FwYSAyOiBDb250cmF0b3MgTGluZ8O8w61zdGljb3MgKEludGVybmF0aW9uYWxpemF0aW9uIENvbnRyYWN0cylcbiAqIENvbnRyYXRvIGRlIGludGVncmlkYWQgZXN0cnVjdHVyYWwgcGFyYSBkaWNjaW9uYXJpb3MgZGUgdHJhZHVjY2nDs24gZGUgZXJyb3JlcyB0w6ljbmljb3MuXG4gKi9cbmV4cG9ydCB7IEV4Y2VwdGlvbnNMaW5ndWlzdGljRGljdGlvbmFyeVNjaGVtYSB9IGZyb20gJy4vbGliL2kxOG4vRXhjZXB0aW9uc0kxOG4uc2NoZW1hJztcblxuZXhwb3J0IHR5cGUgeyBJRXhjZXB0aW9uc0xpbmd1aXN0aWNEaWN0aW9uYXJ5IH0gZnJvbSAnLi9saWIvaTE4bi9FeGNlcHRpb25zSTE4bi5zY2hlbWEnO1xuXG4vKipcbiAqIEBzZWN0aW9uIENhcGEgMzogQ2xhc2VzIGRlIEV4Y2VwY2nDs24gRXNwZWNpYWxpemFkYXMgKExvZ2ljICYgSW5oZXJpdGFuY2UpXG4gKiBKZXJhcnF1w61hIGRlIGNsYXNlcyBxdWUgY2FwdHVyYW4gc25hcHNob3RzIGZvcmVuc2VzIGlubXV0YWJsZXMgZGVsIGVudG9ybm8gZGUgZWplY3VjacOzbi5cbiAqL1xuZXhwb3J0IHsgR2xvYmFsQmFzZUV4Y2VwdGlvbiB9IGZyb20gJy4vbGliL2NvZGVzL0dsb2JhbEJhc2VFeGNlcHRpb24nO1xuZXhwb3J0IHsgSW50ZXJuYWxTeXN0ZW1FeGNlcHRpb24gfSBmcm9tICcuL2xpYi9jb2Rlcy9JbnRlcm5hbFN5c3RlbUV4Y2VwdGlvbic7XG5leHBvcnQgeyBWYWxpZGF0aW9uRXhjZXB0aW9uIH0gZnJvbSAnLi9saWIvY29kZXMvVmFsaWRhdGlvbkV4Y2VwdGlvbic7XG5cbi8qKlxuICogQHNlY3Rpb24gQ2FwYSA0OiBBZGFwdGFkb3JlcyBkZSBQcm90b2NvbG8gZGUgUmVkIChNYXBwZXJzKVxuICogVHJhZHVjdG9yZXMgYXTDs21pY29zIHBhcmEgdHJhbnNmb3JtYXIgY8OzZGlnb3MgZGUgZXN0YWRvIEhUVFAgUkZDIDkxMTAgZW4gZXhjZXBjaW9uZXMgZGUgZG9taW5pby5cbiAqL1xuZXhwb3J0IHsgTWFwSHR0cEVycm9yVG9FeGNlcHRpb24gfSBmcm9tICcuL2xpYi9tYXBwZXJzL01hcEh0dHBFcnJvclRvRXhjZXB0aW9uJztcbmV4cG9ydCB0eXBlIHsgVEV4dGVuZGVkSHR0cEVycm9yQ2F0ZWdvcnlMaXRlcmFsIH0gZnJvbSAnLi9saWIvbWFwcGVycy9NYXBIdHRwRXJyb3JUb0V4Y2VwdGlvbic7XG4iXSwibmFtZXMiOlsiQ09SRV9FWENFUFRJT05TX1ZFUlNJT04iLCJFcnJvckNvZGVTY2hlbWEiLCJFeGNlcHRpb25Db250cmFjdFNjaGVtYSIsIkV4Y2VwdGlvbnNMaW5ndWlzdGljRGljdGlvbmFyeVNjaGVtYSIsIkdsb2JhbEJhc2VFeGNlcHRpb24iLCJJbnRlcm5hbFN5c3RlbUV4Y2VwdGlvbiIsIk1hcEh0dHBFcnJvclRvRXhjZXB0aW9uIiwiUnVudGltZVNuYXBzaG90U2NoZW1hIiwiVmFsaWRhdGlvbkV4Y2VwdGlvbiJdLCJtYXBwaW5ncyI6IkFBQUE7Ozs7Ozs7Ozs7OztDQVlDLEdBRUQ7OztDQUdDOzs7Ozs7Ozs7OztRQUNZQTtlQUFBQTs7UUFPWEM7ZUFBQUEsZ0NBQWU7O1FBQ2ZDO2VBQUFBLHdDQUF1Qjs7UUFjaEJDO2VBQUFBLDBEQUFvQzs7UUFRcENDO2VBQUFBLHdDQUFtQjs7UUFDbkJDO2VBQUFBLGdEQUF1Qjs7UUFPdkJDO2VBQUFBLGdEQUF1Qjs7UUE3QjlCQztlQUFBQSxzQ0FBcUI7O1FBdUJkQztlQUFBQSx3Q0FBbUI7OztpQ0F0QnJCO3NDQVk4QztxQ0FRakI7eUNBQ0k7cUNBQ0o7eUNBTUk7QUF0Q2pDLE1BQU1SLDBCQUEwQiJ9

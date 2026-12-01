@@ -1,11 +1,13 @@
 /**
- * @section Telemetry Drivers - Sovereign Transport Orchestrator
- * @description Orquestador superior encargado de coordinar el flujo sanguíneo digital.
- * Implementa una arquitectura de enjambre delegando responsabilidades a átomos
- * de criptografía, persistencia local y sensores de hardware.
+ * @file libs/core/telemetry/src/lib/logic/drivers/LogTransportDriver.ts
+ * @section Telemetry Drivers - Primary Log Transport Orchestrator
+ * @description Orquestador central encargado de coordinar el flujo de señales telemétricas:
+ * serializa estrictamente en cola FIFO el cálculo de la cadena Merkle en cliente,
+ * resguarda el estado en buffer volátil y almacenamiento local, y administra el despacho
+ * asimétrico (inmediato en servidor, por lote/debounce en navegador y reactivo ante 'online').
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & Atomic Swarm.
- * SANEADO Zenith: Implementación de Semáforo Merkle y reporte de fallo de cadena.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -13,119 +15,155 @@
 
 import type { ContentFingerprint, ITelemetrySignal } from '../../schemas/TelemetrySignal.schema';
 import { DetermineServerRuntime } from '../atomic/DetermineServerRuntime';
-
-/* 1. Enjambre Atómico de Gestión de Datos (Swarm) */
 import { AddTelemetrySignalToBuffer } from './AddTelemetrySignalToBuffer';
+import { FlushTelemetryBufferSignals } from './FlushTelemetryBufferSignals';
 import { GetTelemetryBufferSizeQuantity } from './GetTelemetryBufferSizeQuantity';
-import { PersistTelemetrySignalsToLocalStorage } from './PersistTelemetrySignalsToLocalStorage';
-import { SynchronizeTelemetryBufferAction } from './internal/SynchronizeTelemetryBufferAction';
-
-/* 2. Átomos de Especialidad Criptográfica y Sensorial */
 import { ExecuteMerkleChainCalculation } from './internal/ExecuteMerkleChainCalculation';
-import { RegisterSovereignLastBreathSensor } from './internal/RegisterSovereignLastBreathSensor';
+import { RegisterClientVisibilityFlushSensor } from './internal/RegisterClientVisibilityFlushSensor';
+import type { IEventListenerOptionsBridge } from './internal/schemas/IDocumentBridge.schema';
+import { SynchronizeTelemetryBufferAction } from './internal/SynchronizeTelemetryBufferAction';
+import { PersistTelemetrySignalsToLocalStorage } from './PersistTelemetrySignalsToLocalStorage';
 
-/** @section Configuración Técnica de Resiliencia (SRE) */
 const MAXIMUM_BUFFER_CAPACITY_QUANTITY = 20;
 const FLUSH_DELAY_MILLISECONDS_QUANTITY = 5000;
 
-/**
- * Única fuente de verdad para el último eslabón de la cadena Merkle.
- * Se mantiene en el ámbito del módulo para persistencia entre llamadas.
- */
+interface IWindowEventTargetBridge {
+  readonly addEventListener?: (
+    eventLiteral: string,
+    callback: () => void,
+    options?: IEventListenerOptionsBridge | boolean,
+  ) => void;
+}
+
+interface IActiveWindowEventTargetBridge {
+  readonly addEventListener: (
+    eventLiteral: string,
+    callback: () => void,
+    options?: IEventListenerOptionsBridge | boolean,
+  ) => void;
+}
+
+interface IGlobalBrowserLifecycleContext {
+  readonly document?: object;
+  readonly window?: IWindowEventTargetBridge;
+}
+
 let lastEventHashFingerprintValue: ContentFingerprint | undefined = undefined;
-
-/** Referencia de temporizador para el vaciado diferido (Debounce Pattern). */
 let flushTimeoutReference: ReturnType<typeof setTimeout> | null = null;
+let merkleChainTailPromise: Promise<void> = Promise.resolve();
 
-/** 🛡️ Semáforo de Integridad: Previene colisiones en el cálculo de hashes secuenciales. */
-let isCriptographicCalculationActiveBoolean = false;
+const registeredDocumentSensorsSet = new WeakSet<object>();
+const registeredWindowSensorsSet = new WeakSet<object>();
+
+const isWindowEventTargetAction = (
+  windowCandidate: IWindowEventTargetBridge | undefined,
+): windowCandidate is IActiveWindowEventTargetBridge =>
+  windowCandidate !== undefined && typeof windowCandidate.addEventListener === 'function';
 
 /**
- * Punto de entrada universal para el transporte de telemetría.
- * Orquesta la transición entre hilos, la integridad Merkle y la persistencia.
- *
- * @param validatedTelemetrySignalSnapshot - Señal purificada por la aduana Zod.
- * @returns {Promise<void>}
+ * Serializa en cola FIFO estricta las operaciones de cadena Merkle para evitar condiciones
+ * de carrera sobre `lastEventHashFingerprintValue` sin recurrir a polling por `setTimeout`.
  */
-export const QueueTelemetrySignalForTransportAction = async (
-  validatedTelemetrySignalSnapshot: ITelemetrySignal,
-): Promise<void> => {
-  const isServerRuntimeBoolean = DetermineServerRuntime();
+const runWithMerkleChainLock = <TResult>(
+  operationAction: () => Promise<TResult>,
+): Promise<TResult> => {
+  const scheduledExecutionPromise = merkleChainTailPromise.then(operationAction, operationAction);
+  merkleChainTailPromise = scheduledExecutionPromise.then(
+    () => undefined,
+    () => undefined,
+  );
+  return scheduledExecutionPromise;
+};
 
-  /**
-   * @section FASE 1: INTEGRIDAD CRIPTOGRÁFICA (Merkle Chain)
-   * Solo se ejecuta en el cliente para asegurar la cadena de custodia
-   * antes del despacho a la nube.
-   */
-  let forensicTelemetrySignalSnapshot = { ...validatedTelemetrySignalSnapshot };
-
-  if (!isServerRuntimeBoolean) {
+/**
+ * Calcula secuencialmente los eslabones de la cadena Merkle en el cliente para garantizar no-repudio.
+ *
+ * @param signalSnapshot - Señal purificada validada por `TelemetrySignalSchema`.
+ * @returns {Promise<ITelemetrySignal>} Señal enriquecida con huella digital actual y precedente.
+ */
+const enrichSignalWithMerkleChainAction = (
+  signalSnapshot: ITelemetrySignal,
+): Promise<ITelemetrySignal> =>
+  runWithMerkleChainLock(async (): Promise<ITelemetrySignal> => {
     try {
-      /**
-       * @guard Semáforo de Secuencia
-       * Si el cálculo está ocupado, esperamos brevemente para no romper la cadena.
-       */
-      while (isCriptographicCalculationActiveBoolean) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-
-      isCriptographicCalculationActiveBoolean = true;
-
       const { currentHash } = await ExecuteMerkleChainCalculation(
-        validatedTelemetrySignalSnapshot,
+        signalSnapshot,
         lastEventHashFingerprintValue,
       );
 
-      forensicTelemetrySignalSnapshot = {
-        ...forensicTelemetrySignalSnapshot,
+      const enrichedSignalSnapshot: ITelemetrySignal = {
+        ...signalSnapshot,
         contentHashFingerprint: currentHash,
-        previousEventHashFingerprint: lastEventHashFingerprintValue,
+        ...(lastEventHashFingerprintValue !== undefined && {
+          previousEventHashFingerprint: lastEventHashFingerprintValue,
+        }),
       };
 
       lastEventHashFingerprintValue = currentHash;
-      isCriptographicCalculationActiveBoolean = false;
+      return enrichedSignalSnapshot;
     } catch (caughtMerkleError: unknown) {
-      isCriptographicCalculationActiveBoolean = false;
-
-      /**
-       * REPORTE DE ANOMALÍA: Notificamos el fallo de integridad Merkle
-       * sin detener el transporte (Prioridad: Disponibilidad).
-       */
       console.error('[SRE_WARNING]: Fallo en la generación de cadena Merkle.', caughtMerkleError);
+      return signalSnapshot;
     }
-  }
+  });
 
-  /**
-   * @section FASE 2: SALVAGUARDA FÍSICA (Local Shield)
-   * Registramos la señal en el buffer de memoria y en el almacenamiento local.
-   */
-  AddTelemetrySignalToBuffer(forensicTelemetrySignalSnapshot);
-
-  if (!isServerRuntimeBoolean) {
-    PersistTelemetrySignalsToLocalStorage([forensicTelemetrySignalSnapshot]);
-  }
-
-  /**
-   * @section FASE 3: ESTRATEGIA DE DESPACHO ASIMÉTRICO
-   * Servidor: Despacho inmediato (Stateless execution).
-   * Cliente: Despacho por lote (Batch) o por tiempo (Debounce).
-   */
-  if (isServerRuntimeBoolean) {
-    void SynchronizeTelemetryBufferAction();
+const registerDocumentVisibilitySensorAction = (documentReference: object | undefined): void => {
+  if (documentReference === undefined || registeredDocumentSensorsSet.has(documentReference)) {
     return;
   }
 
+  registeredDocumentSensorsSet.add(documentReference);
+  RegisterClientVisibilityFlushSensor(() => {
+    void SynchronizeTelemetryBufferAction();
+  });
+};
+
+const registerWindowOnlineSensorAction = (
+  windowReference: IWindowEventTargetBridge | undefined,
+): void => {
+  if (
+    !isWindowEventTargetAction(windowReference) ||
+    registeredWindowSensorsSet.has(windowReference)
+  ) {
+    return;
+  }
+
+  registeredWindowSensorsSet.add(windowReference);
+  windowReference.addEventListener(
+    'online',
+    () => {
+      void SynchronizeTelemetryBufferAction();
+    },
+    { passive: true },
+  );
+};
+
+/**
+ * Registra de forma perezosa e idempotente los sensores de visibilidad y reconexión en navegador,
+ * evitando efectos secundarios al importar el módulo y sin depender de tipos globales DOM.
+ */
+const ensureBrowserLifecycleSensorsRegisteredAction = (): void => {
+  const globalContextReference = globalThis as unknown as IGlobalBrowserLifecycleContext;
+  registerDocumentVisibilitySensorAction(globalContextReference.document);
+  registerWindowOnlineSensorAction(globalContextReference.window);
+};
+
+/**
+ * Programa el vaciado diferido del buffer de cliente o fuerza el despacho ante saturación de lote.
+ */
+const scheduleTelemetryFlushAction = (): void => {
   const currentBufferSizeQuantity = GetTelemetryBufferSizeQuantity();
 
   if (currentBufferSizeQuantity >= MAXIMUM_BUFFER_CAPACITY_QUANTITY) {
-    /** Límite de capacidad alcanzado: Forzamos el vaciado. */
-    if (flushTimeoutReference) {
+    if (flushTimeoutReference !== null) {
       clearTimeout(flushTimeoutReference);
       flushTimeoutReference = null;
     }
     void SynchronizeTelemetryBufferAction();
-  } else if (!flushTimeoutReference) {
-    /** Programamos el vaciado diferido para optimizar tráfico. */
+    return;
+  }
+
+  if (flushTimeoutReference === null) {
     flushTimeoutReference = setTimeout(() => {
       flushTimeoutReference = null;
       void SynchronizeTelemetryBufferAction();
@@ -134,10 +172,47 @@ export const QueueTelemetrySignalForTransportAction = async (
 };
 
 /**
- * @section FASE 4: ACTIVACIÓN DE SENSORES DE HARDWARE (Lifecycle Sentry)
- * Registramos el "Último Suspiro" del cliente: si el ciudadano cierra la pestaña,
- * forzamos la sincronización de cualquier rastro pendiente.
+ * Punto de entrada universal para el transporte y sincronización de señales telemétricas.
+ *
+ * @param validatedTelemetrySignalSnapshot - Señal validada por `TelemetrySignalSchema`.
+ * @returns {Promise<void>} Operación asíncrona de tipo Fire-and-Forget.
  */
-RegisterSovereignLastBreathSensor(() => {
+export const QueueTelemetrySignalForTransportAction = async (
+  validatedTelemetrySignalSnapshot: ITelemetrySignal,
+): Promise<void> => {
+  const isServerRuntimeBoolean = DetermineServerRuntime();
+
+  if (!isServerRuntimeBoolean) {
+    ensureBrowserLifecycleSensorsRegisteredAction();
+  }
+
+  const forensicTelemetrySignalSnapshot = isServerRuntimeBoolean
+    ? validatedTelemetrySignalSnapshot
+    : await enrichSignalWithMerkleChainAction(validatedTelemetrySignalSnapshot);
+
+  AddTelemetrySignalToBuffer(forensicTelemetrySignalSnapshot);
+
+  if (!isServerRuntimeBoolean) {
+    PersistTelemetrySignalsToLocalStorage([forensicTelemetrySignalSnapshot]);
+    scheduleTelemetryFlushAction();
+    return;
+  }
+
   void SynchronizeTelemetryBufferAction();
-});
+};
+
+/**
+ * Reinicia el estado interno de transporte, temporizadores y buffer en memoria (uso en pruebas aisladas).
+ *
+ * @returns {void}
+ */
+export const ResetTelemetryTransportStateAction = (): void => {
+  if (flushTimeoutReference !== null) {
+    clearTimeout(flushTimeoutReference);
+    flushTimeoutReference = null;
+  }
+
+  lastEventHashFingerprintValue = undefined;
+  merkleChainTailPromise = Promise.resolve();
+  FlushTelemetryBufferSignals();
+};

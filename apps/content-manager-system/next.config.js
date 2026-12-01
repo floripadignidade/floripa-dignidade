@@ -1,19 +1,21 @@
 // @ts-check
 
 /**
+ * @file apps/content-manager-system/next.config.js
  * @section Next.js Configuration - CMS Enterprise Administration Foundation (Payload 3.84)
  * @description Manifiesto de configuración institucional para el sistema de gestión
  * de contenidos (CMS). Orquesta la integración con Payload CMS 3.84, la transpilación
- * Source-First de los paquetes del monorepo y el grafo de Nx, garantizando optimización
- * de activos multimedia, endurecimiento básico y estabilidad en Vercel Serverless.
+ * Source-First de los paquetes del monorepo, cabeceras de endurecimiento HTTP
+ * (`GlobalSecurityHeaders.json`) y lista blanca HTTPS estricta en `remotePatterns`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Rendimiento y Mantenibilidad).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import { readFileSync } from 'node:fs';
 import { composePlugins, withNx } from '@nx/next';
 import { withPayload } from '@payloadcms/next/withPayload';
 
@@ -22,76 +24,146 @@ import { withPayload } from '@payloadcms/next/withPayload';
  */
 
 /**
+ * @typedef {{ readonly key: string; readonly value: string }} ISecurityHeaderEntry
+ */
+
+/**
+ * @typedef {{ readonly protocol: 'https'; readonly hostname: string; readonly pathname: string }} IHttpsRemotePattern
+ */
+
+/**
+ * Carga en modo lectura la colección institucional de cabeceras HTTP desde JSON.
+ *
+ * @returns {ISecurityHeaderEntry[]} Cabeceras de seguridad HTTP validadas.
+ */
+const loadGlobalSecurityHeadersAction = () => {
+  const securityHeadersUrl = new URL(
+    '../../libs/shared/utility/src/headers/GlobalSecurityHeaders.json',
+    import.meta.url,
+  );
+  const rawJsonLiteral = readFileSync(securityHeadersUrl, 'utf8');
+  return /** @type {ISecurityHeaderEntry[]} */ (JSON.parse(rawJsonLiteral));
+};
+
+/**
+ * Extrae el hostname HTTPS seguro desde una variable de entorno opcional.
+ *
+ * @param {string | undefined} rawCandidateLiteral - URL o dominio candidato.
+ * @returns {string | null} Hostname válido o null si está vacío/inválido.
+ */
+const extractHttpsHostnameLiteral = (rawCandidateLiteral) => {
+  if (!rawCandidateLiteral || rawCandidateLiteral.trim() === '') {
+    return null;
+  }
+
+  const trimmedLiteral = rawCandidateLiteral.trim();
+  const normalizedUrlLiteral =
+    trimmedLiteral.startsWith('https://') || trimmedLiteral.startsWith('http://')
+      ? trimmedLiteral
+      : `https://${trimmedLiteral}`;
+
+  try {
+    const parsedUrl = new URL(normalizedUrlLiteral);
+    return parsedUrl.protocol === 'https:' && parsedUrl.hostname !== '' ? parsedUrl.hostname : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Construye la lista blanca estricta de orígenes HTTPS remotos para `next/image`.
+ *
+ * @returns {IHttpsRemotePattern[]} Patrones remotos HTTPS autorizados.
+ */
+const buildAllowedRemoteImagePatternsAction = () => {
+  /** @type {IHttpsRemotePattern[]} */
+  const patternsCollection = [
+    {
+      protocol: 'https',
+      hostname: '*.supabase.co',
+      pathname: '/storage/v1/**',
+    },
+    {
+      protocol: 'https',
+      hostname: '*.storage.supabase.co',
+      pathname: '/storage/v1/**',
+    },
+    {
+      protocol: 'https',
+      hostname: '*.vercel.app',
+      pathname: '/api/media-vault/**',
+    },
+  ];
+
+  const dynamicHostCandidates = [
+    process.env.SUPABASE_URL,
+    process.env.S3_ENDPOINT,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.VERCEL_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ];
+
+  const seenHostnamesSet = new Set(patternsCollection.map((entry) => entry.hostname));
+
+  for (const rawHostCandidate of dynamicHostCandidates) {
+    const resolvedHostname = extractHttpsHostnameLiteral(rawHostCandidate);
+    if (resolvedHostname !== null && !seenHostnamesSet.has(resolvedHostname)) {
+      seenHostnamesSet.add(resolvedHostname);
+      patternsCollection.push({
+        protocol: 'https',
+        hostname: resolvedHostname,
+        pathname: '/**',
+      });
+    }
+  }
+
+  return patternsCollection;
+};
+
+const globalSecurityHeadersCollection = loadGlobalSecurityHeadersAction();
+
+/**
  * @name cmsNextConfigurationFoundation
  * @description Configuración base de Next.js con transpilación de librerías internas,
- * optimización AVIF/WebP y mitigación de fingerprinting para el panel administrativo.
+ * optimización AVIF/WebP, lista blanca HTTPS estricta y mitigación de fingerprinting.
  * @type {CmsNextConfig}
  */
 const cmsNextConfigurationFoundation = {
-  /**
-   * @section Librerías del Monorepo Autorizadas para Transpilación Source-First
-   * Garantiza que Next.js compile el código fuente TypeScript directo de los paquetes
-   * consumidos directa o transitivamente por el CMS y sus colecciones.
-   */
   transpilePackages: [
     '@floripa-dignidade/contracts',
     '@floripa-dignidade/environment-validator',
     '@floripa-dignidade/exceptions',
-    '@floripa-dignidade/identity',
-    '@floripa-dignidade/shared-utility',
     '@floripa-dignidade/telemetry',
   ],
 
   reactStrictMode: true,
-
-  /**
-   * Desactivación de la cabecera X-Powered-By para mitigar la identificación
-   * de tecnologías de servidor (fingerprinting).
-   */
   poweredByHeader: false,
 
-  /**
-   * @section Integración de Infraestructura Nx
-   */
   nx: {
     svgr: false,
   },
 
-  /**
-   * @section Gobernanza de Optimización de Imágenes
-   * Formatos de compresión de alta fidelidad autorizados para la interfaz administrativa.
-   * La aserción const garantiza conformidad estricta con la unión ImageFormat de Next.js.
-   */
   images: {
     formats: /** @type {const} */ (['image/avif', 'image/webp']),
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**', // Autorización delegada al Gateway S3 de Supabase Storage
-      },
-    ],
+    remotePatterns: buildAllowedRemoteImagePatternsAction(),
   },
 
-  /**
-   * @section Resiliencia del Servidor de Compilación
-   */
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [...globalSecurityHeadersCollection],
+      },
+    ];
+  },
+
   experimental: {
-    /** Optimización de mapas de fuente para Payload 3.84 en compilaciones de producción */
     serverSourceMaps: false,
   },
 };
 
-/**
- * @name applicationPluginsCollection
- * @description Colección ordenada de orquestadores de compilación.
- * withNx precede a withPayload para asegurar la disponibilidad del sistema virtual de rutas.
- */
 const applicationPluginsCollection = [withNx, withPayload];
 
-/**
- * Exportación del ensamble procesado (`NextConfigFn` asíncrono generado por `composePlugins`)
- * para el despliegue a producción en Vercel y ejecución en Nx.
- */
 const exportedConfigurationSnapshot = composePlugins(...applicationPluginsCollection)(
   cmsNextConfigurationFoundation,
 );

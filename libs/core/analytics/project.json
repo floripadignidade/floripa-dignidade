@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/core/analytics"],
       "options": {
-        "command": "tsc -p libs/core/analytics/tsconfig.lib.json"
+        "command": "tsc -p libs/core/analytics/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

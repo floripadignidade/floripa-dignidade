@@ -1,125 +1,105 @@
 /**
- * @section Messaging DNA - System Notification Schema
- * @description Contrato soberano para las Alertas de Sistema institucionales ("Campanita").
- * Diseñado para soportar mensajería P2P y Broadcasting masivo (Fan-out on Read) con latencia cero.
+ * @file libs/modules/messaging-engine/src/lib/schemas/SystemNotification.schema.ts
+ * @section Messaging Contracts - System Notification Schema (SSOT)
+ * @description Contrato Zod inmutable para alertas institucionales del sistema, con soporte
+ * de entrega P2P y difusión global (`GLOBAL_BROADCAST`), alineado con
+ * `public.system_notifications_ledger`.
  *
- * Protocolo OEDP-V16.0 - High Performance SRE & Data Sovereignty.
- * Vision: Zero-Spam, Forensic Traceability & Immutable Broadcasts.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 /**
- * @section ADN Criptográfico - Tipado Nominal
- * Impide la inyección accidental de UUIDs de otras entidades.
+ * Identificador nominal único universal para alertas del sistema.
  */
-export const NotificationIdentifierSchema = z.string().uuid().brand<'NotificationIdentifier'>();
+export const NotificationIdentifierSchema = z
+  .string()
+  .uuid()
+  .describe('Identificador único universal de la alerta institucional.')
+  .brand<'NotificationIdentifier'>();
+
+/**
+ * Tipo nominal de identificador de notificación.
+ */
 export type NotificationIdentifier = z.infer<typeof NotificationIdentifierSchema>;
 
 /**
- * Jerarquía de Severidad de Notificación.
- * Determina el tratamiento visual en la UI y las reglas de envío Push/Email.
+ * Jerarquía de prioridad operativa para tratamiento visual y envío multicanal.
  */
 export const NotificationPrioritySchema = z
-  .enum([
-    'ROUTINE_INFO', // Información general, sin interrupción.
-    'MODERATE_WARNING', // Cambios de estado en reportes o recordatorios.
-    'CRITICAL_ALERT', // Violaciones detectadas en la zona del ciudadano.
-    'EMERGENCY_BROADCAST', // Alerta roja máxima. Ignora configuraciones de silencio.
-  ])
+  .enum(['ROUTINE_INFO', 'MODERATE_WARNING', 'CRITICAL_ALERT', 'EMERGENCY_BROADCAST'])
   .describe('Nivel de prioridad operativa de la alerta.');
 
 /**
- * Categorías Semánticas.
- * Vital para permitir al ciudadano filtrar qué tipo de comunicaciones desea recibir.
+ * Categorías semánticas para filtrado ciudadano de comunicaciones.
  */
 export const NotificationCategorySchema = z
-  .enum([
-    'HUMAN_RIGHTS_UPDATE', // Actualizaciones sobre denuncias o auditorías.
-    'TERRITORIAL_ALERT', // Avisos basados en la geolocalización (IBGE).
-    'INSTITUTIONAL_MESSAGE', // Mensajes del CMS o la Directiva de la ONG.
-    'SYSTEM_MAINTENANCE', // Avisos de SRE, caídas o actualizaciones de app.
-  ])
-  .describe('Clasificación taxonómica del mensaje.');
+  .enum(['HUMAN_RIGHTS_UPDATE', 'TERRITORIAL_ALERT', 'INSTITUTIONAL_MESSAGE', 'SYSTEM_MAINTENANCE'])
+  .describe('Clasificación taxonómica de la notificación.');
 
 /**
- * Máquina de Estados de Interacción (Soft Deletion Protocol).
- * Garantiza que la información crítica jamás se elimine físicamente de Postgres.
+ * Máquina de estados de interacción ciudadana (Protocolo Soft Delete).
  */
 export const NotificationInteractionStatusSchema = z
-  .enum([
-    'DELIVERED_UNREAD', // Entregada, esperando atención del ciudadano.
-    'ACKNOWLEDGED_READ', // Leída y procesada.
-    'ARCHIVED_SILENT', // Guardada en el historial personal.
-    'TRASHED_DELETED', // Eliminada lógicamente de la vista principal.
-  ])
+  .enum(['DELIVERED_UNREAD', 'ACKNOWLEDGED_READ', 'ARCHIVED_SILENT', 'TRASHED_DELETED'])
   .describe('Estado del ciclo de vida de la interacción ciudadana.');
 
 /**
- * @name SystemNotificationSchema
- * @description Aduana maestra para la ingesta y salida de alertas.
+ * Contrato maestro inmutable para alertas institucionales.
  */
 export const SystemNotificationSchema = z
   .object({
-    /** Identificador inalterable del mensaje en el ecosistema. */
     notificationIdentifier: NotificationIdentifierSchema,
-
-    /**
-     * Identidad Destino.
-     * Puede ser un UUID de un ciudadano (P2P), o la constante "GLOBAL_BROADCAST"
-     * para alertas masivas con Fan-out on Read.
-     */
     targetRecipientIdentifierLiteral: z
       .string()
-      .describe('UUID del ciudadano destino o identificador de segmento territorial/global.'),
-
+      .trim()
+      .min(1)
+      .max(128)
+      .describe('UUID del ciudadano destino o constante GLOBAL_BROADCAST.'),
     notificationPriorityLiteral: NotificationPrioritySchema,
-
     notificationCategoryLiteral: NotificationCategorySchema,
-
-    /** Título optimizado para notificaciones Push (Breve y directo). */
-    headlineTitleLiteral: z.string().min(3).max(100).describe('Título corto de la notificación.'),
-
-    /** Cuerpo del mensaje. */
+    headlineTitleLiteral: z
+      .string()
+      .trim()
+      .min(3)
+      .max(120)
+      .describe('Título breve de la notificación.'),
     contentBodyLiteral: z
       .string()
+      .trim()
       .min(5)
       .max(500)
       .describe('Descripción o cuerpo argumentativo de la alerta.'),
-
-    /**
-     * Ruta de Redirección (Call To Action).
-     * ISO Standard Path: Ej. "/es-ES/denuncias/1234-5678".
-     */
     targetActionRouteLiteral: z
       .string()
+      .trim()
+      .max(255)
       .nullable()
       .optional()
-      .describe('Ruta interna ISO para redirigir al ciudadano al interactuar.'),
-
+      .describe('Ruta interna para redirección al interactuar con la alerta.'),
     interactionStatusLiteral: NotificationInteractionStatusSchema.default('DELIVERED_UNREAD'),
-
-    /** Trazabilidad Forense de Emisión y Lectura. */
     dispatchTimestampISO: z
       .string()
       .datetime()
-      .describe('Marca temporal de emisión en el servidor.'),
-
+      .describe('Marca temporal ISO 8601 de emisión en servidor.'),
     acknowledgedTimestampISO: z
       .string()
       .datetime()
       .nullable()
       .optional()
-      .describe('Marca temporal del momento en que el ciudadano la marcó como leída.'),
+      .describe('Marca temporal ISO 8601 de confirmación de lectura.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de alertas de sistema.');
 
-/**
- * @section ADN Tipado (Verbatim Module Syntax)
- * Interfaces inmutables para el enjambre de orquestadores de mensajería.
- */
+/** Tipo inmutable inferido de una alerta institucional. */
 export type ISystemNotification = z.infer<typeof SystemNotificationSchema>;
+/** Tipo unión de prioridad de notificación. */
 export type INotificationPriority = z.infer<typeof NotificationPrioritySchema>;
+/** Tipo unión de estado de interacción de notificación. */
 export type INotificationInteractionStatus = z.infer<typeof NotificationInteractionStatusSchema>;

@@ -1,15 +1,13 @@
 /**
+ * @file libs/core/environment-validator/src/lib/logic/GatherEnvironmentMetadata.ts
  * @section Environment Logic - Hardware Metadata Sensor (Atom)
  * @description Átomo de lógica pura encargado de la extracción física y segura de las
- * variables de entorno del proceso de ejecución. Actúa como el sensor primario de hardware,
- * aislando el acceso a 'process.env' para garantizar la interoperabilidad isomórfica
- * entre Node.js, Vercel Serverless, contenedores Docker y Edge Runtimes.
- * Emite telemetría estandarizada conforme a ISO/IEC 11179 y sella inmutablemente el snapshot de salida.
+ * variables de entorno del proceso de ejecución. Actúa como sensor primario de entorno,
+ * aislando el acceso a `process.env` para garantizar interoperabilidad isomórfica entre
+ * Node.js, Vercel Serverless, contenedores y Edge Runtimes.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad) e ISO/IEC 27001 (Seguridad).
- * SANEADO Zenith: Erradicación de propiedades de telemetría obsoletas, inyección obligatoria
- * de occurrenceTimestampISO y sellado inmutable del diccionario capturado con Object.freeze.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -17,13 +15,14 @@
 
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 /** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const SENSOR_MODULE_IDENTIFIER = 'ENVIRONMENT_HARDWARE_SENSOR' as ModuleIdentifier;
+const SENSOR_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('ENVIRONMENT_HARDWARE_SENSOR');
+const HARDWARE_METADATA_EXTRACTED_CODE = OperationCodeSchema.parse('HARDWARE_METADATA_EXTRACTED');
 
 /**
  * @interface IGlobalExecutionContext
@@ -43,19 +42,17 @@ interface IGlobalExecutionContext {
 export type IEnvironmentMetadataSnapshot = Readonly<Record<string, string | undefined>>;
 
 /**
- * Recolecta las variables de entorno inyectadas en el pod o contenedor de ejecución.
- * Implementa una estrategia de captura pasiva y sella inmutablemente el resultado.
+ * Recolecta las variables de entorno inyectadas en el proceso o contenedor de ejecución.
+ * Implementa una estrategia de captura pasiva, unifica correlación SRE y sella el resultado.
  *
+ * @param correlationIdentifier - Identificador UUID v4 opcional heredado de la transacción padre.
  * @returns {IEnvironmentMetadataSnapshot} Colección inmutable y sellada de metadatos de entorno.
  */
-export const GatherEnvironmentMetadata = (): IEnvironmentMetadataSnapshot => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+export const GatherEnvironmentMetadata = (
+  correlationIdentifier?: string,
+): IEnvironmentMetadataSnapshot => {
+  const resolvedCorrelationIdentifier = ResolveCorrelationIdentifier(correlationIdentifier);
 
-  /**
-   * @section Captura Isomórfica Blindada
-   * Se consulta 'process.env' si existe en el entorno global o se recurre a 'globalThis'
-   * para garantizar que el sensor no colapse en contextos donde 'process' sea virtual.
-   */
   const globalExecutionContextReference = globalThis as unknown as IGlobalExecutionContext;
 
   const rawEnvironmentVariablesRecord =
@@ -65,24 +62,19 @@ export const GatherEnvironmentMetadata = (): IEnvironmentMetadataSnapshot => {
 
   const environmentVariablesCountQuantity = Object.keys(rawEnvironmentVariablesRecord).length;
 
-  // REPORTE DE ACTIVACIÓN DE SENSOR (Alineación con TelemetrySignalSchema)
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
     severityLevelLiteral: 'DEBUG',
     moduleIdentifierLiteral: SENSOR_MODULE_IDENTIFIER,
-    operationCodeLiteral: 'HARDWARE_METADATA_EXTRACTED' as OperationCode,
-    correlationIdentifier,
+    operationCodeLiteral: HARDWARE_METADATA_EXTRACTED_CODE,
+    correlationIdentifier: resolvedCorrelationIdentifier,
     messageContentLiteral:
-      'Sensor de hardware activado: Captura de variables de entorno finalizada.',
+      'Sensor de entorno activado: Captura de variables de entorno finalizada.',
     semanticIntentTag: 'HARDWARE_ENVIRONMENT_ACQUISITION',
-    contextMetadataSnapshot: {
+    contextMetadataSnapshot: Object.freeze({
       variablesCountQuantity: environmentVariablesCountQuantity,
-    },
+    }),
   });
 
-  /**
-   * Sello inmutable físico del diccionario para evitar mutaciones de memoria
-   * en los consumidores subsiguientes del monorepo.
-   */
   return Object.freeze({ ...rawEnvironmentVariablesRecord });
 };

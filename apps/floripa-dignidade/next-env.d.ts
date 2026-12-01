@@ -1,13 +1,6 @@
 /// <reference types="next" />
 /// <reference types="next/image-types/global" />
+import "./../../dist/apps/floripa-dignidade/.next/types/routes.d.ts";
 
-/**
- * @section Declaración Ambiental de Estilos CSS (Resolución TS2882)
- * Autoriza la importación de efectos secundarios de hojas de estilo globales.
- */
-declare module '*.css';
-
-declare module '*.module.css' {
-  const classes: Record<string, string>;
-  export default classes;
-}
+// NOTE: This file should not be edited
+// see https://nextjs.org/docs/app/api-reference/config/typescript for more information.

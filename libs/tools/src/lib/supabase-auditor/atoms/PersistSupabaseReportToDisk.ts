@@ -18,15 +18,13 @@ import { z } from 'zod';
 
 import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
 import {
-  type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 import { ResolveWorkspaceRootDirectory } from '../../i18n-builder/constants/ResolveWorkspaceRootDirectory';
@@ -45,13 +43,6 @@ const ReportFileNameSchema = z
   .regex(/^[a-z0-9][a-z0-9._-]{2,80}\.json$/, {
     message: 'SUPABASE_REPORT_FILENAME_INVALID',
   });
-
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
 
 /**
  * Resuelve la ruta absoluta del directorio `reports/supabase/` en la raíz del monorepo.
@@ -76,7 +67,7 @@ export const PersistSupabaseReportToDisk = async (
   reportPayloadSnapshot: unknown,
   correlationIdentifierFallback?: string,
 ): Promise<string> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
   const fileNameValidation = ReportFileNameSchema.safeParse(reportFileNameLiteral);
 
   if (!fileNameValidation.success) {

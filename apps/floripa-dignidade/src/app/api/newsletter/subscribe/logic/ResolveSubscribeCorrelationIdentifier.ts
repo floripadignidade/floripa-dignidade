@@ -1,9 +1,10 @@
 /**
+ * @file apps/floripa-dignidade/src/app/api/newsletter/subscribe/logic/ResolveSubscribeCorrelationIdentifier.ts
  * @section Newsletter Gateway Logic - Correlation Identifier Resolver (Atom)
- * @description Átomo encargado de extraer y validar mediante `CorrelationIdentifierSchema`
- * la cabecera entrante `x-floripa-correlation-id` para preservar trazabilidad distribuida
- * entre el cliente y el Edge Runtime, generando un nuevo identificador UUID v4 si está
- * ausente o malformada.
+ * @description Átomo encargado de extraer de las cabeceras HTTP la clave entrante
+ * `x-floripa-correlation-id` y delegar su validación nominal y respaldo UUID v4 en
+ * `ResolveCorrelationIdentifier` (`@floripa-dignidade/telemetry`) para preservar la
+ * trazabilidad distribuida entre el cliente y el Edge Runtime.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Compatible).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Observabilidad y Seguridad).
@@ -14,8 +15,7 @@
 
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
-  GenerateCorrelationIdentifier,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 const CORRELATION_HEADER_NAME_LITERAL = 'x-floripa-correlation-id';
@@ -28,16 +28,5 @@ const CORRELATION_HEADER_NAME_LITERAL = 'x-floripa-correlation-id';
  */
 export const ResolveSubscribeCorrelationIdentifier = (
   incomingHeaders: Headers,
-): CorrelationIdentifier => {
-  const rawCorrelationHeaderLiteral = incomingHeaders.get(CORRELATION_HEADER_NAME_LITERAL);
-
-  if (!rawCorrelationHeaderLiteral) {
-    return GenerateCorrelationIdentifier();
-  }
-
-  const validationResult = CorrelationIdentifierSchema.safeParse(
-    rawCorrelationHeaderLiteral.trim(),
-  );
-
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
+): CorrelationIdentifier =>
+  ResolveCorrelationIdentifier(incomingHeaders.get(CORRELATION_HEADER_NAME_LITERAL));

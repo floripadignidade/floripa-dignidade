@@ -1,126 +1,158 @@
 /**
- * @section Interaction Logic - Public Reaction Processor
- * @description Aparato de lógica atómica encargado de la ingesta, validación y
- * ponderación responsable de las reacciones ciudadanas (ISO 20488).
- * Transforma interacciones crudas en señales de impacto con peso bayesiano
- * basado en la soberanía de la identidad.
+ * @file libs/modules/interaction-engine/src/lib/logic/ProcessPublicReactionTransaction.ts
+ * @section Interaction Logic - Public Reaction Processor (Orchestrator)
+ * @description Orquestador atómico encargado de validar una reacción contra `PublicReactionSchema`,
+ * ponderar su peso responsable bajo ISO 20488 (`0.1` anónimo; `1.0 + trustScore` identificado)
+ * y emitir una señal localizada conforme a `TelemetrySignalSchema`.
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & Bayesian Weighting.
- * SANEADO Zenith: Sincronización de Identidad (Fix TS2551) e Integridad Forense.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO 20488.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import type { IUserIdentity } from '@floripa-dignidade/contracts';
+import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { ValidationException } from '@floripa-dignidade/exceptions';
-import { PublicReactionSchema } from '../schemas/PublicReaction.schema';
+import { ResolveInteractionDictionary } from '../i18n/ResolveInteractionDictionary';
+import { type IPublicReaction, PublicReactionSchema } from '../schemas/PublicReaction.schema';
 
-/* 1. ADN Estructural (Verbatim Module Syntax) */
-import type { IUserIdentity } from '@floripa-dignidade/identity';
-import type { IPublicReaction } from '../schemas/PublicReaction.schema';
+const INTERACTION_PROCESSOR_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'INTERACTION_TRANSACTION_PROCESSOR',
+);
+const INGESTION_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXECUTE_REACTION_INGESTION_TRANSACTION',
+);
+const REACTION_PROCESSED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'PUBLIC_REACTION_PROCESSED',
+);
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const INTERACTION_PROCESSOR_IDENTIFIER = 'INTERACTION_TRANSACTION_PROCESSOR';
+const ANONYMOUS_IMPACT_WEIGHT_NUMERIC = 0.1;
+const IDENTIFIED_BASE_AUTHORITY_NUMERIC = 1.0;
+const WEIGHT_PRECISION_FACTOR_NUMERIC = 10_000;
 
 /**
- * Procesa una reacción pública, calcula su peso de impacto inmediato
- * y emite señales de trazabilidad forense para el motor de estadísticas.
+ * Reacción pública validada y enriquecida con el peso estadístico calculado.
+ */
+export type IProcessedPublicReaction = IPublicReaction & {
+  readonly calculatedImpactWeightNumeric: number;
+};
+
+const resolveBayesianImpactWeightNumeric = (
+  activeCitizenIdentitySnapshot?: IUserIdentity,
+): number => {
+  if (!activeCitizenIdentitySnapshot) {
+    return ANONYMOUS_IMPACT_WEIGHT_NUMERIC;
+  }
+
+  const candidateTrustScoreNumeric = activeCitizenIdentitySnapshot.identityTrustWeightScoreNumeric;
+  const hasValidTrustScoreBoolean =
+    typeof candidateTrustScoreNumeric === 'number' &&
+    Number.isFinite(candidateTrustScoreNumeric) &&
+    candidateTrustScoreNumeric >= 0 &&
+    candidateTrustScoreNumeric <= 1;
+
+  const effectiveTrustScoreNumeric = hasValidTrustScoreBoolean
+    ? candidateTrustScoreNumeric
+    : ANONYMOUS_IMPACT_WEIGHT_NUMERIC;
+
+  return (
+    Math.round(
+      (IDENTIFIED_BASE_AUTHORITY_NUMERIC + effectiveTrustScoreNumeric) *
+        WEIGHT_PRECISION_FACTOR_NUMERIC,
+    ) / WEIGHT_PRECISION_FACTOR_NUMERIC
+  );
+};
+
+/**
+ * Procesa una reacción pública, calcula su peso de impacto bajo ISO 20488 y emite trazabilidad SRE.
  *
- * @param unvalidatedReactionPayload - Datos crudos capturados en la interfaz ciudadana.
- * @param activeCitizenIdentitySnapshot - Contexto opcional de la identidad soberana.
- * @returns {Promise<IPublicReaction & { readonly calculatedImpactWeightNumeric: number }>}
- * Reacción purificada con coeficiente de autoridad inyectado.
- * @throws {ValidationException} Si el payload viola el contrato de ADN estructural.
+ * @param unvalidatedReactionPayload - Datos crudos de la interacción ciudadana.
+ * @param activeCitizenIdentitySnapshot - Perfil ciudadano opcional (`IUserIdentity`).
+ * @param correlationIdentifierFallback - UUID v4 opcional de trazabilidad distribuida.
+ * @param localeIdentifier - Código BCP 47 opcional para el mensaje telemétrico.
+ * @returns {Promise<IProcessedPublicReaction>} Reacción inmutable con peso calculado.
+ * @throws {ValidationException} Si el payload incumple `PublicReactionSchema`.
  */
 export const ProcessPublicReactionTransaction = async (
   unvalidatedReactionPayload: unknown,
   activeCitizenIdentitySnapshot?: IUserIdentity,
-): Promise<IPublicReaction & { readonly calculatedImpactWeightNumeric: number }> => {
-  /**
-   * Generamos la "Traza de Sangre Digital" que vinculará esta interacción
-   * con el rastro de auditoría en el Data Lake.
-   */
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  correlationIdentifierFallback?: string,
+  localeIdentifier?: string,
+): Promise<IProcessedPublicReaction> => {
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     INTERACTION_PROCESSOR_IDENTIFIER,
-    'EXECUTE_REACTION_INGESTION_TRANSACTION',
+    INGESTION_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
+    async (): Promise<IProcessedPublicReaction> => {
       try {
-        // 1. ADUANA DE ADN (Security Border Control)
         const validationResult = PublicReactionSchema.safeParse(unvalidatedReactionPayload);
 
         if (!validationResult.success) {
-          throw new ValidationException('INTERACTION_REACTION_ADN_CORRUPTO', {
+          throw new ValidationException('INTERACTION_REACTION_CONTRACT_VIOLATION', {
             structuralIssuesCollection: validationResult.error.flatten(),
             correlationIdentifier,
           });
         }
 
         const validatedReaction: IPublicReaction = validationResult.data;
+        const calculatedImpactWeightNumeric = resolveBayesianImpactWeightNumeric(
+          activeCitizenIdentitySnapshot,
+        );
+        const isAnonymousBoolean = !activeCitizenIdentitySnapshot;
+        const dictionarySnapshot = ResolveInteractionDictionary(localeIdentifier);
 
-        // 2. ALGORITMO DE PONDERACIÓN RESPONSABLE (Bayesian Influence)
-        /**
-         * @section Metodología de Confianza
-         * Peso Base Anónimo: 0.1 (Contribución al volumen sin autoridad de decisión).
-         * Peso Base Identificado: 1.0 + Coeficiente de Autoridad (Identity SSOT).
-         */
-        let calculatedImpactWeightNumeric = 0.1;
-
-        if (activeCitizenIdentitySnapshot) {
-          const baseAuthorityNumeric = 1.0;
-          /**
-           * 🛡️ SANEADO Zenith: Uso de la propiedad nominal nivelada en el Juez de Paz.
-           * Esto garantiza que el peso sea dinámico según la reputación del ciudadano.
-           */
-          calculatedImpactWeightNumeric =
-            baseAuthorityNumeric + activeCitizenIdentitySnapshot.identityTrustWeightScoreNumeric;
-        }
-
-        // 3. REPORTE DE TRAZABILIDAD SRE (Fire-and-forget)
         void EmitTelemetrySignal({
-          severityLevel: 'INFO',
-          moduleIdentifier: INTERACTION_PROCESSOR_IDENTIFIER,
-          operationCode: 'PUBLIC_REACTION_PROCESSED',
+          occurrenceTimestampISO: new Date().toISOString(),
+          severityLevelLiteral: 'INFO',
+          moduleIdentifierLiteral: INTERACTION_PROCESSOR_IDENTIFIER,
+          operationCodeLiteral: REACTION_PROCESSED_OPERATION_CODE,
           correlationIdentifier,
-          message: 'INTERACTION.LOGS.REACTION_RECEIVED',
-          contextMetadataSnapshot: {
+          messageContentLiteral: isAnonymousBoolean
+            ? dictionarySnapshot.logs.ANONYMOUS_REACTION_PONDERED
+            : dictionarySnapshot.logs.REACTION_RECEIVED,
+          semanticIntentTag: isAnonymousBoolean
+            ? 'ANONYMOUS_CIVIC_INTERACTION_PROCESSED'
+            : 'VERIFIED_CIVIC_INTERACTION_PROCESSED',
+          contextMetadataSnapshot: Object.freeze({
             targetEntityIdentifier: validatedReaction.targetEntityIdentifier,
             impactWeightNumeric: calculatedImpactWeightNumeric,
-            isAnonymousBoolean: !activeCitizenIdentitySnapshot,
+            isAnonymousBoolean,
             polarityNumeric: validatedReaction.interactionPolarityNumeric,
-          },
+          }),
         });
 
-        /**
-         * Retorno del artefacto enriquecido.
-         * La inmutabilidad (readonly) es forzada para proteger el bus de datos.
-         */
-        return {
+        return Object.freeze({
           ...validatedReaction,
           calculatedImpactWeightNumeric,
-        };
-      } catch (caughtError: unknown) {
-        /**
-         * @section Gestión de Resiliencia
-         * Propagamos excepciones de validación o re-envolvemos fallos desconocidos.
-         */
-        if (caughtError instanceof ValidationException) {
-          throw caughtError;
-        }
-
-        throw new ValidationException('COLLAPSE_IN_REACTION_PROCESSOR', {
-          originalErrorLiteral:
-            caughtError instanceof Error ? caughtError.message : String(caughtError),
-          correlationIdentifier,
         });
+      } catch (caughtExecutionError: unknown) {
+        const normalizedValidationException =
+          caughtExecutionError instanceof ValidationException
+            ? caughtExecutionError
+            : new ValidationException('COLLAPSE_IN_REACTION_PROCESSOR', {
+                originalErrorLiteral:
+                  caughtExecutionError instanceof Error
+                    ? caughtExecutionError.message
+                    : String(caughtExecutionError),
+                correlationIdentifier,
+              });
+
+        ReportForensicException(normalizedValidationException, correlationIdentifier);
+        throw normalizedValidationException;
       }
     },
   );

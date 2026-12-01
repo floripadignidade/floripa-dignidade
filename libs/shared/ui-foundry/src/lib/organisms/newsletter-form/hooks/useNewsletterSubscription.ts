@@ -1,10 +1,11 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Newsletter Subscription Hook (Orchestrator)
- * @description Hook reactivo extensible y multi-aplicación que coordina validación Zod
- * del formulario, detección dinámica de localización BCP 47 (ADR 0030), protección PII
- * (LGPD) mediante `MaskCitizenIdentity`, transporte HTTP resiliente y telemetría SRE.
+ * @file useNewsletterSubscription.ts
+ * @section Shared UI Foundry - Newsletter Subscription Hook
+ * @description Hook reactivo extensible que coordina validación Zod del formulario,
+ * detección dinámica BCP 47 (ADR 0030), protección PII (LGPD) mediante
+ * `MaskCitizenIdentity`, transporte HTTP resiliente y telemetría SRE.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: BCP 47 (RFC 5646), ISO/IEC 11179, ISO/IEC 25010 y LGPD (Lei 13.709/2018).
@@ -67,34 +68,56 @@ export interface IUseNewsletterSubscriptionResult {
 }
 
 /**
- * Orquesta el ciclo completo de suscripción ciudadana con soporte multi-app y configuración declarativa.
+ * Orquesta el ciclo completo de suscripción ciudadana con validación Zod y transporte seguro.
  *
- * @param parametersSnapshot - Configuración requerida y personalizaciones opcionales por aplicación.
+ * @param parametersSnapshot - Configuración requerida y personalizaciones opcionales.
  * @returns {IUseNewsletterSubscriptionResult} Instancia de formulario, estado y disparadores.
  */
 export const useNewsletterSubscription = (
   parametersSnapshot: IUseNewsletterSubscriptionParameters,
 ): IUseNewsletterSubscriptionResult => {
-  const { onSubmissionSuccessCallback, onSubmissionFailureCallback } = parametersSnapshot;
+  const {
+    errorGenericLiteral,
+    targetApiEndpointPathLiteral,
+    preferredLinguisticLocaleIdentifier,
+    verificationChannelPreference,
+    acquisitionSourceIdentifier,
+    requestTimeoutInMillisecondsQuantity,
+    correlationHeaderNameLiteral,
+    customHeadersMapping,
+    onSubmissionSuccessCallback,
+    onSubmissionFailureCallback,
+  } = parametersSnapshot;
 
-  const serializedConfigurationKeyLiteral = JSON.stringify({
-    errorGenericLiteral: parametersSnapshot.errorGenericLiteral,
-    targetApiEndpointPathLiteral: parametersSnapshot.targetApiEndpointPathLiteral,
-    preferredLinguisticLocaleIdentifier: parametersSnapshot.preferredLinguisticLocaleIdentifier,
-    verificationChannelPreference: parametersSnapshot.verificationChannelPreference,
-    acquisitionSourceIdentifier: parametersSnapshot.acquisitionSourceIdentifier,
-    requestTimeoutInMillisecondsQuantity: parametersSnapshot.requestTimeoutInMillisecondsQuantity,
-    correlationHeaderNameLiteral: parametersSnapshot.correlationHeaderNameLiteral,
-    customHeadersMapping: parametersSnapshot.customHeadersMapping,
-  });
+  const serializedCustomHeadersLiteral =
+    customHeadersMapping !== undefined ? JSON.stringify(customHeadersMapping) : undefined;
 
-  const validatedConfiguration = useMemo(
-    () =>
-      NewsletterSubscriptionHookParametersSchema.parse(
-        JSON.parse(serializedConfigurationKeyLiteral) as unknown,
-      ),
-    [serializedConfigurationKeyLiteral],
-  );
+  const validatedConfiguration = useMemo(() => {
+    const parsedCustomHeadersMapping =
+      serializedCustomHeadersLiteral !== undefined
+        ? (JSON.parse(serializedCustomHeadersLiteral) as Readonly<Record<string, string>>)
+        : undefined;
+
+    return NewsletterSubscriptionHookParametersSchema.parse({
+      errorGenericLiteral,
+      targetApiEndpointPathLiteral,
+      preferredLinguisticLocaleIdentifier,
+      verificationChannelPreference,
+      acquisitionSourceIdentifier,
+      requestTimeoutInMillisecondsQuantity,
+      correlationHeaderNameLiteral,
+      customHeadersMapping: parsedCustomHeadersMapping,
+    });
+  }, [
+    errorGenericLiteral,
+    targetApiEndpointPathLiteral,
+    preferredLinguisticLocaleIdentifier,
+    verificationChannelPreference,
+    acquisitionSourceIdentifier,
+    requestTimeoutInMillisecondsQuantity,
+    correlationHeaderNameLiteral,
+    serializedCustomHeadersLiteral,
+  ]);
 
   const [isSuccessfullySubmittedBoolean, setIsSuccessfullySubmittedBoolean] = useState(false);
   const [executionErrorLiteral, setExecutionErrorLiteral] = useState<string | null>(null);
@@ -137,11 +160,11 @@ export const useNewsletterSubscription = (
       EmitNewsletterSubscriptionTelemetry({
         stageLiteral: 'STARTED',
         correlationIdentifier,
-        contextMetadataSnapshot: {
+        contextMetadataSnapshot: Object.freeze({
           maskedIdentityLiteral,
           resolvedLocaleIdentifier,
           acquisitionSourceIdentifier: transportConfigurationSnapshot.acquisitionSourceIdentifier,
-        },
+        }),
       });
 
       try {
@@ -160,11 +183,11 @@ export const useNewsletterSubscription = (
           correlationIdentifier,
           executionLatencyInMillisecondsQuantity:
             dispatchResult.executionLatencyInMillisecondsQuantity,
-          contextMetadataSnapshot: {
+          contextMetadataSnapshot: Object.freeze({
             httpStatusCodeNumeric: dispatchResult.httpStatusCodeNumeric,
             resolvedLocaleIdentifier,
             acquisitionSourceIdentifier: transportConfigurationSnapshot.acquisitionSourceIdentifier,
-          },
+          }),
         });
 
         onSubmissionSuccessCallback?.(dispatchResult.gatewayPayloadSnapshot);
@@ -176,10 +199,10 @@ export const useNewsletterSubscription = (
         EmitNewsletterSubscriptionTelemetry({
           stageLiteral: 'FAULT',
           correlationIdentifier,
-          contextMetadataSnapshot: {
+          contextMetadataSnapshot: Object.freeze({
             errorTraceLiteral: errorDescriptionLiteral,
             acquisitionSourceIdentifier: transportConfigurationSnapshot.acquisitionSourceIdentifier,
-          },
+          }),
         });
 
         onSubmissionFailureCallback?.(errorDescriptionLiteral);

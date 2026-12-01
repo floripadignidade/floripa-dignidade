@@ -1,4 +1,5 @@
 /**
+ * @file apps/content-manager-system/src/collections/governance/Organizations.collection.ts
  * @section CMS Architecture - Governance & Multi-Tenancy Orchestrator
  * @description Orquestador declarativo de la colección de Organizaciones en Payload CMS 3.84.
  * Ensambla los átomos de política RBAC, campos institucionales/branding y hooks de
@@ -13,7 +14,6 @@
 
 import type { CollectionConfig } from 'payload';
 
-/* 1. Enjambre Atómico Local (Clean Paths - Extensionless) */
 import { ORGANIZATIONS_ACCESS_POLICY } from './organizations/OrganizationsAccessPolicy';
 import { ORGANIZATIONS_FIELDS_COLLECTION } from './organizations/OrganizationsFields';
 import { ORGANIZATIONS_FORENSIC_HOOKS } from './organizations/OrganizationsForensicHooks';

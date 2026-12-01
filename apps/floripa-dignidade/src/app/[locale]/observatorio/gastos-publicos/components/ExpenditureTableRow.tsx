@@ -1,126 +1,84 @@
 /**
- * @section UI Atom - Public Expenditure Table Row
- * @description Renderiza una única entrada del libro presupuestario en la tabla
- * del observatorio ciudadano. Resuelve de forma asíncrona la anonimización
- * de datos fiscales conforme a la LGPD (Lei 13.709/2018) mediante `MaskCitizenIdentity`
- * y presenta el estado de auditoría algorítmica.
+ * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/components/ExpenditureTableRow.tsx
+ * @section Observatory UI - Expenditure Row Presentation (Atom)
+ * @description Fila de tabla que recibe el documento fiscal ya enmascarado bajo LGPD en
+ * servidor, formatea fecha según el código BCP 47 activo y localiza las etiquetas accesibles.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Seguridad y Mantenibilidad) y W3C WCAG 2.2 AAA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & LGPD).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React from 'react';
+import type { IPublicExpenditure, TSupportedLocale } from '@floripa-dignidade/contracts';
 
-/* 1. Contratos Centralizados de Dominio (Single Source of Truth) */
-import type { IPublicExpenditure } from '@floripa-dignidade/contracts';
-
-/* 2. Infraestructura de Privacidad y Utilidades (Nomenclatura Formal) */
-import { MaskCitizenIdentity } from '@floripa-dignidade/shared-utility';
-
-/* 3. Componentes Visuales Locales */
+import type { IObservatoryI18n } from '../../i18n/ObservatoryI18n.schema';
 import { AiAuditBadge } from './AiAuditBadge';
 
-/**
- * @interface IExpenditureTableRowProperties
- * @description Contrato inmutable para la inyección de datos financieros en la fila tabular.
- * Sigue la norma ISO 11179 de Objeto + Propiedad + Representación.
- */
-export interface IExpenditureTableRowProperties {
-  readonly expenditureSnapshot: IPublicExpenditure;
+export interface IExpenditureRowPresentationItem {
+  readonly expenditureRecord: IPublicExpenditure;
+  readonly maskedDocumentLiteral: string;
+}
+
+interface IExpenditureTableRowProperties {
+  readonly rowItemSnapshot: IExpenditureRowPresentationItem;
+  readonly localeIdentifier: TSupportedLocale;
+  readonly tableLabels: IObservatoryI18n['table'];
 }
 
 /**
- * Formateador de moneda corriente brasileña (BRL) inmutable a nivel de módulo.
+ * Renderiza una fila presupuestaria con formato monetario BRL, fecha localizada y masking LGPD.
  */
-const BRAZILIAN_CURRENCY_FORMATTER = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-});
+export const ExpenditureTableRow = ({
+  rowItemSnapshot,
+  localeIdentifier,
+  tableLabels,
+}: IExpenditureTableRowProperties) => {
+  const { expenditureRecord, maskedDocumentLiteral } = rowItemSnapshot;
 
-/**
- * Formateador de fecha institucional fijado en el huso horario oficial de Brasil.
- */
-const BRAZILIAN_DATE_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: 'America/Sao_Paulo',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
+  const formattedCurrencyLiteral = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(expenditureRecord.allocatedAmountNumeric);
 
-/**
- * Componente de Servidor asíncrono que representa una fila física del gasto público municipal.
- * Resuelve la protección de privacidad (LGPD) en el servidor antes de emitir HTML al cliente.
- *
- * @param propertiesSnapshot - Snapshot inmutable con el contrato de la partida presupuestaria.
- * @returns {Promise<React.JSX.Element>} Fila semántica de tabla HTML auditada.
- */
-export async function ExpenditureTableRow(
-  propertiesSnapshot: IExpenditureTableRowProperties,
-): Promise<React.JSX.Element> {
-  const { expenditureSnapshot } = propertiesSnapshot;
-
-  const formattedAmountLiteral = BRAZILIAN_CURRENCY_FORMATTER.format(
-    expenditureSnapshot.totalExecutedAmountNumeric,
-  );
-
-  const parsedExtractionDate = new Date(expenditureSnapshot.auditMetadata.extractionTimestampISO);
-  const formattedExtractionDateLiteral = Number.isNaN(parsedExtractionDate.getTime())
-    ? 'DATA_INDISPONÍVEL'
-    : BRAZILIAN_DATE_FORMATTER.format(parsedExtractionDate);
-
-  /**
-   * @section Protección de Privacidad (Cumplimiento LGPD)
-   * Enmascaramiento asíncrono de la identidad fiscal del proveedor (CNPJ).
-   */
-  const maskedTaxIdentifierLiteral = await MaskCitizenIdentity({
-    rawIdentityLiteral: expenditureSnapshot.providerMetadata.taxIdentificationNumber,
-    maskingStrategyLiteral: 'BRAZILIAN_DOCUMENT',
-  });
+  const parsedOccurrenceDate = new Date(expenditureRecord.occurrenceTimestampISO);
+  const formattedOccurrenceDateLiteral = !Number.isNaN(parsedOccurrenceDate.getTime())
+    ? new Intl.DateTimeFormat(localeIdentifier, {
+        dateStyle: 'short',
+        timeZone: 'America/Sao_Paulo',
+      }).format(parsedOccurrenceDate)
+    : tableLabels.unavailableDateLiteral;
 
   return (
-    <tr className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors duration-300 group">
-      {/* 1. IDENTIFICADOR Y TRAZABILIDAD TEMPORAL */}
-      <th scope="row" className="p-6 font-mono text-[10px] text-slate-400 font-normal text-left">
-        <span className="text-slate-900 font-bold block mb-1 group-hover:text-amber-600 transition-colors">
-          {expenditureSnapshot.expenditureIdentifier}
-        </span>
-        {formattedExtractionDateLiteral}
-      </th>
+    <tr className="transition-colors hover:bg-slate-50/80">
+      <td className="px-6 py-4">
+        <div className="font-bold text-navy-900">{expenditureRecord.beneficiaryNameLiteral}</div>
+        <div className="mt-0.5 text-xs text-slate-600">{formattedOccurrenceDateLiteral}</div>
+      </td>
 
-      {/* 2. IDENTIDAD FISCAL (Enmascarada bajo LGPD) */}
-      <td className="p-6">
-        <span className="font-bold text-slate-900 block leading-none mb-1">
-          {expenditureSnapshot.providerMetadata.legalNameLiteral}
-        </span>
-        <span
-          className="text-[10px] font-medium text-slate-400"
-          aria-label="Documento fiscal anonimizado"
+      <td className="px-6 py-4">
+        <code
+          className="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-800"
+          aria-label={tableLabels.maskedDocumentAriaLabelLiteral}
         >
-          CNPJ: {maskedTaxIdentifierLiteral}
-        </span>
+          {maskedDocumentLiteral}
+        </code>
       </td>
 
-      {/* 3. OBJETO Y CONTEXTO DEL GASTO */}
-      <td className="p-6 text-slate-600 max-w-xs">
-        <p className="line-clamp-2 leading-relaxed text-xs">
-          {expenditureSnapshot.serviceDescriptionLiteral}
-        </p>
+      <td className="px-6 py-4 text-slate-700">{expenditureRecord.expenditureCategoryLiteral}</td>
+
+      <td className="px-6 py-4 text-right font-mono font-bold text-navy-900">
+        {formattedCurrencyLiteral}
       </td>
 
-      {/* 4. MONTO FINANCIERO EJECUTADO */}
-      <td className="p-6 text-right font-black text-slate-900 tabular-nums">
-        {formattedAmountLiteral}
-      </td>
-
-      {/* 5. AUDITORÍA ALGORÍTMICA (Inference Health Status) */}
-      <td className="p-6 text-center">
+      <td className="px-6 py-4 text-center">
         <AiAuditBadge
-          anomalyScoreNumeric={expenditureSnapshot.auditMetadata.lastAnomalyScoreNumeric}
+          anomalyScoreNumeric={expenditureRecord.anomalyScoreNumeric}
+          nominalLabelLiteral={tableLabels.badgeNominalLiteral}
+          auditRequiredLabelLiteral={tableLabels.badgeAuditRequiredLiteral}
         />
       </td>
     </tr>
   );
-}
+};

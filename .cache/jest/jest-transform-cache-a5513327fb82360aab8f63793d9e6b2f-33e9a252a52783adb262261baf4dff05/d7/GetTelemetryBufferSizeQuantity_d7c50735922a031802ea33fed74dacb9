@@ -1,0 +1,22 @@
+c5c18f3763f49263bb3ab13e8df16d4f
+/**
+ * @section Telemetry Logic - Buffer Capacity Sensor
+ * @description Átomo encargado de informar el volumen de rastro pendiente.
+ *
+ * Protocolo OEDP-V17.0 - ISO Technical Naming.
+ */ "use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+Object.defineProperty(exports, "GetTelemetryBufferSizeQuantity", {
+    enumerable: true,
+    get: function() {
+        return GetTelemetryBufferSizeQuantity;
+    }
+});
+const _TelemetryBufferRegistry = require("./internal/TelemetryBufferRegistry");
+const GetTelemetryBufferSizeQuantity = ()=>{
+    return _TelemetryBufferRegistry.telemetrySignalBufferCollection.length;
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcVkFJT1xcYXBwc1xcYWFhLXByb3llY3Rvcy1wcm9waW9zXFxmbG9yaXBhLWRpZ25pZGFkZS1jb250YWluZXJcXGZsb3JpcGEtZGlnbmlkYWRlXFxsaWJzXFxjb3JlXFx0ZWxlbWV0cnlcXHNyY1xcbGliXFxsb2dpY1xcZHJpdmVyc1xcR2V0VGVsZW1ldHJ5QnVmZmVyU2l6ZVF1YW50aXR5LnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogQHNlY3Rpb24gVGVsZW1ldHJ5IExvZ2ljIC0gQnVmZmVyIENhcGFjaXR5IFNlbnNvclxuICogQGRlc2NyaXB0aW9uIMOBdG9tbyBlbmNhcmdhZG8gZGUgaW5mb3JtYXIgZWwgdm9sdW1lbiBkZSByYXN0cm8gcGVuZGllbnRlLlxuICpcbiAqIFByb3RvY29sbyBPRURQLVYxNy4wIC0gSVNPIFRlY2huaWNhbCBOYW1pbmcuXG4gKi9cblxuaW1wb3J0IHsgdGVsZW1ldHJ5U2lnbmFsQnVmZmVyQ29sbGVjdGlvbiB9IGZyb20gJy4vaW50ZXJuYWwvVGVsZW1ldHJ5QnVmZmVyUmVnaXN0cnknO1xuXG4vKipcbiAqIFJldG9ybmEgbGEgY2FudGlkYWQgZXhhY3RhIGRlIHNlw7FhbGVzIHJlc2lkZW50ZXMgZW4gbWVtb3JpYS5cbiAqXG4gKiBAcmV0dXJucyB7bnVtYmVyfSBDYW50aWRhZCAoUXVhbnRpdHkpIGRlIGVsZW1lbnRvcy5cbiAqL1xuZXhwb3J0IGNvbnN0IEdldFRlbGVtZXRyeUJ1ZmZlclNpemVRdWFudGl0eSA9ICgpOiBudW1iZXIgPT4ge1xuICByZXR1cm4gdGVsZW1ldHJ5U2lnbmFsQnVmZmVyQ29sbGVjdGlvbi5sZW5ndGg7XG59O1xuIl0sIm5hbWVzIjpbIkdldFRlbGVtZXRyeUJ1ZmZlclNpemVRdWFudGl0eSIsInRlbGVtZXRyeVNpZ25hbEJ1ZmZlckNvbGxlY3Rpb24iLCJsZW5ndGgiXSwibWFwcGluZ3MiOiJBQUFBOzs7OztDQUtDOzs7OytCQVNZQTs7O2VBQUFBOzs7eUNBUG1DO0FBT3pDLE1BQU1BLGlDQUFpQztJQUM1QyxPQUFPQyx3REFBK0IsQ0FBQ0MsTUFBTTtBQUMvQyJ9

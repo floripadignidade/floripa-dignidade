@@ -2,7 +2,7 @@
   "name": "@floripa-dignidade/shared-state-store",
   "version": "1.1.0",
   "private": true,
-  "description": "Centro de memoria reactiva, persistencia multicapa y estado de gobernanza ciudadana.",
+  "description": "Shared Logic Module: Almacén global reactivo Zustand con persistencia resiliente y trazabilidad SRE bajo estándar OEDP-V18.1.",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podestá - MetaShark Tech",

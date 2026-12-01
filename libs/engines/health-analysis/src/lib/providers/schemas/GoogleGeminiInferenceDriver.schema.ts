@@ -1,8 +1,8 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/schemas/GoogleGeminiInferenceDriver.schema.ts
  * @section Cognitive Analysis Contracts - Google Gemini Driver Schema (Atom)
  * @description Única Fuente de Verdad (SSOT) para validar opciones multi-modelo, formatos
- * de clave de Google AI Studio (Standard `AIza*` y Auth Keys `AQ.*`) y el contrato de
- * respuesta `generateContent` v1beta.
+ * de clave de Google AI Studio (`AIza*` y `AQ.*`), formato de salida y contrato `generateContent`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0015 / ADR 0030).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -18,16 +18,11 @@ import { CorrelationIdentifierSchema } from '@floripa-dignidade/telemetry';
 
 export const CANONICAL_GEMINI_API_BASE_URL_LITERAL =
   'https://generativelanguage.googleapis.com/v1beta/models';
-
 export const CANONICAL_GEMINI_DEFAULT_MODEL_LITERAL = 'gemini-3.8-flash';
 export const DEFAULT_GEMINI_TIMEOUT_IN_MILLISECONDS_QUANTITY = 10_000;
 export const DEFAULT_GEMINI_MAX_OUTPUT_TOKENS_QUANTITY = 512;
 export const DEFAULT_GEMINI_TEMPERATURE_NUMERIC = 0.2;
 
-/**
- * @name GeminiModelIdentifierSchema
- * @description Identificador nominal de modelo Gemini vigente (ej. `gemini-3.8-flash`, `gemini-3.5-flash-lite`).
- */
 export const GeminiModelIdentifierSchema = z
   .string()
   .trim()
@@ -38,10 +33,6 @@ export const GeminiModelIdentifierSchema = z
 
 export type TGeminiModelIdentifier = z.infer<typeof GeminiModelIdentifierSchema>;
 
-/**
- * @name GeminiApiKeySecretSchema
- * @description Valida claves Standard (`AIza...`) y Authorization Keys (`AQ....`) de Google AI Studio.
- */
 export const GeminiApiKeySecretSchema = z
   .string()
   .trim()
@@ -54,14 +45,11 @@ export const GeminiApiKeySecretSchema = z
 
 export type TGeminiApiKeySecret = z.infer<typeof GeminiApiKeySecretSchema>;
 
-/**
- * @name GoogleGeminiDriverOptionsSchema
- * @description Opciones extensibles por invocación para selección de modelo, idioma y límites SRE.
- */
 export const GoogleGeminiDriverOptionsSchema = z
   .object({
     preferredModelIdentifier: z.string().trim().min(3).max(120).optional(),
     systemInstructionPromptLiteral: z.string().trim().min(1).max(4000).optional(),
+    responseMimeTypeLiteral: z.enum(['text/plain', 'application/json']).optional(),
     timeoutInMillisecondsQuantity: z
       .number()
       .int()
@@ -83,10 +71,6 @@ export const GoogleGeminiDriverOptionsSchema = z
 export type IGoogleGeminiDriverOptionsInput = z.input<typeof GoogleGeminiDriverOptionsSchema>;
 export type IGoogleGeminiDriverOptions = z.output<typeof GoogleGeminiDriverOptionsSchema>;
 
-/**
- * @name GeminiGenerateContentResponseSchema
- * @description Contrato Zod para validar la respuesta JSON nativa de `generateContent`.
- */
 export const GeminiGenerateContentResponseSchema = z
   .object({
     candidates: z
@@ -128,6 +112,7 @@ export interface IGoogleGeminiResolvedConfiguration {
   readonly timeoutInMillisecondsQuantity: number;
   readonly maxOutputTokensQuantity: number;
   readonly temperatureNumeric: number;
+  readonly responseMimeTypeLiteral?: 'text/plain' | 'application/json';
 }
 
 export interface IGoogleGeminiUnconfiguredState {

@@ -1,9 +1,9 @@
 /**
+ * @file libs/modules/whatsapp/communication-service/src/lib/logic/atomic/UpdateMessageTraceStatus.ts
  * @section WhatsApp Logic - Message Delivery Trace Status Orchestrator
- * @description Orquestador encargado de procesar actualizaciones de entrega de Meta
- * (sent, delivered, read, failed, deleted), aplicar anonimización de destinatario bajo LGPD
- * con `MaskCitizenIdentity`, medir la latencia con `TraceExecutionTime` y emitir
- * telemetría forense conforme a `TelemetrySignalSchema`.
+ * @description Orquestador encargado de validar y procesar actualizaciones de entrega
+ * (`sent`, `delivered`, `read`, `failed`, `deleted`), enmascarar destinatarios E.164 vía
+ * `MaskSensitivePhoneIdentifier` (LGPD) y emitir telemetría SRE con correlación propagada.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
@@ -12,70 +12,55 @@
  * @license UNLICENSED
  */
 
-import { MaskCitizenIdentity } from '@floripa-dignidade/shared-utility';
 import {
-  type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
+import { MaskSensitivePhoneIdentifier } from './MaskSensitivePhoneIdentifier';
 import { NormalizeWhatsAppDeliveryStatus } from './NormalizeWhatsAppDeliveryStatus';
 import type { IWhatsAppStatusUpdate } from './schemas/WhatsAppStatusUpdate.schema';
 
-export { type IWhatsAppStatusUpdate };
+export type { IWhatsAppStatusUpdate };
 
-const STATUS_ORCHESTRATOR_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+const STATUS_ORCHESTRATOR_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
   'WHATSAPP_STATUS_ORCHESTRATOR',
 );
-
-const UPDATE_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'UPDATE_MESSAGE_TRACE_OPERATION',
-);
-
-const MESSAGE_TRACE_UPDATED_OPERATION_CODE: OperationCode =
-  OperationCodeSchema.parse('MESSAGE_TRACE_UPDATED');
-
-const DELIVERY_FAILURE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const UPDATE_TRACE_OPERATION_CODE = OperationCodeSchema.parse('UPDATE_MESSAGE_TRACE_OPERATION');
+const MESSAGE_TRACE_UPDATED_OPERATION_CODE = OperationCodeSchema.parse('MESSAGE_TRACE_UPDATED');
+const DELIVERY_FAILURE_OPERATION_CODE = OperationCodeSchema.parse(
   'MESSAGE_DELIVERY_FAILURE_DETECTED',
 );
 
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
-
 /**
- * Procesa la actualización de estado de un mensaje, anonimiza al destinatario y emite telemetría SRE.
+ * Valida y procesa una actualización de estado de entrega, propagando correlación y masking LGPD.
  *
- * @param statusSnapshot - Evento de estado de entrega de Meta (validado por `WhatsAppStatusUpdateSchema`).
- * @param correlationIdentifierFallback - Identificador de correlación para trazabilidad distribuida.
- * @returns {Promise<void>} Resuelve una vez emitido el rastro forense.
+ * @param statusCandidateSnapshot - Evento crudo o validado de estado de entrega de Meta.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional de trazabilidad.
  */
 export const UpdateMessageTraceStatus = async (
-  statusSnapshot: IWhatsAppStatusUpdate,
+  statusCandidateSnapshot: unknown,
   correlationIdentifierFallback?: string,
 ): Promise<void> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     STATUS_ORCHESTRATOR_MODULE_IDENTIFIER,
     UPDATE_TRACE_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<void> => {
-      const normalizedStatus = NormalizeWhatsAppDeliveryStatus(statusSnapshot);
+      const normalizedStatus = NormalizeWhatsAppDeliveryStatus(
+        statusCandidateSnapshot,
+        correlationIdentifier,
+      );
 
-      const maskedRecipientIdentifier = await MaskCitizenIdentity({
-        rawIdentityLiteral: normalizedStatus.rawRecipientIdentifierLiteral,
-        maskingStrategyLiteral: 'BRAZILIAN_DOCUMENT',
-      });
+      const maskedRecipientIdentifier = MaskSensitivePhoneIdentifier(
+        normalizedStatus.rawRecipientIdentifierLiteral,
+      );
 
       const operationCodeLiteral: OperationCode = normalizedStatus.isDeliveryFailureBoolean
         ? DELIVERY_FAILURE_OPERATION_CODE

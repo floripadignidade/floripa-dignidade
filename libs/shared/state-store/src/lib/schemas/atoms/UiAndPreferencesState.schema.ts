@@ -1,5 +1,6 @@
 /**
- * @section Shared State Store - UI and User Preferences Schemas (Atom)
+ * @file libs/shared/state-store/src/lib/schemas/atoms/UiAndPreferencesState.schema.ts
+ * @section Shared State Store - UI and User Preferences Schemas
  * @description Define los contratos Zod inmutables para el estado efímero de interfaz
  * y las preferencias persistentes del ciudadano, conectando la localización al catálogo
  * único SSOT de `@floripa-dignidade/contracts` (ADR 0030).

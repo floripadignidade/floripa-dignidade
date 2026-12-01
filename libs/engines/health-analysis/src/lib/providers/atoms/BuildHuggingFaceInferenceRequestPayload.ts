@@ -1,9 +1,9 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/BuildHuggingFaceInferenceRequestPayload.ts
  * @section AI Providers - Hugging Face Request Payload Builder (Atom)
  * @description Átomo de lógica pura encargado de serializar con seguridad cualquier carga
- * útil (`string`, `IInferenceRequest` o diccionario estructurado) en el formato exacto
- * exigido por el protocolo destino (`OPENAI_CHAT_COMPLETIONS` o `HUGGING_FACE_TASK_API`),
- * interceptando referencias circulares o entradas vacías mediante `ValidationException`.
+ * útil hacia el protocolo destino (`OPENAI_CHAT_COMPLETIONS` o `HUGGING_FACE_TASK_API`),
+ * reforzando instrucciones de salida JSON cuando se solicita `application/json`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Seguridad).
@@ -18,6 +18,9 @@ import type { IHuggingFaceResolvedConfiguration } from '../schemas/HuggingFaceIn
 
 const DEFAULT_SYSTEM_INSTRUCTION_PROMPT_LITERAL =
   'You are the Floripa Dignidade algorithmic health and civic integrity analysis engine. Respond concisely with structured technical diagnostics.';
+
+const JSON_OUTPUT_INSTRUCTION_SUFFIX_LITERAL =
+  ' Respond strictly with valid raw JSON without markdown code fences.';
 
 const serializePromptInputLiteral = (
   unvalidatedIntelligencePayloadSnapshot: unknown,
@@ -77,12 +80,16 @@ export const BuildHuggingFaceInferenceRequestPayload = (
     unvalidatedIntelligencePayloadSnapshot,
     correlationIdentifier,
   );
+  const effectiveSystemInstructionLiteral =
+    configurationSnapshot.responseMimeTypeLiteral === 'application/json'
+      ? `${systemInstructionPromptLiteral}${JSON_OUTPUT_INSTRUCTION_SUFFIX_LITERAL}`
+      : systemInstructionPromptLiteral;
 
   if (configurationSnapshot.inferenceProtocolLiteral === 'OPENAI_CHAT_COMPLETIONS') {
     return JSON.stringify({
       model: configurationSnapshot.modelIdentifierLiteral,
       messages: [
-        { role: 'system', content: systemInstructionPromptLiteral },
+        { role: 'system', content: effectiveSystemInstructionLiteral },
         { role: 'user', content: promptContentLiteral },
       ],
       max_tokens: configurationSnapshot.maxOutputTokensQuantity,
@@ -91,7 +98,10 @@ export const BuildHuggingFaceInferenceRequestPayload = (
   }
 
   return JSON.stringify({
-    inputs: promptContentLiteral,
+    inputs:
+      configurationSnapshot.responseMimeTypeLiteral === 'application/json'
+        ? `${effectiveSystemInstructionLiteral}\n${promptContentLiteral}`
+        : promptContentLiteral,
     parameters: {
       max_new_tokens: configurationSnapshot.maxOutputTokensQuantity,
       temperature: configurationSnapshot.temperatureNumeric,

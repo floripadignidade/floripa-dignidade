@@ -1,9 +1,8 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/ResolveHuggingFaceDriverDictionary.ts
  * @section AI Providers - Hugging Face Driver Dictionary Resolver (Atom)
- * @description Átomo de lógica pura encargado de resolver y validar contra
- * `HuggingFaceDriverI18nSchema` el diccionario localizado del adaptador en función
- * del idioma BCP 47 solicitado, aplicando cascada resiliente hacia el idioma base e
- * idioma fuente institucional (`pt-BR`) sin bloquear por fallos de I/O.
+ * @description Resuelve y valida contra `HuggingFaceDriverI18nSchema` el diccionario
+ * localizado del adaptador Hugging Face Router mediante la factoría DRY institucional.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
  * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010 (Disponibilidad).
@@ -12,8 +11,7 @@
  * @license UNLICENSED
  */
 
-import { DEFAULT_LOCALE_IDENTIFIER } from '@floripa-dignidade/contracts';
-
+import { CreateBaseLanguageDictionaryResolver } from '../../i18n/CreateBaseLanguageDictionaryResolver';
 import englishDictionarySnapshot from '../../i18n/en-US/huggingFaceDriver.json';
 import spanishDictionarySnapshot from '../../i18n/es-ES/huggingFaceDriver.json';
 import portugueseDictionarySnapshot from '../../i18n/pt-BR/huggingFaceDriver.json';
@@ -22,40 +20,16 @@ import {
   type IHuggingFaceDriverI18n,
 } from '../../i18n/schemas/HuggingFaceDriver.i18n.schema';
 
-const PORTUGUESE_DICTIONARY: IHuggingFaceDriverI18n = HuggingFaceDriverI18nSchema.parse(
-  portugueseDictionarySnapshot,
-);
-
-const SPANISH_DICTIONARY: IHuggingFaceDriverI18n =
-  HuggingFaceDriverI18nSchema.parse(spanishDictionarySnapshot);
-
-const ENGLISH_DICTIONARY: IHuggingFaceDriverI18n =
-  HuggingFaceDriverI18nSchema.parse(englishDictionarySnapshot);
-
-const DICTIONARIES_BY_BASE_LANGUAGE: Readonly<Record<string, IHuggingFaceDriverI18n>> =
-  Object.freeze({
-    pt: PORTUGUESE_DICTIONARY,
-    es: SPANISH_DICTIONARY,
-    en: ENGLISH_DICTIONARY,
-  });
-
-const DEFAULT_BASE_LANGUAGE_LITERAL = DEFAULT_LOCALE_IDENTIFIER.split('-')[0] ?? 'pt';
-
 /**
- * Resuelve de forma determinista el diccionario validado para un código BCP 47 dado.
+ * Resuelve el diccionario validado para un código BCP 47 dado.
  *
  * @param requestedLocaleLiteral - Identificador de idioma BCP 47 activo en la solicitud.
  * @returns {IHuggingFaceDriverI18n} Diccionario inmutable y certificado por Zod.
  */
-export const ResolveHuggingFaceDriverDictionary = (
-  requestedLocaleLiteral: string = DEFAULT_LOCALE_IDENTIFIER,
-): IHuggingFaceDriverI18n => {
-  const baseLanguageCodeLiteral =
-    requestedLocaleLiteral.split('-')[0]?.toLowerCase() ?? DEFAULT_BASE_LANGUAGE_LITERAL;
-
-  return (
-    DICTIONARIES_BY_BASE_LANGUAGE[baseLanguageCodeLiteral] ??
-    DICTIONARIES_BY_BASE_LANGUAGE[DEFAULT_BASE_LANGUAGE_LITERAL] ??
-    PORTUGUESE_DICTIONARY
-  );
-};
+export const ResolveHuggingFaceDriverDictionary: (
+  requestedLocaleLiteral?: string,
+) => IHuggingFaceDriverI18n = CreateBaseLanguageDictionaryResolver(HuggingFaceDriverI18nSchema, {
+  pt: portugueseDictionarySnapshot,
+  es: spanishDictionarySnapshot,
+  en: englishDictionarySnapshot,
+});

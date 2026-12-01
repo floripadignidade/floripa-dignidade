@@ -1,4 +1,5 @@
 /**
+ * @file apps/content-manager-system/src/collections/infrastructure/media-vault/MediaVaultForensicHooks.ts
  * @section CMS Infrastructure - Media Vault Forensic Hooks (Atom)
  * @description Encapsula la observabilidad y trazabilidad forense de mutaciones sobre
  * activos multimedia y evidencias registradas en Payload CMS. Emite señales telemétricas
@@ -15,13 +16,27 @@
 import type { CollectionConfig } from 'payload';
 
 import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-const COLLECTION_MODULE_IDENTIFIER = 'MEDIA_VAULT_INFRASTRUCTURE_COLLECTION' as ModuleIdentifier;
+const COLLECTION_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'MEDIA_VAULT_INFRASTRUCTURE_COLLECTION',
+);
+
+const CLOUD_ASSET_INDEXED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('CLOUD_ASSET_INDEXED');
+
+const CLOUD_ASSET_UPDATED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('CLOUD_ASSET_UPDATED');
+
+const CLOUD_ASSET_DELETED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('CLOUD_ASSET_DELETED');
 
 const resolveOperatorIdentifierLiteral = (rawUserSnapshot: unknown): string => {
   if (
@@ -40,6 +55,7 @@ const resolveOperatorIdentifierLiteral = (rawUserSnapshot: unknown): string => {
 const emitMediaAssetLifecycleSignalAction = (
   severityLevelLiteral: 'INFO' | 'WARNING',
   operationCodeLiteral: OperationCode,
+  correlationIdentifier: CorrelationIdentifier,
   messageContentLiteral: string,
   semanticIntentTag: string,
   contextMetadataSnapshot: Readonly<Record<string, unknown>>,
@@ -49,10 +65,10 @@ const emitMediaAssetLifecycleSignalAction = (
     severityLevelLiteral,
     moduleIdentifierLiteral: COLLECTION_MODULE_IDENTIFIER,
     operationCodeLiteral,
-    correlationIdentifier: GenerateCorrelationIdentifier(),
+    correlationIdentifier,
     messageContentLiteral,
     semanticIntentTag,
-    contextMetadataSnapshot,
+    contextMetadataSnapshot: Object.freeze({ ...contextMetadataSnapshot }),
   });
 };
 
@@ -68,12 +84,16 @@ export const MEDIA_VAULT_FORENSIC_HOOKS: NonNullable<CollectionConfig['hooks']> 
       const mimeTypeLiteral = String(doc['mimeType'] ?? 'UNKNOWN_MIME');
       const operationCodeLiteral =
         operation === 'create'
-          ? ('CLOUD_ASSET_INDEXED' as OperationCode)
-          : ('CLOUD_ASSET_UPDATED' as OperationCode);
+          ? CLOUD_ASSET_INDEXED_OPERATION_CODE
+          : CLOUD_ASSET_UPDATED_OPERATION_CODE;
+      const correlationIdentifier = ResolveCorrelationIdentifier(
+        req.headers?.get?.('x-floripa-correlation-id') ?? undefined,
+      );
 
       emitMediaAssetLifecycleSignalAction(
         'INFO',
         operationCodeLiteral,
+        correlationIdentifier,
         `Ativo multimídia processado (${operation}): ${fileNameLiteral}`,
         'CMS_MEDIA_ASSET_MUTATION',
         {
@@ -89,10 +109,14 @@ export const MEDIA_VAULT_FORENSIC_HOOKS: NonNullable<CollectionConfig['hooks']> 
   afterDelete: [
     ({ doc, id, req }) => {
       const fileNameLiteral = String(doc['filename'] ?? 'UNKNOWN_ASSET');
+      const correlationIdentifier = ResolveCorrelationIdentifier(
+        req.headers?.get?.('x-floripa-correlation-id') ?? undefined,
+      );
 
       emitMediaAssetLifecycleSignalAction(
         'WARNING',
-        'CLOUD_ASSET_DELETED' as OperationCode,
+        CLOUD_ASSET_DELETED_OPERATION_CODE,
+        correlationIdentifier,
         `Ativo multimídia removido do acervo: ${fileNameLiteral}`,
         'CMS_MEDIA_ASSET_DELETED',
         {

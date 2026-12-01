@@ -2,11 +2,10 @@
  * @section Core Infrastructure - Environment Validator Master Barrel (Entry Point)
  * @description Único punto de exportación autorizado para el módulo de auditoría de infraestructura
  * y validación estricta de variables de entorno. Centraliza contratos criptográficos con tipado
- * nominal (Branded Types), sensores de hardware, almas lingüísticas y orquestadores de prevuelo.
+ * nominal (Branded Types), sensores de entorno, diccionarios lingüísticos y orquestadores de prevuelo.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Seguridad).
- * SANEADO Turbopack: Erradicación definitiva de extensiones '.js' a favor de Rutas Limpias (Extensionless).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -14,7 +13,7 @@
 
 /**
  * @version 1.3.1
- * Estatus: Nivelación Turbopack completada. Rutas limpias deterministas para Next.js 16.
+ * Estatus: Nivelación Source-First completada. Rutas limpias deterministas para Next.js 16.
  */
 export const CORE_ENVIRONMENT_VALIDATOR_VERSION = '1.3.1';
 
@@ -41,6 +40,7 @@ export {
   // Gestión de Contenidos y Seguridad de Sesión (Payload CMS)
   PayloadSecretSchema,
   EmergencySecurityTokenSchema,
+  /** @deprecated Utilizar canónicamente `EmergencySecurityTokenSchema`. */
   SovereignEmergencyTokenSchema,
 
   // Almacenamiento Multimedia (Pasarela S3 Compatible)
@@ -88,16 +88,18 @@ export type { IEnvironmentLinguisticDictionary } from './lib/i18n/EnvironmentLin
 
 /**
  * @section 3. Lógica Atómica y Orquestadores de Prevuelo
- * Unidades funcionales para la extracción pasiva de hardware y validación perimetral.
+ * Unidades funcionales para la extracción pasiva de metadatos y validación perimetral.
  */
 
 // Orquestador Principal de Inicialización (Fail-Fast Gatekeeper)
-export {
-  ValidateEnvironmentAduana,
-  ValidateEnvironmentAduana as ValidateEnvironmentContract,
-} from './lib/logic/ValidateEnvironmentAduana';
+export { ValidateEnvironmentContract } from './lib/logic/ValidateEnvironmentContract';
 
-// Sensor de Hardware para Extracción Isomórfica de Metadatos
+/**
+ * @deprecated Utilizar canónicamente `ValidateEnvironmentContract` bajo norma ISO/IEC 11179.
+ */
+export { ValidateEnvironmentAduana } from './lib/logic/ValidateEnvironmentAduana';
+
+// Sensor de Entorno para Extracción Isomórfica de Metadatos
 export { GatherEnvironmentMetadata } from './lib/logic/GatherEnvironmentMetadata';
 
 // Átomo de Triaje y Bloqueo Forense ante Corrupción de Entorno

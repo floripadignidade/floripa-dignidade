@@ -1,0 +1,57 @@
+{
+  "hero": {
+    "badgeLabelLiteral": "Imprensa & Voz Dignidade • Jornalismo Cívico • Florianópolis",
+    "headlineMainLiteral": "Apuração independente com",
+    "headlineAccentLiteral": "dados públicos verificáveis",
+    "leadDescriptionLiteral": "Notas técnicas, comunicados oficiais e sínteses investigativas produzidas a partir de contratos municipais, diários oficiais e indicadores territoriais."
+  },
+  "featuredBriefings": {
+    "sectionHeadingLiteral": "Comunicados e Apurações Recentes",
+    "sectionSubtitleLiteral": "Cada publicação disponibiliza a referência documental pública para checagem direta por jornalistas, pesquisadores e cidadãos.",
+    "sourcePrefixLiteral": "Fonte:",
+    "accessLabelLiteral": "Consultar",
+    "briefingsCollection": [
+      {
+        "briefingIdentifier": "press-acolhimento-orcamento-2026",
+        "categoryBadgeLiteral": "Nota Técnica • Orçamento",
+        "publishedDateIsoLiteral": "2026-11-12",
+        "headlineLiteral": "Dossiê cruza repasses da assistência social com metas de acolhimento em Florianópolis",
+        "summaryLiteral": "Levantamento analisa termos de colaboração vigentes, capacidade de vagas e execução mensal registrada no portal de transparência.",
+        "sourceReferenceLiteral": "Portal PMF • Observatório Floripa Dignidade",
+        "targetPathLiteral": "/observatorio/gastos-publicos"
+      },
+      {
+        "briefingIdentifier": "press-cadernos-secretarias-2026",
+        "categoryBadgeLiteral": "Edição Cívica • Transparência",
+        "publishedDateIsoLiteral": "2026-11-09",
+        "headlineLiteral": "Jornal por Secretarias consolida monitoramento em assistência, saúde e saneamento",
+        "summaryLiteral": "Cadernos setoriais reúnem resumos executivos periódicos e alertas prioritários com base na Lei de Acesso à Informação.",
+        "sourceReferenceLiteral": "Lei 12.527/2011 (LAI) • Edição 2026",
+        "targetPathLiteral": "/transparencia"
+      },
+      {
+        "briefingIdentifier": "press-protecao-denunciantes-2026",
+        "categoryBadgeLiteral": "Direitos Humanos • LGPD",
+        "publishedDateIsoLiteral": "2026-11-02",
+        "headlineLiteral": "Protocolos de sigilo garantem proteção de identidade em relatos de violações urbanas",
+        "summaryLiteral": "Plataforma adota mascaramento imediato de dados civis e preservação de evidências sem exposição de denunciantes.",
+        "sourceReferenceLiteral": "Lei 13.709/2018 (LGPD) • Arquitetura Cívica",
+        "targetPathLiteral": "/denuncia"
+      }
+    ]
+  },
+  "pressKit": {
+    "headlineLiteral": "Sala de Imprensa, Dados Abertos e Checagem",
+    "descriptionLiteral": "Nossas apurações utilizam fontes primárias municipais, dados abertos do IBGE e auditoria estatística contra manipulação automatizada.",
+    "verificationStandardLiteral": "Base Normativa: LAI (12.527/2011) • MROSC (13.019/2014) • LGPD (13.709/2018)",
+    "contactNoticeLiteral": "Cadastre-se nos alertas públicos para receber novos relatórios e comunicados assim que forem publicados."
+  },
+  "actions": {
+    "primaryCtaLabelLiteral": "Abrir Jornal de Transparência",
+    "secondaryCtaLabelLiteral": "Receber Alertas por E-mail"
+  },
+  "metadata": {
+    "pageTitleLiteral": "Imprensa e Voz Dignidade",
+    "pageDescriptionLiteral": "Comunicados oficiais, notas técnicas e apurações independentes de interesse público em Florianópolis."
+  }
+}

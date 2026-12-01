@@ -1,196 +1,174 @@
 /**
- * @section Observatory Shell - Public Expenditure Page (Orchestrator)
- * @description Punto de acceso institucional para la auditoría ciudadana de recursos
- * públicos. Valida el segmento `[locale]` contra el catálogo único BCP 47
- * (`@floripa-dignidade/contracts`), ejecuta la verificación de acceso fuera del
- * bloque de captura (preservando `NEXT_REDIRECT`), fuerza renderizado dinámico en el servidor
- * para prevenir bloqueos de red en tiempo de compilación, mide latencia con `TraceExecutionTime`,
- * carga diccionarios con cascada resiliente (ADR 0030) y garantiza disponibilidad continua.
+ * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/page.tsx
+ * @section Observatory Page - Public Expenditure Dashboard
+ * @description Orquestador Server-Side (`force-dynamic`) del Observatorio de Gastos Públicos.
+ * Ejecuta `ValidateObservatoryAccess` fuera de `try/catch` y `TraceExecutionTime` para
+ * preservar `NEXT_REDIRECT`, enmascara documentos LGPD una sola vez en servidor y ensambla
+ * cabecera exportable CSV, métricas dinámicas y tabla localizada.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
- * Normas: BCP 47 (RFC 5646), ISO/IEC 11179, ISO/IEC 25010 y W3C WCAG 2.2 AAA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & LGPD).
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179, ISO/IEC 25010 y WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React from 'react';
-import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
-import { type IPublicExpenditure, SupportedLocaleSchema } from '@floripa-dignidade/contracts';
-import { SyncMunicipalityExpenditure } from '@floripa-dignidade/data-ingestion-engine';
-import { GlobalBaseException, InternalSystemException } from '@floripa-dignidade/exceptions';
+import {
+  DEFAULT_LOCALE_IDENTIFIER,
+  type IPublicExpenditure,
+  SupportedLocaleSchema,
+} from '@floripa-dignidade/contracts';
+import {
+  GetCertifiedBaselineFiscalRecords,
+  SyncMunicipalityExpenditure,
+} from '@floripa-dignidade/data-ingestion-engine';
+import { MaskCitizenIdentity } from '@floripa-dignidade/shared-utility';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
-  ReportForensicException,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import type { IObservatoryI18n } from '../i18n/ObservatoryI18n.schema';
 import { ExpenditureTable } from './components/ExpenditureTable';
-import { ObservatoryHeader } from './components/ObservatoryHeader';
+import type { IExpenditureRowPresentationItem } from './components/ExpenditureTableRow';
+import {
+  type ISanitizedObservatoryExportRecord,
+  ObservatoryInteractiveHeader,
+} from './components/ObservatoryInteractiveHeader';
 import { ObservatoryMetricsGrid } from './components/ObservatoryMetricsGrid';
 import { BuildObservatoryMetadata } from './logic/BuildObservatoryMetadata';
-import {
-  CalculateObservatoryMetrics,
-  type IObservatoryMetricsResult,
-} from './logic/CalculateObservatoryMetrics';
+import { CalculateObservatoryMetrics } from './logic/CalculateObservatoryMetrics';
 import { LoadObservatoryDictionary } from './logic/LoadObservatoryDictionary';
-import { ResolveObservatoryInMemoryFallback } from './logic/ObservatoryFallbackDictionaries';
 import { ValidateObservatoryAccess } from './logic/ValidateObservatoryAccess';
 
-/**
- * Fuerza la ejecución dinámica en el servidor (RSC) para evitar que 'next build'
- * ejecute llamadas de red externas a portales gubernamentales durante la compilación en Vercel.
- */
 export const dynamic = 'force-dynamic';
-
-const ORCHESTRATOR_MODULE_IDENTIFIER = 'PUBLIC_EXPENDITURE_OBSERVATORY_SHELL' as ModuleIdentifier;
 
 interface IObservatoryPageProperties {
   readonly params: Promise<{ readonly locale: string }>;
 }
 
-/**
- * Genera dinámicamente metadatos SEO, canónicos, OpenGraph y etiquetas `hreflang`
- * para el Observatorio de Gastos Públicos a partir del registro BCP 47 vigente.
- *
- * @param propertiesSnapshot - Parámetros dinámicos inyectados por Next.js App Router.
- * @returns {Promise<Metadata>} Metadatos localizados y validados.
- */
-export async function generateMetadata(
-  propertiesSnapshot: IObservatoryPageProperties,
-): Promise<Metadata> {
-  const { locale: rawLocaleIdentifierLiteral } = await propertiesSnapshot.params;
-  return await BuildObservatoryMetadata(rawLocaleIdentifierLiteral);
-}
-
-const renderObservatoryDashboardView = (
-  dictionarySnapshot: IObservatoryI18n,
-  metricsSnapshot: IObservatoryMetricsResult,
-  expenditureCollectionSnapshot: readonly IPublicExpenditure[],
-): React.JSX.Element => (
-  <main className="min-h-screen bg-slate-50 p-4 md:p-8 lg:p-12 print:bg-white animate-in fade-in duration-700">
-    <div className="container mx-auto max-w-7xl">
-      <ObservatoryHeader
-        titleLiteral={dictionarySnapshot.metadata.pageTitleLiteral}
-        descriptionLiteral={dictionarySnapshot.metadata.pageDescriptionLiteral}
-        exportActionLabelLiteral={dictionarySnapshot.actions.exportCsvLabel}
-      />
-
-      <ObservatoryMetricsGrid metrics={metricsSnapshot} labels={dictionarySnapshot.dashboard} />
-
-      <ExpenditureTable
-        publicExpenditureCollection={expenditureCollectionSnapshot}
-        tableHeadlineLiteral={dictionarySnapshot.table.columnEntity}
-      />
-    </div>
-  </main>
+const OBSERVATORY_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('OBSERVATORY_DASHBOARD_PAGE');
+const RENDER_TRACE_OPERATION_CODE = OperationCodeSchema.parse('RENDER_OBSERVATORY_PAGE');
+const SYNC_DEGRADED_OPERATION_CODE = OperationCodeSchema.parse(
+  'OBSERVATORY_SYNC_DEGRADED_FALLBACK',
 );
 
+export const generateMetadata = async ({
+  params,
+}: IObservatoryPageProperties): Promise<Metadata> => {
+  const { locale: requestedLocaleCandidate } = await params;
+  return await BuildObservatoryMetadata(requestedLocaleCandidate);
+};
+
 /**
- * Componente de Servidor principal del Observatorio de Gastos Públicos (RSC).
- *
- * @param propertiesSnapshot - Promesa de parámetros de ruta `[locale]` de Next.js 16.
- * @returns {Promise<React.JSX.Element>} Vista del observatorio auditada y resiliente.
+ * Orquestador RSC del Observatorio de Gastos Públicos con degradación controlada ante fallos externos.
  */
-export default async function PublicExpenditureObservatoryPage(
-  propertiesSnapshot: IObservatoryPageProperties,
-): Promise<React.JSX.Element> {
-  const { locale: rawLocaleIdentifierLiteral } = await propertiesSnapshot.params;
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+export default async function PublicExpenditureObservatoryPage({
+  params,
+}: IObservatoryPageProperties) {
+  const correlationIdentifier = ResolveCorrelationIdentifier();
+  const { locale: requestedLocaleCandidate } = await params;
 
-  const localeValidationResult = SupportedLocaleSchema.safeParse(rawLocaleIdentifierLiteral);
-  if (!localeValidationResult.success) {
-    notFound();
-  }
+  const localeValidationResult = SupportedLocaleSchema.safeParse(requestedLocaleCandidate);
+  const validatedLocaleLiteral = localeValidationResult.success
+    ? localeValidationResult.data
+    : DEFAULT_LOCALE_IDENTIFIER;
 
-  const validatedLocaleLiteral = localeValidationResult.data;
-
-  // Verificación perimetral de acceso fuera de TraceExecutionTime y try/catch para preservar NEXT_REDIRECT
-  await ValidateObservatoryAccess(validatedLocaleLiteral);
+  await ValidateObservatoryAccess(validatedLocaleLiteral, { correlationIdentifier });
 
   return await TraceExecutionTime(
-    ORCHESTRATOR_MODULE_IDENTIFIER,
-    'ASSEMBLE_OBSERVATORY_DASHBOARD' as OperationCode,
+    OBSERVATORY_MODULE_IDENTIFIER,
+    RENDER_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async (): Promise<React.JSX.Element> => {
+    async () => {
+      const dictionarySnapshot = await LoadObservatoryDictionary(validatedLocaleLiteral);
+      let fiscalRecordsCollection: readonly IPublicExpenditure[];
+
       try {
-        const [linguisticDictionarySnapshot, expenditureCollectionSnapshot] = await Promise.all([
-          LoadObservatoryDictionary(validatedLocaleLiteral),
-          SyncMunicipalityExpenditure({
-            municipalitySlugLiteral: 'florianopolis',
-            periodRange: {
-              initialMonthYearLiteral: '01/2026',
-              finalMonthYearLiteral: '04/2026',
-            },
-            correlationIdentifier,
-          }),
-        ]);
-
-        const observatoryMetricsSnapshot = CalculateObservatoryMetrics(
-          expenditureCollectionSnapshot,
-        );
-
-        void EmitTelemetrySignal({
-          occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'INFO',
-          moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
-          operationCodeLiteral: 'OBSERVATORY_DASHBOARD_ASSEMBLED' as OperationCode,
-          correlationIdentifier,
-          messageContentLiteral: `Observatorio ensamblado nominalmente en [${validatedLocaleLiteral}].`,
-          semanticIntentTag: 'UI_OBSERVATORY_MOUNT',
-          contextMetadataSnapshot: {
-            recordCountQuantity: expenditureCollectionSnapshot.length,
-            localeIdentifierLiteral: validatedLocaleLiteral,
+        fiscalRecordsCollection = await SyncMunicipalityExpenditure({
+          municipalityIdentifier: 'florianopolis',
+          periodRange: {
+            startMonthYearLiteral: '01/2026',
+            endMonthYearLiteral: '04/2026',
           },
+          correlationIdentifier,
         });
-
-        return renderObservatoryDashboardView(
-          linguisticDictionarySnapshot,
-          observatoryMetricsSnapshot,
-          expenditureCollectionSnapshot,
-        );
-      } catch (caughtError: unknown) {
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : 'UNKNOWN_OBSERVATORY_FAULT';
-
-        const normalizedException =
-          caughtError instanceof GlobalBaseException
-            ? caughtError
-            : new InternalSystemException('OBSERVATORY_ORCHESTRATION_COLLAPSE', {
-                originalErrorLiteral: errorDescriptionLiteral,
-                correlationIdentifier,
-              });
-
+      } catch (caughtSyncError: unknown) {
         void EmitTelemetrySignal({
           occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
-          operationCodeLiteral: 'OBSERVATORY_FAULT_TRACE' as OperationCode,
+          severityLevelLiteral: 'WARNING',
+          moduleIdentifierLiteral: OBSERVATORY_MODULE_IDENTIFIER,
+          operationCodeLiteral: SYNC_DEGRADED_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral:
-            'Fallo al cargar datos del observatorio; activando vista resiliente en memoria.',
-          semanticIntentTag: 'UI_OBSERVATORY_CONTINGENCY_ENGAGED',
-          contextMetadataSnapshot: { ...normalizedException.runtimeContextSnapshot },
+            'Fallo consultando datos fiscales externos; activada contingencia certificada.',
+          semanticIntentTag: 'OBSERVATORY_RESILIENT_FALLBACK',
+          contextMetadataSnapshot: Object.freeze({
+            validatedLocaleLiteral,
+            errorTraceLiteral:
+              caughtSyncError instanceof Error ? caughtSyncError.message : String(caughtSyncError),
+          }),
         });
 
-        ReportForensicException(normalizedException, correlationIdentifier);
-
-        const emergencyDictionarySnapshot =
-          ResolveObservatoryInMemoryFallback(validatedLocaleLiteral);
-        const emptyMetricsSnapshot = CalculateObservatoryMetrics([]);
-
-        return renderObservatoryDashboardView(
-          emergencyDictionarySnapshot,
-          emptyMetricsSnapshot,
-          [],
-        );
+        fiscalRecordsCollection = GetCertifiedBaselineFiscalRecords();
       }
+
+      const maskedRowsCollection: readonly IExpenditureRowPresentationItem[] = await Promise.all(
+        fiscalRecordsCollection.map(async (expenditureRecord) => {
+          const maskedDocumentLiteral = await MaskCitizenIdentity({
+            rawIdentityLiteral: expenditureRecord.taxIdentificationNumber,
+            maskingStrategyLiteral: 'BRAZILIAN_DOCUMENT',
+          });
+
+          return Object.freeze({
+            expenditureRecord,
+            maskedDocumentLiteral,
+          });
+        }),
+      );
+
+      const sanitizedExportRecordsCollection: readonly ISanitizedObservatoryExportRecord[] =
+        maskedRowsCollection.map(({ expenditureRecord, maskedDocumentLiteral }) =>
+          Object.freeze({
+            organizationNameLiteral: expenditureRecord.beneficiaryNameLiteral,
+            maskedDocumentLiteral,
+            expenditureCategoryLiteral: expenditureRecord.expenditureCategoryLiteral,
+            territoryIdentifierLiteral: expenditureRecord.territoryIdentifierLiteral,
+            allocatedAmountNumeric: expenditureRecord.allocatedAmountNumeric,
+            anomalyScoreNumeric: expenditureRecord.anomalyScoreNumeric,
+            referencePeriodLiteral: expenditureRecord.occurrenceTimestampISO.slice(0, 7),
+          }),
+        );
+
+      const metricsSnapshot = CalculateObservatoryMetrics(fiscalRecordsCollection);
+
+      return (
+        <div className="container-standard space-y-12 py-12">
+          <ObservatoryInteractiveHeader
+            headlineTitleLiteral={dictionarySnapshot.hero.headlineTitleLiteral}
+            subtitleDescriptionLiteral={dictionarySnapshot.hero.subtitleDescriptionLiteral}
+            exportButtonLabelLiteral={dictionarySnapshot.hero.exportButtonLabelLiteral}
+            csvColumns={dictionarySnapshot.table.csvColumns}
+            sanitizedRecordsCollection={sanitizedExportRecordsCollection}
+            localeIdentifier={validatedLocaleLiteral}
+          />
+
+          <ObservatoryMetricsGrid
+            metricsSnapshot={metricsSnapshot}
+            metricsLabels={dictionarySnapshot.metrics}
+          />
+
+          <ExpenditureTable
+            rowsCollection={maskedRowsCollection}
+            localeIdentifier={validatedLocaleLiteral}
+            tableLabels={dictionarySnapshot.table}
+          />
+        </div>
+      );
     },
   );
 }

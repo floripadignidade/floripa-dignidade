@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/data-ingestion-engine/src/lib/logic/atoms/ParseAndCertifyFiscalRecords.ts
  * @section Data Ingestion - Fiscal Records Certification Engine (Atom)
  * @description Átomo puro encargado de certificar individualmente cada partida
  * presupuestaria contra el contrato SSOT 'PublicExpenditureSchema', descartando
@@ -11,15 +12,16 @@
  * @license UNLICENSED
  */
 
+import { type IPublicExpenditure, PublicExpenditureSchema } from '@floripa-dignidade/contracts';
 import {
   EmitTelemetrySignal,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-import { type IPublicExpenditure, PublicExpenditureSchema } from '@floripa-dignidade/contracts';
-
-const CERTIFIER_MODULE_IDENTIFIER = 'FISCAL_RECORDS_CERTIFIER_ATOM' as ModuleIdentifier;
+const CERTIFIER_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('FISCAL_RECORDS_CERTIFIER_ATOM');
+const DROPPED_RECORD_OPERATION_CODE = OperationCodeSchema.parse('CORRUPTED_FISCAL_RECORD_DROPPED');
 
 /**
  * Certifica individualmente una colección cruda de registros fiscales contra el contrato SSOT.
@@ -32,6 +34,7 @@ export const ParseAndCertifyFiscalRecords = (
   rawFiscalRecordsCollectionSnapshot: readonly unknown[],
   correlationIdentifier: string,
 ): IPublicExpenditure[] => {
+  const resolvedCorrelationIdentifier = ResolveCorrelationIdentifier(correlationIdentifier);
   const validatedExpendituresCollection: IPublicExpenditure[] = [];
 
   for (const rawFiscalRecordSnapshot of rawFiscalRecordsCollectionSnapshot) {
@@ -43,14 +46,14 @@ export const ParseAndCertifyFiscalRecords = (
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'WARNING',
         moduleIdentifierLiteral: CERTIFIER_MODULE_IDENTIFIER,
-        operationCodeLiteral: 'CORRUPTED_FISCAL_RECORD_DROPPED' as OperationCode,
-        correlationIdentifier,
+        operationCodeLiteral: DROPPED_RECORD_OPERATION_CODE,
+        correlationIdentifier: resolvedCorrelationIdentifier,
         messageContentLiteral:
           'Registro fiscal descartado por no cumplir el contrato institucional de gasto público.',
         semanticIntentTag: 'FISCAL_RECORD_VALIDATION_WARNING',
-        contextMetadataSnapshot: {
+        contextMetadataSnapshot: Object.freeze({
           issuesCollection: recordValidationResultSnapshot.error.flatten(),
-        },
+        }),
       });
       continue;
     }

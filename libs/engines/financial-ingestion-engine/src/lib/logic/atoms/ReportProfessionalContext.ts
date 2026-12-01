@@ -1,70 +1,86 @@
 /**
- * @section Financial Ingestion - Professional Sentry Sensor
- * @description Átomo encargado de emitir señales de telemetría forense cuando
- * se detecta la ejecución de un profesional vinculado a una categoría de gasto.
- * Permite auditar la asignación de capital humano en la matriz financiera.
+ * @file libs/engines/financial-ingestion-engine/src/lib/logic/atoms/ReportProfessionalContext.ts
+ * @section Financial Ingestion - Professional Context Sensor (Atom)
+ * @description Átomo encargado de emitir señales de telemetría cuando se detecta
+ * la asignación de un profesional vinculado a una categoría de gasto, aplicando
+ * enmascaramiento síncrono de identidad (LGPD) conforme a `TelemetrySignalSchema`.
  *
- * Protocolo OEDP-V17.0 - SRE Visibility & ISO Technical Naming.
- * SANEADO Zenith: Resolución de TS2503 (Namespace collision) mediante importación
- * de interfaz nombrada 'Row' y sincronización con el Puente Soberano.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/**
- * 🛡️ SANEADO Zenith: Transición de importación por defecto a importación nombrada.
- * Erradica el error TS6133 al utilizar la interfaz 'Row' definida en 'src/index.d.ts'.
- */
 import type { Row } from 'exceljs';
 
-/* 1. Infraestructura Core (Atmos PascalCase) */
-import { EmitTelemetrySignal } from '@floripa-dignidade/telemetry';
+import {
+  EmitTelemetrySignal,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
+
+const SENSOR_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'FINANCIAL_WORKBOOK_SENSOR',
+);
+
+const VINCULATION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'PROFESSIONAL_VINCULATION_DETECTED',
+);
+
+const SOURCE_PROFESSIONAL_COLUMN_INDEX_QUANTITY = 2;
+
+const maskProfessionalNameForAudit = (rawNameLiteral: string): string => {
+  const trimmedNameLiteral = rawNameLiteral.trim();
+  if (trimmedNameLiteral.length === 0) {
+    return 'IDENTIDADE_NAO_CAPTURADA';
+  }
+
+  const nameSegmentsCollection = trimmedNameLiteral.toUpperCase().split(/\s+/);
+  const firstSegmentLiteral = nameSegmentsCollection[0] ?? '';
+
+  if (nameSegmentsCollection.length === 1) {
+    return `${firstSegmentLiteral.charAt(0)}***`;
+  }
+
+  const lastSegmentLiteral = nameSegmentsCollection[nameSegmentsCollection.length - 1] ?? '';
+  return `${firstSegmentLiteral.charAt(0)}*** ${lastSegmentLiteral.charAt(0)}.`;
+};
 
 /**
- * Reporta el rastro forense de un ejecutor humano identificado en la matriz.
- * Implementa una captura pasiva (Sensor) para el sistema nervioso central.
+ * Reporta el rastro anonimizado de un ejecutor humano identificado en la matriz.
  *
  * @param currentRowInstance - Fila física que contiene los datos del profesional.
  * @param activeCategorySpecificationLiteral - Categoría presupuestaria de vínculo.
  * @param correlationIdentifier - Identificador único de trazabilidad de la transacción.
- * @returns {void} Emisión fire-and-forget (No bloqueante).
  */
 export const ReportProfessionalContext = (
   currentRowInstance: Row,
   activeCategorySpecificationLiteral: string,
   correlationIdentifier: string,
 ): void => {
-  /**
-   * @section Captura de Identidad Ejecutora
-   * SANEADO: Según el estándar institucional, el nombre reside en la columna 2.
-   * El puente garantiza que '.getCell()' y '.text' son propiedades validadas.
-   */
-  const professionalNameLiteral =
-    currentRowInstance.getCell(2).text?.trim() || 'IDENTIDAD_NO_CAPTURADA';
+  const resolvedCorrelationIdentifier = ResolveCorrelationIdentifier(correlationIdentifier);
+  const rawProfessionalNameLiteral =
+    currentRowInstance.getCell(SOURCE_PROFESSIONAL_COLUMN_INDEX_QUANTITY).text ?? '';
+  const maskedProfessionalIdentityLiteral = maskProfessionalNameForAudit(
+    rawProfessionalNameLiteral,
+  );
 
-  /**
-   * @section Emisión de Señal Telemétrica
-   * Utilizamos el nivel DEBUG para auditoría técnica de grano fino.
-   * Inyectamos el 'semanticIntentTag' para el triaje del Neural Sentinel.
-   */
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
     severityLevelLiteral: 'DEBUG',
-    moduleIdentifierLiteral: 'FINANCIAL_WORKBOOK_SENSOR',
-    operationCodeLiteral: 'PROFESSIONAL_VINCULATION_DETECTED',
-    correlationIdentifier,
-    messageContentLiteral: `Vínculo institucional detectado: El profesional [${professionalNameLiteral}] ha sido asociado a la partida [${activeCategorySpecificationLiteral}].`,
-
-    /**
-     * @section Metadatos de Auditoría
-     * Clasificación ontológica para el cruce de datos con el búnker de identidad.
-     */
+    moduleIdentifierLiteral: SENSOR_MODULE_IDENTIFIER,
+    operationCodeLiteral: VINCULATION_OPERATION_CODE,
+    correlationIdentifier: resolvedCorrelationIdentifier,
+    messageContentLiteral: `Vínculo institucional detectado para a partida [${activeCategorySpecificationLiteral}].`,
     semanticIntentTag: 'HUMAN_RESOURCE_ALLOCATION',
-    contextMetadataSnapshot: {
-      professionalNameLiteral,
+    contextMetadataSnapshot: Object.freeze({
+      professionalIdentityMaskLiteral: maskedProfessionalIdentityLiteral,
       targetCategoryLiteral: activeCategorySpecificationLiteral,
-      sourceColumnIndexQuantity: 2,
-    },
+      sourceColumnIndexQuantity: SOURCE_PROFESSIONAL_COLUMN_INDEX_QUANTITY,
+    }),
   });
 };

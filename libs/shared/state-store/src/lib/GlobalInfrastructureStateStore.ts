@@ -1,4 +1,5 @@
 /**
+ * @file libs/shared/state-store/src/lib/GlobalInfrastructureStateStore.ts
  * @section Shared State Store - Global Infrastructure State Orchestrator (SSOT)
  * @description Orquestador maestro del almacén reactivo global en cliente (Zustand).
  * Ensambla las rebanadas funcionales (UI, Reputación/Caché, Conectividad, Presencia y

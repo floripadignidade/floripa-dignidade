@@ -1,38 +1,25 @@
-// tests/tsconfig.lib.json
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../dist/out-tsc/tests",
-
-    /* --- ESTRATEGIA SOURCE-FIRST: Auditoría de Fuentes Pura --- */
     "composite": false,
     "noEmit": true,
     "declaration": false,
     "declarationMap": false,
-
-    /* --- INTEGRIDAD DE RESOLUCIÓN (Standard Next-Gen) --- */
     "target": "ES2022",
     "module": "Preserve",
     "moduleResolution": "bundler",
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
-
-    /* --- RIGOR DE IDENTIDAD (SRE Compliance) --- */
     "ignoreDeprecations": "5.0",
     "esModuleInterop": true,
     "skipLibCheck": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "jsx": "react-jsx",
-
-    /* --- ADN DEL ENTORNO DE PRUEBAS --- */
-    "types": ["node", "jest"],
+    "types": ["jest", "node", "react", "react-dom", "@testing-library/jest-dom"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
-
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.json"],
   "exclude": ["node_modules", "dist", "out-tsc", "../dist", "../node_modules"],
-
   "references": []
 }

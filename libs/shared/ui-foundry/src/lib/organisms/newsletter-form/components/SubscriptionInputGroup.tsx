@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Subscription Input Group (Atom)
- * @description Aparato especializado en la captura física del identificador de
- * comunicación ciudadana. Fusiona el campo de entrada táctil con el disparador
- * de conversión en una unidad atómica resiliente.
+ * @file SubscriptionInputGroup.tsx
+ * @section Shared UI Foundry - Subscription Input Group
+ * @description Componente especializado en la captura del correo electrónico ciudadano.
+ * Fusiona el campo de entrada táctil accesible con el disparador de envío en una unidad
+ * reactiva con telemetría SRE conforme a `TelemetrySignalSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Rendimiento y Mantenibilidad).
- * SANEADO Turbopack: Erradicación definitiva de extensiones '.js' a favor de Rutas Limpias (Extensionless).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -18,39 +18,46 @@ import React, { useCallback, useMemo } from 'react';
 import { Mail } from 'lucide-react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 
-/* 1. Infraestructura Core y Utilidades (Clean Paths) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
-
 import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
+import {
+  EmitTelemetrySignal,
+  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+} from '@floripa-dignidade/telemetry';
 
-/* 2. Átomos de Interacción (Clean Paths) */
 import { GlobalActionButton } from '../../../atoms/GlobalActionButton';
+
+const INPUT_GROUP_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'SUBSCRIPTION_INPUT_GROUP_ATOM',
+);
+
+const INPUT_FOCUSED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('INPUT_FIELD_FOCUSED');
 
 /**
  * @interface ISubscriptionInputGroupProperties
- * @description Contrato inmutable para la parametrización de la entrada de datos.
- * Sigue la norma ISO 11179 de Objeto + Propiedad + Representación.
+ * @description Contrato inmutable para la parametrización de la entrada de correo.
  */
 interface ISubscriptionInputGroupProperties {
   /** Referencia de registro de react-hook-form para el campo de comunicación. */
   readonly register: UseFormRegisterReturn;
   /** Indica si existe una transacción de red en curso. */
   readonly isExecutingBoolean: boolean;
-  /** Indica si la aduana de ADN detectó violaciones de formato. */
+  /** Indica si la validación detectó errores de formato. */
   readonly hasErrorBoolean: boolean;
-  /** Texto de sugerencia localizado para el hardware de entrada. */
+  /** Texto indicativo localizado para el campo de entrada. */
   readonly placeholderLiteral: string;
-  /** Etiqueta visual para el disparador de acción. */
+  /** Etiqueta visual para el botón de envío. */
   readonly buttonLabelLiteral: string;
-  /** Define el modo de visualización compacto (ej: Mobile vs Desktop Hero). */
+  /** Define el modo de visualización compacto. */
   readonly isMinimalVariantBoolean: boolean;
 }
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ATOM_IDENTIFIER = 'SUBSCRIPTION_INPUT_GROUP_ATOM';
-
 /**
- * Aparato encargado de la interacción primaria en el embudo de captación cívica.
+ * Grupo de entrada de correo electrónico y disparador de suscripción ciudadana.
  */
 export const SubscriptionInputGroup: React.FC<ISubscriptionInputGroupProperties> = ({
   register,
@@ -60,26 +67,21 @@ export const SubscriptionInputGroup: React.FC<ISubscriptionInputGroupProperties>
   buttonLabelLiteral,
   isMinimalVariantBoolean,
 }) => {
-  /**
-   * @section Gestión de Telemetría Sensorial
-   * Registra el inicio de interacción con el campo para análisis de fricción.
-   */
-  const handleInputFocusAction = useCallback(() => {
+  const handleInputFocusAction = useCallback((): void => {
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'INFO',
-      moduleIdentifierLiteral: ATOM_IDENTIFIER,
-      operationCodeLiteral: 'INPUT_FIELD_FOCUSED',
+      moduleIdentifierLiteral: INPUT_GROUP_MODULE_IDENTIFIER,
+      operationCodeLiteral: INPUT_FOCUSED_OPERATION_CODE,
       correlationIdentifier: GenerateCorrelationIdentifier(),
-      messageContentLiteral: 'Ciudadano inició interacción con el campo de email.',
+      messageContentLiteral: 'Ciudadano inició interacción con el campo de correo electrónico.',
       semanticIntentTag: 'UI_INTERACTION_START',
+      contextMetadataSnapshot: Object.freeze({
+        visualVariantLiteral: isMinimalVariantBoolean ? 'MINIMAL' : 'STANDARD',
+      }),
     });
-  }, []);
+  }, [isMinimalVariantBoolean]);
 
-  /**
-   * @section Arquitectura de Estilos (Atomic Performance)
-   * Memoizamos la composición de clases para proteger los 120 FPS en el hilo principal.
-   */
   const containerStylesLiteral = useMemo(
     () =>
       GlobalStyleClassMerger(
@@ -101,9 +103,17 @@ export const SubscriptionInputGroup: React.FC<ISubscriptionInputGroupProperties>
     [isMinimalVariantBoolean, hasErrorBoolean],
   );
 
+  const buttonStylesLiteral = useMemo(
+    () =>
+      GlobalStyleClassMerger(
+        'sm:w-auto font-black uppercase tracking-widest px-10',
+        isMinimalVariantBoolean ? 'py-3.5 text-xs' : 'py-5 text-sm',
+      ),
+    [isMinimalVariantBoolean],
+  );
+
   return (
     <div className={containerStylesLiteral}>
-      {/* 1. COMPONENTE SENSORIAL (Input Field) */}
       <div className="relative flex-grow group">
         <div
           className={GlobalStyleClassMerger(
@@ -121,23 +131,20 @@ export const SubscriptionInputGroup: React.FC<ISubscriptionInputGroupProperties>
           autoComplete="email"
           disabled={isExecutingBoolean}
           placeholder={placeholderLiteral}
+          aria-label={placeholderLiteral}
           onFocus={handleInputFocusAction}
           aria-invalid={hasErrorBoolean}
           className={inputStylesLiteral}
         />
       </div>
 
-      {/* 2. DISPARADOR DE ACCIÓN (Global Conversion Trigger) */}
       <GlobalActionButton
         type="submit"
         visualIntentConfigurationLiteral="CONVERSION"
         isExecutionLoadingBoolean={isExecutingBoolean}
         isPolymorphicBoolean={false}
         actionIdentifierLiteral="NEWSLETTER_CONVERSION_SUBMIT"
-        className={GlobalStyleClassMerger(
-          'sm:w-auto font-black uppercase tracking-widest px-10',
-          isMinimalVariantBoolean ? 'py-3.5 text-xs' : 'py-5 text-sm',
-        )}
+        externalClassName={buttonStylesLiteral}
       >
         <span>{buttonLabelLiteral}</span>
       </GlobalActionButton>

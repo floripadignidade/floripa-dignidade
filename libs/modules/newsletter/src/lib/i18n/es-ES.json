@@ -2,7 +2,8 @@
   "email": {
     "confirmationSubjectLiteral": "Confirma tu suscripción | Floripa Dignidade",
     "greetingLiteral": "Hola,",
-    "instructionLiteral": "Has solicitado unirte a nuestra red de transparencia. Tu código de verificación soberana es:",
+    "instructionLiteral": "Has solicitado unirte a nuestra red de transparencia. Confirma tu suscripción en el enlace siguiente o utiliza el código de verificación:",
+    "ctaButtonLiteral": "Confirmar mi suscripción",
     "trackingFooterLiteral": "ID de Seguimiento Forense:"
   }
 }

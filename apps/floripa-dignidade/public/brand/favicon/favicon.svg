@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Floripa Dignidade">
+  <circle cx="32" cy="32" r="30" fill="#003366"/>
+  <path d="M23 12 L21 30 M27 12 L28 29" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+  <path d="M23 13 Q15 22 9 28 M27 13 Q40 22 55 24" stroke="#4A90E2" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M8 31 L56 24" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="19" cy="37" r="2.8" fill="#FFFFFF"/>
+  <circle cx="32" cy="36" r="3.4" fill="#FFFFFF"/>
+  <circle cx="45" cy="35" r="2.8" fill="#FFFFFF"/>
+  <path d="M11 40 C16 49 23 53 31 53 M53 38 C48 48 41 53 33 53" stroke="#F5A623" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

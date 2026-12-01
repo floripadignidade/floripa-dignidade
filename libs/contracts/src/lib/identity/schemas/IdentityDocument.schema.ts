@@ -37,7 +37,7 @@ const CNPJ_SECOND_CHECK_DIGIT_WEIGHTS_COLLECTION: readonly number[] = [
  * @param weightsCollection - Matriz inmutable de pesos posicionales para el cálculo.
  * @returns {boolean} Verdadero si el dígito verificador coincide con el estándar fiscal.
  */
-const validateModulo11CheckDigitAction = (
+export const validateModulo11CheckDigitAction = (
   documentDigitsLiteral: string,
   weightsCollection: readonly number[],
 ): boolean => {

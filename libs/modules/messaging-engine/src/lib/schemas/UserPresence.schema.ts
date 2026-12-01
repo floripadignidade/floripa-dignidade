@@ -1,66 +1,70 @@
 /**
- * @section Messaging DNA - User Presence & Platform Schema
- * @description Define el contrato de disponibilidad y rastro de hardware.
- * Actúa como la fuente de verdad única para el ruteo de señales de vida.
+ * @file libs/modules/messaging-engine/src/lib/schemas/UserPresence.schema.ts
+ * @section Messaging Contracts - User Presence & Platform Schema (SSOT)
+ * @description Contrato Zod inmutable para el estado de disponibilidad en tiempo real,
+ * plataforma activa y token de suscripción Web Push, alineado con `public.user_presence_ledger`.
  *
- * Protocolo OEDP-V16.0 - Sovereign Identity & Contract Integrity.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 /**
- * Catálogo de Estados de Disponibilidad.
+ * Catálogo inmutable de estados de disponibilidad ciudadana.
  */
 export const AvailabilityStatusSchema = z
   .enum(['ONLINE', 'AWAY', 'DO_NOT_DISTURB', 'OFFLINE'])
-  .describe('Estado ontológico de disponibilidad en tiempo real.');
+  .describe('Estado de disponibilidad reportado en tiempo real.');
 
 /**
- * Identificador de Plataforma Activa.
- * 🛡️ Refactor: Sincronizado con estándares de detección de hardware.
+ * Clasificación de plataforma física de origen.
  */
 export const DevicePlatformSchema = z
-  .enum([
-    'WEB_DESKTOP',
-    'PWA_MOBILE_ANDROID',
-    'PWA_MOBILE_APPLE', // Sincronizado con el hardware sensor
-    'NATIVE_TABLET',
-  ])
-  .describe('Clasificación técnica del hardware de origen.');
+  .enum(['WEB_DESKTOP', 'PWA_MOBILE_ANDROID', 'PWA_MOBILE_APPLE', 'NATIVE_TABLET'])
+  .describe('Clasificación técnica del entorno de ejecución del cliente.');
 
 /**
- * @name UserPresenceSchema
- * @description ADN de presencia para sincronización vía Heartbeat.
+ * Contrato maestro inmutable para la actualización de presencia ciudadana.
  */
 export const UserPresenceSchema = z
   .object({
-    /** Referencia a la identidad soberana. */
-    citizenIdentifier: z.string().uuid().describe('UUID del ciudadano propietario del pulso.'),
-
+    citizenIdentifier: z
+      .string()
+      .uuid()
+      .describe('UUID v4 del ciudadano propietario del registro de presencia.'),
     currentAvailabilityStatus: AvailabilityStatusSchema.default('OFFLINE'),
-
-    /** Mensaje de contexto lingüístico. */
-    customStatusMessageLiteral: z.string().max(60).optional(),
-
+    customStatusMessageLiteral: z
+      .string()
+      .trim()
+      .max(60)
+      .optional()
+      .describe('Mensaje corto opcional de estado visible.'),
     lastActivePlatformLiteral: DevicePlatformSchema.optional(),
-
-    /** Token criptográfico para despacho de notificaciones. */
     activePushSubscriptionTokenSecret: z
       .string()
+      .trim()
+      .min(1)
       .optional()
-      .describe('Token único de suscripción para Push API.'),
-
-    isPresencePubliclyVisibleBoolean: z.boolean().default(true),
-
-    /** Marca temporal de sincronización (ISO 8601). */
-    lastHeartbeatTimestampISO: z.string().datetime(),
+      .describe('Token de suscripción para el canal Web Push PWA.'),
+    isPresencePubliclyVisibleBoolean: z
+      .boolean()
+      .default(true)
+      .describe('Indica si la presencia puede mostrarse a miembros autorizados.'),
+    lastHeartbeatTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de la última señal de vida.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de presencia y disponibilidad.');
 
-/**
- * --- EXPORTACIÓN DE CONTRATOS NOMINALES ---
- * 🛡️ Solución al Error TS2305
- */
+/** Tipo inmutable de presencia validada. */
 export type IUserPresence = z.infer<typeof UserPresenceSchema>;
+/** Tipo unión de estados de disponibilidad. */
 export type TAvailabilityStatus = z.infer<typeof AvailabilityStatusSchema>;
+/** Tipo unión de plataformas físicas soportadas. */
 export type TDevicePlatform = z.infer<typeof DevicePlatformSchema>;

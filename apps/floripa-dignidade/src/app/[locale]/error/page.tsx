@@ -23,14 +23,12 @@ import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { DEFAULT_LOCALE_IDENTIFIER, SupportedLocaleSchema } from '@floripa-dignidade/contracts';
 import { GlobalActionButton } from '@floripa-dignidade/shared-ui-foundry';
 import {
-  type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -59,19 +57,6 @@ interface IOperationalErrorPageProperties {
     readonly trace?: string | string[];
   }>;
 }
-
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | null,
-): CorrelationIdentifier => {
-  if (candidateIdentifier) {
-    const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-    if (validationResult.success) {
-      return validationResult.data;
-    }
-  }
-
-  return GenerateCorrelationIdentifier();
-};
 
 /**
  * Genera metadatos SEO localizados para la página de contingencia bloqueando indexación (`noindex`).
@@ -120,7 +105,7 @@ export default async function OperationalErrorPage(
   const { validatedErrorCodeLiteral, validatedTraceIdentifier } =
     ExtractValidatedErrorContext(resolvedSearchParameters);
 
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(validatedTraceIdentifier);
+  const correlationIdentifier = ResolveCorrelationIdentifier(validatedTraceIdentifier);
 
   return await TraceExecutionTime(
     ORCHESTRATOR_MODULE_IDENTIFIER,

@@ -1,12 +1,11 @@
 /**
+ * @file apps/floripa-dignidade/src/app/[locale]/logic/BuildFrontpageMetadata.ts
  * @section Frontpage Logic - Dynamic SEO & Hreflang Metadata Builder (Atom)
- * @description Construye dinámicamente los metadatos SEO, OpenGraph y enlaces `hreflang`
- * de la Frontpage a partir del catálogo único BCP 47 (`@floripa-dignidade/contracts`) y
- * del diccionario localizado resuelto por `LoadFrontpageDictionaries`, eliminando títulos
- * y descripciones hardcodeadas en un solo idioma (ADR 0030 / `seo-performance.md`).
+ * @description Construye metadatos SEO, enlace canónico, OpenGraph (`locale` normalizado)
+ * y mapa `hreflang` para cualquier código BCP 47 habilitado desde `@floripa-dignidade/contracts`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
- * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010 (Mantenibilidad y Portabilidad).
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -23,10 +22,7 @@ import {
 import { LoadFrontpageDictionaries } from './LoadFrontpageDictionaries';
 
 /**
- * Genera metadatos SEO localizados y etiquetas `hreflang` dinámicas para la Frontpage.
- *
- * @param rawLocaleIdentifierLiteral - Segmento `[locale]` recibido en la ruta solicitada.
- * @returns {Promise<Metadata>} Contrato de metadatos Next.js 16 validado y localizado.
+ * Genera metadatos SEO localizados y mapa dinámico `hreflang` para la portada principal.
  */
 export const BuildFrontpageMetadata = async (
   rawLocaleIdentifierLiteral: string,
@@ -44,20 +40,19 @@ export const BuildFrontpageMetadata = async (
   }
   alternateLanguagesMapping['x-default'] = `/${DEFAULT_LOCALE_IDENTIFIER}`;
 
-  const localizedTitleLiteral = `${localizedContent.hero.headlineMainLiteral} ${localizedContent.hero.headlineAccentLiteral} | Floripa Dignidade`;
-  const localizedDescriptionLiteral = localizedContent.hero.descriptionLiteral;
+  const localizedTitleLiteral = `${localizedContent.hero.headlineMainLiteral} ${localizedContent.hero.headlineAccentLiteral}`;
 
   return {
     title: localizedTitleLiteral,
-    description: localizedDescriptionLiteral,
+    description: localizedContent.hero.descriptionLiteral,
     alternates: {
       canonical: `/${resolvedLocaleLiteral}`,
       languages: alternateLanguagesMapping,
     },
     openGraph: {
       title: localizedTitleLiteral,
-      description: localizedDescriptionLiteral,
-      locale: resolvedLocaleLiteral.replace('-', '_'),
+      description: localizedContent.hero.descriptionLiteral,
+      locale: resolvedLocaleLiteral.replace(/-/g, '_'),
       type: 'website',
     },
   };

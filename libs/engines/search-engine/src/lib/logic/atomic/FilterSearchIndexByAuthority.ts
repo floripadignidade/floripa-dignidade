@@ -1,9 +1,10 @@
 /**
+ * @file libs/engines/search-engine/src/lib/logic/atomic/FilterSearchIndexByAuthority.ts
  * @section Search Engine Logic - Search Index RBAC Filter (Atom)
  * @description Átomo de seguridad encargado de purgar el índice de búsqueda antes del
  * algoritmo difuso (Security by Design). Valida el rol solicitante contra
  * `SearchAuthorityRoleSchema`, aplica comparación jerárquica Fail-Closed mediante
- * `ResolveSearchAuthorityRank` y emite trazabilidad SRE conforme a `TelemetrySignalSchema`.
+ * `ResolveSearchAuthorityRank`, propaga correlación distribuida y emite telemetría SRE.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -15,12 +16,12 @@
 import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 import {
@@ -53,14 +54,16 @@ const FAIL_CLOSED_REQUIRED_RANK_NUMERIC = 1000;
  *
  * @param indexCollection - Colección inmutable de entidades candidatas del índice de búsqueda.
  * @param actorRoleLiteral - Nivel de autoridad institucional del usuario que consulta.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional propagado del flujo superior.
  * @returns {ISearchableEntity[]} Colección autorizada lista para ser procesada por Fuse.js.
  * @throws {ValidationException} Si `actorRoleLiteral` incumple el contrato `SearchAuthorityRoleSchema`.
  */
 export const FilterSearchIndexByAuthority = (
   indexCollection: readonly ISearchableEntity[],
   actorRoleLiteral: SearchAuthorityRole,
+  correlationIdentifierFallback?: string,
 ): ISearchableEntity[] => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
   const roleValidationResult = SearchAuthorityRoleSchema.safeParse(actorRoleLiteral);
 
   if (!roleValidationResult.success) {

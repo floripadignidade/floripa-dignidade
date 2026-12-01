@@ -1,9 +1,10 @@
 /**
+ * @file libs/modules/newsletter/src/lib/logic/atomic/SavePendingSubscriptionToSupabase.ts
  * @section Newsletter Logic - Pending Subscription Persistence Orchestrator
- * @description Orquesta la validación de contrato de entrada, protección de privacidad
- * LGPD (enmascaramiento de correo en telemetría), resolución segura de credenciales
- * mediante `@floripa-dignidade/environment-validator`, inserción en Supabase PostgREST
- * y emisión de trazas conformes a `TelemetrySignalSchema`.
+ * @description Orquesta la validación de contrato de entrada, protección LGPD
+ * (enmascaramiento de correo en telemetría), resolución de credenciales mediante
+ * `ValidateEnvironmentContract`, persistencia idempotente en Supabase PostgREST y
+ * emisión de trazas conformes a `TelemetrySignalSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
@@ -21,17 +22,15 @@ import {
 import { MaskCitizenIdentity } from '@floripa-dignidade/shared-utility';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
   ModuleIdentifierSchema,
-  type OperationCode,
   OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
 import { InsertPendingSubscriberRecord } from './InsertPendingSubscriberRecord';
+import type { TPendingSubscriptionOutcome } from './ResolveExistingSubscriberConflict';
 import {
   type ISavePendingSubscriptionParameters,
   SavePendingSubscriptionParametersSchema,
@@ -39,52 +38,35 @@ import {
 
 export type { ISavePendingSubscriptionParameters };
 
-const PERSISTENCE_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+const PERSISTENCE_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
   'NEWSLETTER_CLOUD_PERSISTENCE_ATOM',
 );
-
-const INSERTION_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'EXECUTE_CLOUD_LEDGER_INSERTION',
-);
-
-const INSERTION_SUCCESS_OPERATION_CODE: OperationCode =
-  OperationCodeSchema.parse('CLOUD_INSERTION_NOMINAL');
-
-const INSERTION_FAULT_OPERATION_CODE: OperationCode =
-  OperationCodeSchema.parse('CLOUD_PERSISTENCE_FAULT');
-
-const VALIDATION_FAILURE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const INSERTION_TRACE_OPERATION_CODE = OperationCodeSchema.parse('EXECUTE_CLOUD_LEDGER_INSERTION');
+const INSERTION_SUCCESS_OPERATION_CODE = OperationCodeSchema.parse('CLOUD_INSERTION_NOMINAL');
+const INSERTION_FAULT_OPERATION_CODE = OperationCodeSchema.parse('CLOUD_PERSISTENCE_FAULT');
+const VALIDATION_FAILURE_OPERATION_CODE = OperationCodeSchema.parse(
   'PENDING_SUBSCRIPTION_CONTRACT_VIOLATION',
 );
 
 /**
- * Valida, protege bajo LGPD y persiste un registro de suscripción en estado `PENDING_VERIFICATION`.
- *
- * @param parametersSnapshot - Correo del ciudadano, token de verificación, idioma BCP 47 y correlación.
- * @returns {Promise<void>} Resuelve cuando el registro ha sido persistido en Supabase.
- * @throws {ValidationException} Si los parámetros incumplen el esquema de entrada.
- * @throws {GlobalBaseException} Si falla la resolución de entorno o la inserción remota.
+ * Valida, protege bajo LGPD y persiste un registro de suscripción pendiente en Supabase.
  */
 export const SavePendingSubscriptionToSupabase = async (
   parametersSnapshot: ISavePendingSubscriptionParameters,
-): Promise<void> => {
+): Promise<TPendingSubscriptionOutcome> => {
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    parametersSnapshot?.correlationIdentifier,
+  );
   const parametersValidationResult =
     SavePendingSubscriptionParametersSchema.safeParse(parametersSnapshot);
 
   if (!parametersValidationResult.success) {
-    const fallbackCorrelationResult = CorrelationIdentifierSchema.safeParse(
-      parametersSnapshot?.correlationIdentifier,
-    );
-    const safeCorrelationIdentifier: CorrelationIdentifier = fallbackCorrelationResult.success
-      ? fallbackCorrelationResult.data
-      : GenerateCorrelationIdentifier();
-
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'WARNING',
       moduleIdentifierLiteral: PERSISTENCE_MODULE_IDENTIFIER,
       operationCodeLiteral: VALIDATION_FAILURE_OPERATION_CODE,
-      correlationIdentifier: safeCorrelationIdentifier,
+      correlationIdentifier,
       messageContentLiteral:
         'Solicitud de persistencia de suscripción rechazada por violación de contrato.',
       semanticIntentTag: 'NEWSLETTER_PERSISTENCE_CONTRACT_VIOLATION',
@@ -95,20 +77,17 @@ export const SavePendingSubscriptionToSupabase = async (
 
     throw new ValidationException('CONTRATO_PERSISTENCIA_SUSCRIPCION_INVALIDO', {
       validationIssuesCollection: parametersValidationResult.error.flatten(),
-      correlationIdentifier: safeCorrelationIdentifier,
+      correlationIdentifier,
     });
   }
 
   const validatedParameters = parametersValidationResult.data;
-  const correlationIdentifier: CorrelationIdentifier = CorrelationIdentifierSchema.parse(
-    validatedParameters.correlationIdentifier,
-  );
 
   return await TraceExecutionTime(
     PERSISTENCE_MODULE_IDENTIFIER,
     INSERTION_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async (): Promise<void> => {
+    async (): Promise<TPendingSubscriptionOutcome> => {
       const maskedCitizenIdentityLiteral = await MaskCitizenIdentity({
         rawIdentityLiteral: validatedParameters.emailAddressLiteral,
         maskingStrategyLiteral: 'ELECTRONIC_MAIL',
@@ -118,9 +97,9 @@ export const SavePendingSubscriptionToSupabase = async (
         const {
           SUPABASE_URL: supabaseBaseUrlLiteral,
           SUPABASE_SERVICE_ROLE_KEY: serviceRoleKeySecret,
-        } = await ValidateEnvironmentContract();
+        } = await ValidateEnvironmentContract(correlationIdentifier);
 
-        await InsertPendingSubscriberRecord({
+        const persistenceOutcomeLiteral = await InsertPendingSubscriberRecord({
           supabaseBaseUrlLiteral,
           serviceRoleKeySecret,
           emailAddressLiteral: validatedParameters.emailAddressLiteral,
@@ -135,14 +114,17 @@ export const SavePendingSubscriptionToSupabase = async (
           moduleIdentifierLiteral: PERSISTENCE_MODULE_IDENTIFIER,
           operationCodeLiteral: INSERTION_SUCCESS_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral: 'TELEMETRY.SIGNALS.END_PROCESS',
+          messageContentLiteral: 'Estado de suscripción pendiente consolidado en Supabase.',
           semanticIntentTag: 'NEWSLETTER_PENDING_SUBSCRIPTION_PERSISTED',
           contextMetadataSnapshot: Object.freeze({
             targetTableLiteral: 'newsletter_subscribers',
             localeIdentifierLiteral: validatedParameters.localeIdentifier,
             maskedCitizenIdentityLiteral,
+            persistenceOutcomeLiteral,
           }),
         });
+
+        return persistenceOutcomeLiteral;
       } catch (caughtExecutionError: unknown) {
         const errorDescriptionLiteral =
           caughtExecutionError instanceof Error

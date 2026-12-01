@@ -1,11 +1,12 @@
 /**
+ * @file libs/engines/data-ingestion-engine/src/index.ts
  * @section Municipal Open Data & Fiscal Ingestion - Package Master Barrel
  * @description Único punto de exportación autorizado para el motor de ingestión
  * y normalización de datos abiertos municipales e indicadores de gasto público.
  * Expone el orquestador de sincronización fiscal, los esquemas de validación de
  * parámetros y re-exporta los contratos de datos presupuestarios institucionales.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad y Mantenibilidad).
  *
  * @author Raz Podestá - MetaShark Tech
@@ -31,22 +32,22 @@ export type { ISyncMunicipalityExpenditureParameters } from './lib/logic/orchest
 
 /**
  * @section 2. Contratos Centralizados de Dominio Presupuestario
- * Re-exportación de contratos de Verdad Única (SSOT) para garantizar compatibilidad
- * absoluta y desacoplamiento en las aplicaciones consumidoras del ecosistema.
+ * Re-exportación nominal de contratos de Única Fuente de Verdad (SSOT) para garantizar
+ * compatibilidad y desacoplamiento en las aplicaciones consumidoras del ecosistema.
  */
 export {
-  PublicExpenditureSchema,
-  PublicExpenditureIdentifierSchema,
-  ProviderTaxIdentifierSchema,
-  TerritorialTechnicalIdentifierSchema,
+  ExpenditureAuditMetadataSchema,
   FunctionalCategorySchema,
   ProviderMetadataSchema,
-  ExpenditureAuditMetadataSchema,
+  ProviderTaxIdentifierSchema,
+  PublicExpenditureIdentifierSchema,
+  PublicExpenditureSchema,
+  TerritorialTechnicalIdentifierSchema,
 } from '@floripa-dignidade/contracts';
 
 export type {
   IPublicExpenditure,
-  TPublicExpenditureIdentifier,
   TProviderTaxIdentifier,
+  TPublicExpenditureIdentifier,
   TTerritorialTechnicalIdentifier,
 } from '@floripa-dignidade/contracts';

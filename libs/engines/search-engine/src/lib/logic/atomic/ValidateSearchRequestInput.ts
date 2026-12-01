@@ -1,8 +1,10 @@
 /**
+ * @file libs/engines/search-engine/src/lib/logic/atomic/ValidateSearchRequestInput.ts
  * @section Search Engine Logic - Search Request Input Validator (Atom)
  * @description Átomo encargado exclusivamente de validar y purificar los parámetros
- * de entrada de una consulta de búsqueda difusa contra `ExecuteFuzzySearchParametersSchema`,
- * emitiendo telemetría forense SRE y lanzando `ValidationException` ante datos malformados.
+ * de entrada de una consulta de búsqueda difusa (incluyendo `maximumResultsLimitQuantity`)
+ * contra `ExecuteFuzzySearchParametersSchema`, emitiendo telemetría SRE y lanzando
+ * `ValidationException` ante datos malformados.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -37,13 +39,14 @@ const INPUT_VALIDATION_ERROR_OPERATION_CODE: OperationCode = OperationCodeSchema
 );
 
 /**
- * Valida perimetralmente la consulta de búsqueda, la colección del índice y el rol institucional.
+ * Valida perimetralmente la consulta de búsqueda, el índice, el rol institucional y el límite.
  *
  * @param searchQueryLiteral - Cadena de texto de búsqueda ingresada por el ciudadano.
  * @param completeIndexCollection - Colección de entidades del índice a auditar.
  * @param authenticatedUserAuthorityRole - Rango de autoridad del solicitante.
  * @param correlationIdentifier - Identificador UUID v4 de correlación forense.
- * @returns {IExecuteFuzzySearchParameters} Parámetros de búsqueda certificados y purificados por Zod.
+ * @param maximumResultsLimitQuantity - Límite máximo opcional de resultados (`1..100`).
+ * @returns {IExecuteFuzzySearchParameters} Parámetros certificados y purificados por Zod.
  * @throws {ValidationException} Si los parámetros incumplen el contrato estructural.
  */
 export const ValidateSearchRequestInput = (
@@ -51,12 +54,14 @@ export const ValidateSearchRequestInput = (
   completeIndexCollection: readonly ISearchableEntity[],
   authenticatedUserAuthorityRole: SearchAuthorityRole,
   correlationIdentifier: CorrelationIdentifier,
+  maximumResultsLimitQuantity?: number,
 ): IExecuteFuzzySearchParameters => {
   const validationResultSnapshot = ExecuteFuzzySearchParametersSchema.safeParse({
     searchQueryLiteral,
     completeIndexCollection,
     authenticatedUserAuthorityRole,
     correlationIdentifier,
+    ...(maximumResultsLimitQuantity !== undefined && { maximumResultsLimitQuantity }),
   });
 
   if (!validationResultSnapshot.success) {

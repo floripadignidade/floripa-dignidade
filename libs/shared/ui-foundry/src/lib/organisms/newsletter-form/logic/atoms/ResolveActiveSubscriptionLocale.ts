@@ -1,12 +1,12 @@
 /**
- * @section Shared UI Foundry - Active Locale Resolver (Atom)
- * @description Átomo de lógica pura encargado de determinar el código BCP 47 activo
- * para solicitudes de suscripción en cualquier aplicación consumidora (Next.js App Router,
- * CMS o SPAs independientes). Prioriza el segmento de ruta localizado sobre el atributo
- * `<html lang>` y consulta dinámicamente `SUPPORTED_LOCALES_REGISTRY` (`@floripa-dignidade/contracts`).
+ * @file ResolveActiveSubscriptionLocale.ts
+ * @section Shared UI Foundry - Active Locale Resolver
+ * @description Determina de forma determinista el código BCP 47 activo para
+ * solicitudes de suscripción priorizando override explícito, segmento de ruta,
+ * `<html lang>`, `navigator.language` y `DEFAULT_LOCALE_IDENTIFIER`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
- * Normas: BCP 47 (RFC 5646), ISO 639-1, ISO/IEC 11179 e ISO/IEC 25010 (Mantenibilidad).
+ * Normas: BCP 47 (RFC 5646), ISO 639-1, ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -27,7 +27,6 @@ const findExactActiveLocale = (lowerCasedTagLiteral: string): TSupportedLocale |
       entrySnapshot.isEnabledBoolean &&
       entrySnapshot.localeCodeLiteral.toLowerCase() === lowerCasedTagLiteral,
   );
-
   return exactActiveEntry !== undefined
     ? SupportedLocaleSchema.parse(exactActiveEntry.localeCodeLiteral)
     : null;
@@ -37,15 +36,11 @@ const findPlannedLocaleFallback = (lowerCasedTagLiteral: string): TSupportedLoca
   const plannedCatalogedEntry = SUPPORTED_LOCALES_REGISTRY.find(
     (entrySnapshot) => entrySnapshot.localeCodeLiteral.toLowerCase() === lowerCasedTagLiteral,
   );
-
-  if (plannedCatalogedEntry === undefined) {
-    return null;
-  }
+  if (plannedCatalogedEntry === undefined) return null;
 
   const fallbackValidation = SupportedLocaleSchema.safeParse(
     plannedCatalogedEntry.fallbackLocaleIdentifier,
   );
-
   return fallbackValidation.success ? fallbackValidation.data : null;
 };
 
@@ -53,26 +48,17 @@ const resolveCatalogedLocaleCandidate = (
   rawCandidateLiteral: string | undefined,
   isCompoundBaseFallbackAllowedBoolean: boolean,
 ): TSupportedLocale | null => {
-  if (!rawCandidateLiteral || rawCandidateLiteral.trim() === '') {
-    return null;
-  }
+  if (!rawCandidateLiteral || rawCandidateLiteral.trim() === '') return null;
 
   const lowerCasedTagLiteral = rawCandidateLiteral.trim().replace(/_/g, '-').toLowerCase();
-
   const exactLocaleMatch = findExactActiveLocale(lowerCasedTagLiteral);
-  if (exactLocaleMatch !== null) {
-    return exactLocaleMatch;
-  }
+  if (exactLocaleMatch !== null) return exactLocaleMatch;
 
   const plannedLocaleFallback = findPlannedLocaleFallback(lowerCasedTagLiteral);
-  if (plannedLocaleFallback !== null) {
-    return plannedLocaleFallback;
-  }
+  if (plannedLocaleFallback !== null) return plannedLocaleFallback;
 
   const isPureBaseCodeBoolean = ISO_639_BASE_CODE_REGEX.test(lowerCasedTagLiteral);
-  if (!isPureBaseCodeBoolean && !isCompoundBaseFallbackAllowedBoolean) {
-    return null;
-  }
+  if (!isPureBaseCodeBoolean && !isCompoundBaseFallbackAllowedBoolean) return null;
 
   const baseLanguageCodeLiteral = lowerCasedTagLiteral.split('-')[0] ?? '';
   const baseLanguageActiveEntry = SUPPORTED_LOCALES_REGISTRY.find(
@@ -80,54 +66,22 @@ const resolveCatalogedLocaleCandidate = (
       entrySnapshot.isEnabledBoolean &&
       entrySnapshot.iso639LanguageCodeLiteral.toLowerCase() === baseLanguageCodeLiteral,
   );
-
   return baseLanguageActiveEntry !== undefined
     ? SupportedLocaleSchema.parse(baseLanguageActiveEntry.localeCodeLiteral)
     : null;
 };
 
-const validateExplicitLocaleOverride = (
-  explicitLocaleOverride: TSupportedLocale | undefined,
-): TSupportedLocale | null => {
-  if (explicitLocaleOverride === undefined) {
-    return null;
-  }
-
-  const overrideValidation = SupportedLocaleSchema.safeParse(explicitLocaleOverride);
-  return overrideValidation.success ? overrideValidation.data : null;
-};
-
-const extractRouteFirstSegmentLiteral = (): string | undefined => {
-  if (typeof globalThis === 'undefined' || !('location' in globalThis)) {
-    return undefined;
-  }
-
-  return globalThis.location.pathname?.split('/').filter(Boolean)[0];
-};
-
-const extractDocumentLanguageLiteral = (): string | undefined => {
-  if (typeof globalThis === 'undefined' || !('document' in globalThis)) {
-    return undefined;
-  }
-
-  return globalThis.document.documentElement?.lang;
-};
-
-const extractNavigatorLanguageLiteral = (): string | undefined => {
-  if (typeof globalThis === 'undefined' || !('navigator' in globalThis)) {
-    return undefined;
-  }
-
-  return globalThis.navigator.language;
-};
+const extractRuntimeLocaleCandidates = (): readonly (string | undefined)[] => [
+  typeof globalThis !== 'undefined' && 'document' in globalThis
+    ? globalThis.document.documentElement?.lang
+    : undefined,
+  typeof globalThis !== 'undefined' && 'navigator' in globalThis
+    ? globalThis.navigator.language
+    : undefined,
+];
 
 /**
- * Resuelve de forma determinista el idioma activo BCP 47 siguiendo la cascada:
- * 1. Override explícito del consumidor validado contra `SupportedLocaleSchema`.
- * 2. Primer segmento de ruta (`/pt-BR/...`, evitando falsos positivos en slugs).
- * 3. Atributo `<html lang="...">` del documento activo.
- * 4. Idioma principal del navegador (`navigator.language`).
- * 5. `DEFAULT_LOCALE_IDENTIFIER` del registro SSOT.
+ * Resuelve de forma determinista el idioma activo BCP 47 habilitado en `SUPPORTED_LOCALES_REGISTRY`.
  *
  * @param explicitLocaleOverride - Código BCP 47 opcional provisto por el consumidor.
  * @returns {TSupportedLocale} Código BCP 47 habilitado y sellado nominalmente.
@@ -135,29 +89,22 @@ const extractNavigatorLanguageLiteral = (): string | undefined => {
 export const ResolveActiveSubscriptionLocale = (
   explicitLocaleOverride?: TSupportedLocale,
 ): TSupportedLocale => {
-  const validatedOverride = validateExplicitLocaleOverride(explicitLocaleOverride);
-  if (validatedOverride !== null) {
-    return validatedOverride;
+  if (explicitLocaleOverride !== undefined) {
+    const overrideValidation = SupportedLocaleSchema.safeParse(explicitLocaleOverride);
+    if (overrideValidation.success) return overrideValidation.data;
   }
 
-  const routeLocaleMatch = resolveCatalogedLocaleCandidate(
-    extractRouteFirstSegmentLiteral(),
-    false,
-  );
-  if (routeLocaleMatch !== null) {
-    return routeLocaleMatch;
-  }
+  const routeFirstSegmentLiteral =
+    typeof globalThis !== 'undefined' && 'location' in globalThis
+      ? globalThis.location.pathname?.split('/').filter(Boolean)[0]
+      : undefined;
 
-  const secondaryCandidatesCollection = [
-    extractDocumentLanguageLiteral(),
-    extractNavigatorLanguageLiteral(),
-  ];
+  const routeLocaleMatch = resolveCatalogedLocaleCandidate(routeFirstSegmentLiteral, false);
+  if (routeLocaleMatch !== null) return routeLocaleMatch;
 
-  for (const candidateLiteral of secondaryCandidatesCollection) {
+  for (const candidateLiteral of extractRuntimeLocaleCandidates()) {
     const resolvedLocale = resolveCatalogedLocaleCandidate(candidateLiteral, true);
-    if (resolvedLocale !== null) {
-      return resolvedLocale;
-    }
+    if (resolvedLocale !== null) return resolvedLocale;
   }
 
   return DEFAULT_LOCALE_IDENTIFIER;

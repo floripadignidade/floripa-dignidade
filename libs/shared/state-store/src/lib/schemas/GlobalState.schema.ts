@@ -1,4 +1,5 @@
 /**
+ * @file libs/shared/state-store/src/lib/schemas/GlobalState.schema.ts
  * @section Shared State Store - Global State Schema Orchestrator (SSOT)
  * @description Única Fuente de Verdad (SSOT) que ensambla y re-exporta los contratos
  * inmutables del almacén global de estado (UI, Preferencias BCP 47, Identidad, Presencia,
@@ -24,12 +25,10 @@ import {
   CredibilityIdentityStateSchema,
   StateCitizenIdentifierSchema,
   StateGroupIdentifierSchema,
+  type TAvailabilityStatus,
+  type TStateCitizenIdentifier,
+  type TStateGroupIdentifier,
   UserPresenceStateSchema,
-} from './atoms/StateIdentityAndPresence.schema';
-import type {
-  TAvailabilityStatus,
-  TStateCitizenIdentifier,
-  TStateGroupIdentifier,
 } from './atoms/StateIdentityAndPresence.schema';
 import {
   UiNavigationStateSchema,
@@ -46,8 +45,8 @@ export {
   StateGroupIdentifierSchema,
   SyncSentryStateSchema,
   UiNavigationStateSchema,
-  UserPresenceStateSchema,
   UserPreferenceStateSchema,
+  UserPresenceStateSchema,
 };
 
 export type { TAvailabilityStatus, TStateCitizenIdentifier, TStateGroupIdentifier };

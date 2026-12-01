@@ -1,12 +1,12 @@
 /**
- * @section User Management and Identity - Authority Calculator Orchestrator
- * @description Orquestador encargado de computar el coeficiente bayesiano de autoridad
- * institucional cruzando proveedor de origen, verificación documental y antigüedad.
- * Aplica validación Zod en entrada y salida, normalización decimal determinista y
- * trazabilidad forense SRE bajo arquitectura Source-First.
+ * @file libs/modules/identity/src/lib/logic/atomic/CalculateIdentityAuthority.ts
+ * @section User Management and Identity - Authority Calculator (Atom)
+ * @description Orquestador de cálculo para el coeficiente de autoridad institucional (`0.1..1.0`)
+ * cruzando proveedor de origen, verificación documental y antigüedad, con enmascaramiento LGPD
+ * de identificadores UUID en trazas y reporte forense único.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Precisión).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -25,14 +25,11 @@ import {
 } from '@floripa-dignidade/exceptions';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
   ModuleIdentifierSchema,
-  type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -40,30 +37,21 @@ import { AUTHORITY_WEIGHT_GROUND_TRUTH } from '../../constants/AuthorityWeightGr
 import { CalculateIdentitySeniorityBonus } from './CalculateIdentitySeniorityBonus';
 import { MapIdentityAuthorityBonuses } from './MapIdentityAuthorityBonuses';
 
-const ORCHESTRATOR_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+const ORCHESTRATOR_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
   'IDENTITY_AUTHORITY_CALCULATOR_ORCHESTRATOR',
 );
-
-const COMPUTATION_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const COMPUTATION_TRACE_OPERATION_CODE = OperationCodeSchema.parse(
   'EXECUTE_AUTHORITY_WEIGHT_COMPUTATION',
 );
-
-const COMPUTATION_SUCCESS_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const COMPUTATION_SUCCESS_OPERATION_CODE = OperationCodeSchema.parse(
   'AUTHORITY_COMPUTATION_SUCCESS',
 );
-
-const COMPUTATION_FAULT_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'AUTHORITY_ENGINE_CRITICAL_FAULT',
-);
-
 const PRECISION_ROUNDING_FACTOR_NUMERIC = 10000;
 
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
+const maskOpaqueUuidLiteral = (rawIdentifierLiteral: string): string =>
+  rawIdentifierLiteral.length >= 12
+    ? `${rawIdentifierLiteral.slice(0, 8)}...${rawIdentifierLiteral.slice(-4)}`
+    : 'ID_PROTECTED';
 
 const computeNormalizedAuthorityCoefficientNumeric = (
   rawAccumulatedScoreNumeric: number,
@@ -81,20 +69,44 @@ const computeNormalizedAuthorityCoefficientNumeric = (
   );
 };
 
+const handleAuthorityComputationErrorAction = (
+  caughtExecutionError: unknown,
+  parametersSnapshot: IIdentityAuthorityAuditParameters,
+  correlationIdentifier: CorrelationIdentifier,
+): GlobalBaseException => {
+  if (caughtExecutionError instanceof GlobalBaseException) {
+    return caughtExecutionError;
+  }
+
+  const normalizedException = new InternalSystemException('AUTHORITY_ENGINE_CRITICAL_FAULT', {
+    originalErrorLiteral:
+      caughtExecutionError instanceof Error
+        ? caughtExecutionError.message
+        : String(caughtExecutionError),
+    correlationIdentifier,
+    targetIdentityMaskLiteral: parametersSnapshot?.identityIdentifier
+      ? maskOpaqueUuidLiteral(parametersSnapshot.identityIdentifier)
+      : 'UNKNOWN_IDENTITY',
+  });
+
+  ReportForensicException(normalizedException, correlationIdentifier);
+  return normalizedException;
+};
+
 /**
  * Ejecuta el cálculo integral del coeficiente de autoridad institucional de una identidad.
  *
  * @param parametersSnapshot - Datos validados de origen, verificación legal y activación.
  * @param correlationIdentifierFallback - Identificador UUID v4 opcional para propagar correlación.
  * @returns {Promise<IIdentityAuthorityResult>} Resultado certificado e inmutable entre `0.1` y `1.0`.
- * @throws {ValidationException} Si los parámetros de entrada incumplen `IdentityAuthorityAuditSchema`.
- * @throws {InternalSystemException} Si ocurre un fallo inesperado durante el cálculo o sellado.
+ * @throws {ValidationException} Si los parámetros incumplen `IdentityAuthorityAuditSchema`.
+ * @throws {InternalSystemException} Si ocurre un fallo inesperado durante el cálculo.
  */
 export const CalculateIdentityAuthority = async (
   parametersSnapshot: IIdentityAuthorityAuditParameters,
   correlationIdentifierFallback?: string,
 ): Promise<IIdentityAuthorityResult> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     ORCHESTRATOR_MODULE_IDENTIFIER,
@@ -106,30 +118,27 @@ export const CalculateIdentityAuthority = async (
           IdentityAuthorityAuditSchema.safeParse(parametersSnapshot);
 
         if (!parametersValidationResult.success) {
-          throw new ValidationException('AUTHORITY_AUDIT_DNA_CORRUPTED', {
+          const validationException = new ValidationException('AUTHORITY_AUDIT_DNA_CORRUPTED', {
             validationIssuesCollection: parametersValidationResult.error.flatten(),
             correlationIdentifier,
           });
+          ReportForensicException(validationException, correlationIdentifier);
+          throw validationException;
         }
 
         const validatedIdentitySnapshot = parametersValidationResult.data;
-
         const providerAndLegalBonusNumeric = MapIdentityAuthorityBonuses({
           socialProviderIdentifier: validatedIdentitySnapshot.socialProviderIdentifier,
           isIdentityLegallyVerifiedBoolean:
             validatedIdentitySnapshot.isIdentityLegallyVerifiedBoolean,
         });
-
         const { seniorityBonusNumeric, daysSinceActivationQuantity } =
           CalculateIdentitySeniorityBonus(validatedIdentitySnapshot.occurrenceTimestampISO);
 
-        const rawAccumulatedScoreNumeric =
-          AUTHORITY_WEIGHT_GROUND_TRUTH.BASE_ANONYMOUS_TRUST_WEIGHT_NUMERIC +
-          providerAndLegalBonusNumeric +
-          seniorityBonusNumeric;
-
         const authorityCoefficientNumeric = computeNormalizedAuthorityCoefficientNumeric(
-          rawAccumulatedScoreNumeric,
+          AUTHORITY_WEIGHT_GROUND_TRUTH.BASE_ANONYMOUS_TRUST_WEIGHT_NUMERIC +
+            providerAndLegalBonusNumeric +
+            seniorityBonusNumeric,
         );
 
         const purifiedAuthorityResultSnapshot = IdentityAuthorityResultSchema.parse({
@@ -147,7 +156,9 @@ export const CalculateIdentityAuthority = async (
           messageContentLiteral: 'Cálculo de autoridad institucional finalizado de forma nominal.',
           semanticIntentTag: 'IDENTITY_TRUST_CALCULATION',
           contextMetadataSnapshot: Object.freeze({
-            identityIdentifier: validatedIdentitySnapshot.identityIdentifier,
+            identityMaskLiteral: maskOpaqueUuidLiteral(
+              validatedIdentitySnapshot.identityIdentifier,
+            ),
             finalScoreNumeric: authorityCoefficientNumeric,
             daysActiveQuantity: daysSinceActivationQuantity,
           }),
@@ -155,40 +166,11 @@ export const CalculateIdentityAuthority = async (
 
         return Object.freeze(purifiedAuthorityResultSnapshot);
       } catch (caughtExecutionError: unknown) {
-        if (caughtExecutionError instanceof ValidationException) {
-          ReportForensicException(caughtExecutionError, correlationIdentifier);
-          throw caughtExecutionError;
-        }
-
-        const normalizedException =
-          caughtExecutionError instanceof GlobalBaseException
-            ? caughtExecutionError
-            : new InternalSystemException('AUTHORITY_ENGINE_CRITICAL_FAULT', {
-                originalErrorLiteral:
-                  caughtExecutionError instanceof Error
-                    ? caughtExecutionError.message
-                    : String(caughtExecutionError),
-                correlationIdentifier,
-                targetIdentityIdentifier:
-                  parametersSnapshot?.identityIdentifier ?? 'UNKNOWN_IDENTITY',
-              });
-
-        void EmitTelemetrySignal({
-          occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
-          operationCodeLiteral: COMPUTATION_FAULT_OPERATION_CODE,
+        throw handleAuthorityComputationErrorAction(
+          caughtExecutionError,
+          parametersSnapshot,
           correlationIdentifier,
-          messageContentLiteral:
-            'Fallo crítico durante el cálculo de autoridad institucional de identidad.',
-          semanticIntentTag: 'IDENTITY_AUTHORITY_CALCULATION_FAULT',
-          contextMetadataSnapshot: Object.freeze({
-            ...normalizedException.runtimeContextSnapshot,
-          }),
-        });
-
-        ReportForensicException(normalizedException, correlationIdentifier);
-        throw normalizedException;
+        );
       }
     },
   );

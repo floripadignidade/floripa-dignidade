@@ -1,119 +1,143 @@
 /**
+ * @file libs/engines/financial-ingestion-engine/src/lib/logic/orchestrators/PersistFinancialLedgerToCloud.ts
  * @section Financial Ingestion - Cloud Persistence Orchestrator
- * @description Orquestador supremo encargado de coordinar el volcado de datos
- * financieros hacia el Ledger Institucional. Une los átomos de mapeo y
- * transmisión física bajo rastro de telemetría inalterable y vigilancia SRE.
+ * @description Orquestador encargado de coordinar el volcado de partidas presupuestarias
+ * hacia la tabla `public.project_financial_ledger` en Supabase, resolviendo entorno
+ * mediante `ValidateEnvironmentContract` y evitando reportes duplicados en cascada.
  *
- * Protocolo OEDP-V17.0 - Swarm Intelligence & High Performance SRE.
- * SANEADO Zenith: Inyección de etiquetas ontológicas, rastro i18n y Prosa ISO.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { ValidateEnvironmentAduana } from '@floripa-dignidade/environment-validator';
-import { InternalSystemException } from '@floripa-dignidade/exceptions';
+import { ValidateEnvironmentContract } from '@floripa-dignidade/environment-validator';
+import { GlobalBaseException, InternalSystemException } from '@floripa-dignidade/exceptions';
 import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 1. ADN de Entrada (Verbatim Module Syntax) */
+import { FINANCIAL_PERSISTENCE_CONFIG } from '../../constants/FinancialPersistence.config';
 import type { IProjectFinancialRecord } from '../../schemas/ProjectFinancialLedger.schema';
-
-/* 2. Enjambre Atómico Local (Swiss-Watch Swarm) */
 import { MapFinancialRecordsToLedger } from '../atoms/MapFinancialRecordsToLedger';
 import { TransmitFinancialBatch } from '../atoms/TransmitFinancialBatch';
 
-/** Identificador técnico del motor para el Neural Sentinel. */
-const PERSISTENCE_ORCHESTRATOR_IDENTIFIER = 'FINANCIAL_PERSISTENCE_ORCHESTRATOR';
+const PERSISTENCE_ORCHESTRATOR_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'FINANCIAL_PERSISTENCE_ORCHESTRATOR',
+);
+const PERSISTENCE_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXECUTE_LEDGER_PERSISTENCE_PIPELINE',
+);
+const PERSISTENCE_SUCCESS_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'FINANCIAL_INGESTION_NOMINAL_SUCCESS',
+);
+const PERSISTENCE_FAULT_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'FINANCIAL_PERSISTENCE_CRITICAL_FAULT',
+);
+
+const handleUnexpectedPersistenceFailureAction = (
+  caughtExecutionError: unknown,
+  affectedRecordsQuantity: number,
+  correlationIdentifier: CorrelationIdentifier,
+): InternalSystemException => {
+  const errorDescriptionLiteral =
+    caughtExecutionError instanceof Error
+      ? caughtExecutionError.message
+      : String(caughtExecutionError);
+
+  const normalizedException = new InternalSystemException('FALLO_EN_PERSISTENCIA_FINANCIERA_SRE', {
+    originalErrorLiteral: errorDescriptionLiteral,
+    correlationIdentifier,
+  });
+
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'CRITICAL',
+    moduleIdentifierLiteral: PERSISTENCE_ORCHESTRATOR_IDENTIFIER,
+    operationCodeLiteral: PERSISTENCE_FAULT_OPERATION_CODE,
+    correlationIdentifier,
+    messageContentLiteral: 'Fallo crítico en la orquestación de persistencia financiera.',
+    semanticIntentTag: 'INFRASTRUCTURE_COLLAPSE',
+    contextMetadataSnapshot: Object.freeze({
+      errorTraceLiteral: errorDescriptionLiteral,
+      affectedRecordsQuantity,
+      operationalErrorCodeLiteral: normalizedException.operationalErrorCodeLiteral,
+    }),
+  });
+
+  ReportForensicException(normalizedException, correlationIdentifier);
+  return normalizedException;
+};
 
 /**
- * Ejecuta la transacción íntegra de volcado financiero hacia el Data Lake.
- * Implementa el patrón "Cloud Sovereign" (ADR 0015) garantizando la resolución
- * asíncrona de infraestructura antes del despacho físico.
+ * Ejecuta la transacción íntegra de volcado financiero hacia `public.project_financial_ledger`.
  *
  * @param financialRecordsCollection - Lista de registros purificados (Inmutable).
- * @param correlationIdentifier - Identificador para la trazabilidad forense del proceso.
- * @returns {Promise<void>} Operación resuelta cuando los datos son inmutables en la nube.
- * @throws {InternalSystemException} Si la infraestructura rechaza la conexión o el ADN es impuro.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional para trazabilidad forense.
+ * @returns {Promise<void>} Operación resuelta al completar la persistencia en la nube.
+ * @throws {GlobalBaseException} Si la validación de entorno o la transmisión cloud fallan.
  */
 export const PersistFinancialLedgerToCloud = async (
   financialRecordsCollection: readonly IProjectFinancialRecord[],
-  correlationIdentifier: string = GenerateCorrelationIdentifier(),
+  correlationIdentifierFallback?: string,
 ): Promise<void> => {
-  /**
-   * @section Captura de Soberanía Cloud (Hardware Isolation)
-   * Resolvemos el contrato de secretos inyectados por el motor de infraestructura.
-   */
-  const { SUPABASE_URL: cloudUrlLiteral, SUPABASE_SERVICE_ROLE_KEY: cloudSecurityKeySecret } =
-    await ValidateEnvironmentAduana();
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    correlationIdentifierFallback,
+  );
 
   return await TraceExecutionTime(
     PERSISTENCE_ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_LEDGER_PERSISTENCE_PIPELINE',
+    PERSISTENCE_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
+    async (): Promise<void> => {
       try {
-        // 1. TRANSFORMACIÓN DE ADN (Traducción de Protocolo)
-        /**
-         * Delegamos en el átomo mapeador para obtener el esquema físico.
-         * La inmutabilidad es garantizada por el sello 'Object.freeze' del átomo.
-         */
+        const { SUPABASE_URL: cloudUrlLiteral, SUPABASE_SERVICE_ROLE_KEY: cloudSecurityKeySecret } =
+          await ValidateEnvironmentContract(correlationIdentifier);
+
         const ledgerPayloadCollection = MapFinancialRecordsToLedger(
           financialRecordsCollection,
           correlationIdentifier,
         );
 
-        // 2. DESPACHO FÍSICO (Cloud I/O)
-        /**
-         * Ejecutamos la transmisión masiva hacia Supabase.
-         * El átomo TransmitFinancialBatch se encarga de los Timeouts SRE.
-         */
         await TransmitFinancialBatch({
           cloudUrlLiteral,
           cloudSecurityKeySecret,
           ledgerPayloadCollection,
+          correlationIdentifier,
         });
 
-        // 3. REPORTE DE ÉXITO (SRE Analytics)
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: PERSISTENCE_ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'FINANCIAL_INGESTION_NOMINAL_SUCCESS',
+          operationCodeLiteral: PERSISTENCE_SUCCESS_OPERATION_CODE,
           correlationIdentifier,
-          /** Uso de clave soberana para internacionalización de logs técnicos */
-          messageContentLiteral: 'FINANCIAL_INGESTION.LOGS.SYNC_SUCCESS',
-          /** Clasificación ontológica para el Neural Sentinel */
+          messageContentLiteral: 'Orquestación de persistencia financiera completada nominalmente.',
           semanticIntentTag: 'DATA_LAKE_SYNCHRONIZATION',
-          contextMetadataSnapshot: {
+          contextMetadataSnapshot: Object.freeze({
             synchronizedRecordsQuantity: financialRecordsCollection.length,
-            targetTableLiteral: 'project_financial_ledger',
-          },
+            targetTableLiteral: FINANCIAL_PERSISTENCE_CONFIG.TARGET_DATABASE_TABLE_NAME_LITERAL,
+          }),
         });
-      } catch (caughtError: unknown) {
-        // 4. GESTIÓN FORENSE DE COLAPSO (Resilience Layer)
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : String(caughtError);
+      } catch (caughtExecutionError: unknown) {
+        if (caughtExecutionError instanceof GlobalBaseException) {
+          throw caughtExecutionError;
+        }
 
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: PERSISTENCE_ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'FINANCIAL_PERSISTENCE_CRITICAL_FAULT',
+        throw handleUnexpectedPersistenceFailureAction(
+          caughtExecutionError,
+          financialRecordsCollection.length,
           correlationIdentifier,
-          messageContentLiteral: 'FINANCIAL_INGESTION.ERRORS.PERSISTENCE_FAILURE',
-          semanticIntentTag: 'INFRASTRUCTURE_COLLAPSE',
-          contextMetadataSnapshot: {
-            errorTraceLiteral: errorDescriptionLiteral,
-            affectedRecordsQuantity: financialRecordsCollection.length,
-          },
-        });
-
-        throw new InternalSystemException('FALLO_EN_PERSISTENCIA_FINANCIERA_SRE', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier,
-        });
+        );
       }
     },
   );

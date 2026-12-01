@@ -1,22 +1,19 @@
 /**
+ * @file apps/content-manager-system/src/app/components/LearningMaterialsSection.tsx
  * @section CMS Component - Learning Materials
- * @description Componente visual encargado de renderizar los enlaces técnicos y documentación oficial.
+ * @description Componente visual encargado de renderizar enlaces de documentación oficial
+ * y acceso al portal ciudadano mediante clases CSS puras del CMS (`global.css`) bajo WCAG 2.2 AAA.
  *
  * Protocolo OEDP-V18.1 - High Performance UI & ISO Technical Naming.
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Calidad y Mantenibilidad).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React from 'react';
 import { BookOpen, ExternalLink, Terminal } from 'lucide-react';
+import React from 'react';
 
-/**
- * @interface ILearningDictionarySnapshot
- * @description Contrato inmutable para la inyección de textos localizados.
- * Sigue la norma ISO de Objeto + Propiedad + Representación.
- */
 interface ILearningDictionarySnapshot {
   readonly sectionHeadingLiteral: string;
   readonly documentation: {
@@ -31,19 +28,10 @@ interface ILearningDictionarySnapshot {
   };
 }
 
-/**
- * @interface ILearningMaterialsSectionProperties
- * @description Contrato inmutable de propiedades para la sección de recursos.
- * Preserva compatibilidad absoluta con el orquestador principal (page.tsx).
- */
 interface ILearningMaterialsSectionProperties {
   readonly dictionary: ILearningDictionarySnapshot;
 }
 
-/**
- * @interface ICmsResourceLinkProperties
- * @description Contrato inmutable para los enlaces de recursos técnicos con accesibilidad.
- */
 interface ICmsResourceLinkProperties {
   readonly hrefLiteral: string;
   readonly labelLiteral: string;
@@ -51,10 +39,6 @@ interface ICmsResourceLinkProperties {
   readonly iconNode: React.ReactNode;
 }
 
-/**
- * Componente interno: CmsResourceLink
- * Renderiza un enlace individual con feedback visual de interacción y accesibilidad externa.
- */
 const CmsResourceLink: React.FC<ICmsResourceLinkProperties> = ({
   hrefLiteral,
   labelLiteral,
@@ -65,31 +49,22 @@ const CmsResourceLink: React.FC<ICmsResourceLinkProperties> = ({
     href={hrefLiteral}
     target="_blank"
     rel="noopener noreferrer"
-    className="group flex items-start gap-4 p-5 rounded-2xl hover:bg-slate-50 transition-all duration-300 border border-transparent hover:border-slate-100"
+    className="cms-learning-link"
     aria-label={`${labelLiteral} - ${descriptionLiteral}`}
   >
-    <div
-      className="mt-1 text-slate-400 group-hover:text-amber-600 transition-colors"
-      aria-hidden="true"
-    >
+    <div className="cms-learning-link-icon" aria-hidden="true">
       {iconNode}
     </div>
-    <div className="flex-grow">
-      <span className="block font-bold text-slate-900 group-hover:text-amber-700 transition-colors">
-        {labelLiteral}
-      </span>
-      <span className="block text-xs text-slate-500 font-medium mt-0.5">{descriptionLiteral}</span>
+    <div className="cms-learning-link-body">
+      <span className="cms-learning-link-title">{labelLiteral}</span>
+      <span className="cms-learning-link-description">{descriptionLiteral}</span>
     </div>
-    <ExternalLink
-      size={14}
-      className="text-slate-300 mt-1 opacity-0 group-hover:opacity-100 transition-opacity"
-      aria-hidden="true"
-    />
+    <ExternalLink size={14} className="cms-learning-external-icon" aria-hidden="true" />
   </a>
 );
 
 /**
- * Renderiza el bloque de recursos de aprendizaje técnico y documentación.
+ * Renderiza el bloque de recursos de aprendizaje técnico y documentación operativa.
  *
  * @param propertiesSnapshot - Snapshot inmutable conteniendo los literales localizados.
  * @returns {React.ReactElement} Bloque visual de documentación para el CMS.
@@ -97,16 +72,13 @@ const CmsResourceLink: React.FC<ICmsResourceLinkProperties> = ({
 export const LearningMaterialsSection: React.FC<ILearningMaterialsSectionProperties> = ({
   dictionary,
 }): React.ReactElement => (
-  <div
-    id="learning-materials"
-    className="rounded-[2rem] bg-white p-8 shadow-sm border border-slate-100"
-  >
-    <h2 className="text-xl font-black text-slate-900 mb-8 flex items-center gap-3">
-      <BookOpen className="text-amber-500" size={22} aria-hidden="true" />
+  <section id="learning-materials" className="cms-learning-card">
+    <h2 className="cms-learning-heading">
+      <BookOpen className="cms-learning-heading-icon" size={22} aria-hidden="true" />
       <span>{dictionary.sectionHeadingLiteral}</span>
     </h2>
 
-    <div className="flex flex-col gap-2">
+    <div className="cms-learning-list">
       <CmsResourceLink
         hrefLiteral={dictionary.documentation.url}
         labelLiteral={dictionary.documentation.labelLiteral}
@@ -120,5 +92,5 @@ export const LearningMaterialsSection: React.FC<ILearningMaterialsSectionPropert
         iconNode={<Terminal size={20} aria-hidden="true" />}
       />
     </div>
-  </div>
+  </section>
 );

@@ -1,9 +1,10 @@
 /**
+ * @file libs/core/communication-providers/resend/src/lib/logic/atomic/SendTransactionalEmail.ts
  * @section Resend Provider - Atomic Email Transmission (Atom)
- * @description Ejecuta el despacho físico de correos electrónicos transaccionales
- * utilizando el SDK oficial de Resend. Valida las credenciales y el payload con Zod,
- * preserva la privacidad ciudadana bajo la LGPD ofuscando la dirección destino en telemetría
- * y garantiza la trazabilidad forense mediante `TelemetrySignalSchema`.
+ * @description Ejecuta el despacho físico de correos electrónicos transaccionales utilizando el
+ * SDK oficial de Resend. Valida credenciales y carga útil con Zod, protege la privacidad
+ * ciudadana bajo la LGPD ofuscando la dirección destino en telemetría y garantiza timeout SRE
+ * explícito con trazabilidad conforme a `TelemetrySignalSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad) y LGPD (Lei 13.709/2018).
@@ -14,19 +15,18 @@
 
 import { Resend } from 'resend';
 
-/* 1. Infraestructura Core de Excepciones y Telemetría */
 import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
 import {
   type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 2. Contratos Centralizados de Resend */
 import {
   type IResendConfiguration,
   type ITransactionalEmailPayload,
@@ -34,9 +34,31 @@ import {
   TransactionalEmailPayloadSchema,
 } from '../../schemas/ResendEmail.schema';
 
-const RESEND_PROVIDER_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
+const RESEND_PROVIDER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'RESEND_COMMUNICATION_PROVIDER',
-) as ModuleIdentifier;
+);
+
+const EMAIL_TRANSMISSION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EMAIL_TRANSMISSION_OPERATION',
+);
+
+const INVALID_CONFIGURATION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'INVALID_RESEND_CONFIGURATION',
+);
+
+const EMAIL_DISPATCH_SUCCESS_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('EMAIL_DISPATCH_SUCCESS');
+
+const RESEND_COMMUNICATION_FAILURE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'RESEND_API_COMMUNICATION_FAILURE',
+);
+
+const RESEND_EMAIL_SEND_TIMEOUT_IN_MILLISECONDS_QUANTITY = 10_000;
+
+interface IResendEmailSendResponse {
+  readonly data: { readonly id: string } | null;
+  readonly error: { readonly message?: string } | null;
+}
 
 /**
  * Ofusca una dirección de correo electrónico para auditoría sin exponer PII (LGPD).
@@ -63,6 +85,81 @@ const maskEmailAddressLiteral = (emailAddressLiteral: string): string => {
   return `${firstCharacterLiteral}***${lastCharacterLiteral}@${domainPartLiteral}`;
 };
 
+const validateConfigurationOrThrowAction = (
+  providerConfigurationSnapshot: IResendConfiguration,
+  correlationIdentifier: CorrelationIdentifier,
+): IResendConfiguration => {
+  const configurationValidationResult = ResendConfigurationSchema.safeParse(
+    providerConfigurationSnapshot,
+  );
+
+  if (configurationValidationResult.success) {
+    return configurationValidationResult.data;
+  }
+
+  const invalidConfigurationFieldsCollection = Object.keys(
+    configurationValidationResult.error.flatten().fieldErrors,
+  );
+
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'CRITICAL',
+    moduleIdentifierLiteral: RESEND_PROVIDER_MODULE_IDENTIFIER,
+    operationCodeLiteral: INVALID_CONFIGURATION_OPERATION_CODE,
+    correlationIdentifier,
+    messageContentLiteral:
+      'Despacho de correo abortado: la configuración del proveedor Resend incumple el contrato.',
+    semanticIntentTag: 'EMAIL_CONFIGURATION_CONTRACT_VIOLATION',
+    contextMetadataSnapshot: Object.freeze({
+      invalidConfigurationFieldsCollection,
+    }),
+  });
+
+  throw new ValidationException('CONFIGURACION_PROVEEDOR_RESEND_INVALIDA', {
+    invalidConfigurationFieldsCollection,
+    correlationIdentifier,
+  });
+};
+
+const executeEmailSendWithTimeoutAction = async (
+  resendClientInstance: Resend,
+  validatedConfiguration: IResendConfiguration,
+  validatedPayload: ITransactionalEmailPayload,
+  correlationIdentifier: CorrelationIdentifier,
+): Promise<IResendEmailSendResponse> => {
+  let sendTimeoutIdentifier: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutGuardPromise = new Promise<never>((_, rejectAction) => {
+    sendTimeoutIdentifier = setTimeout(() => {
+      rejectAction(
+        new Error(
+          `RESEND_EMAIL_SEND_TIMEOUT_EXCEEDED_${RESEND_EMAIL_SEND_TIMEOUT_IN_MILLISECONDS_QUANTITY}_MS`,
+        ),
+      );
+    }, RESEND_EMAIL_SEND_TIMEOUT_IN_MILLISECONDS_QUANTITY);
+  });
+
+  try {
+    return await Promise.race([
+      resendClientInstance.emails.send({
+        from: validatedConfiguration.defaultFromAddressLiteral,
+        to: validatedPayload.targetRecipientAddressLiteral,
+        subject: validatedPayload.emailSubjectLiteral,
+        html: validatedPayload.emailHtmlContentLiteral,
+        tags: [
+          { name: 'correlation_identifier', value: correlationIdentifier },
+          { name: 'tracking_category', value: validatedPayload.trackingCategoryIdentifier },
+        ],
+      }),
+      timeoutGuardPromise,
+    ]);
+  } finally {
+    if (sendTimeoutIdentifier !== undefined) {
+      clearTimeout(sendTimeoutIdentifier);
+    }
+  }
+};
+
 /**
  * Ejecuta el envío de un correo transaccional enlazando la traza digital institucional.
  *
@@ -70,23 +167,25 @@ const maskEmailAddressLiteral = (emailAddressLiteral: string): string => {
  * @param unvalidatedEmailPayloadSnapshot - Datos crudos del correo (destinatario, asunto, contenido HTML).
  * @param correlationIdentifierFallback - Identificador de correlación opcional para trazabilidad forense.
  * @returns {Promise<string>} Identificador único de mensaje generado por Resend o señal de éxito.
- * @throws {ValidationException} Si la configuración o el payload no cumplen los esquemas Zod.
- * @throws {InternalSystemException} Si el servicio externo Resend rechaza la transmisión.
+ * @throws {ValidationException} Si la configuración o el payload no cumplen los contratos Zod.
+ * @throws {InternalSystemException} Si el servicio externo Resend rechaza o agota el tiempo de transmisión.
  */
 export const SendTransactionalEmail = async (
   providerConfigurationSnapshot: IResendConfiguration,
   unvalidatedEmailPayloadSnapshot: unknown,
-  correlationIdentifierFallback: CorrelationIdentifier = GenerateCorrelationIdentifier(),
+  correlationIdentifierFallback?: string,
 ): Promise<string> => {
-  const correlationIdentifier = correlationIdentifierFallback;
-  const validatedConfiguration = ResendConfigurationSchema.parse(providerConfigurationSnapshot);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
+  const validatedConfiguration = validateConfigurationOrThrowAction(
+    providerConfigurationSnapshot,
+    correlationIdentifier,
+  );
 
   return await TraceExecutionTime(
     RESEND_PROVIDER_MODULE_IDENTIFIER,
-    'EMAIL_TRANSMISSION_OPERATION' as OperationCode,
+    EMAIL_TRANSMISSION_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<string> => {
-      // 1. ADUANA DE ADN DEL CORREO (Validación Zod)
       const payloadValidationResult = TransactionalEmailPayloadSchema.safeParse(
         unvalidatedEmailPayloadSnapshot,
       );
@@ -98,38 +197,34 @@ export const SendTransactionalEmail = async (
         });
       }
 
-      const validatedPayload: ITransactionalEmailPayload = payloadValidationResult.data;
+      const validatedPayload = payloadValidationResult.data;
       const maskedRecipientLiteral = maskEmailAddressLiteral(
         validatedPayload.targetRecipientAddressLiteral,
       );
       const resendClientInstance = new Resend(validatedConfiguration.securityApiKeySecret);
 
       try {
-        // 2. TRANSMISIÓN FÍSICA HACIA RESEND API
         const { data: transmissionDataSnapshot, error: transmissionErrorSignalSnapshot } =
-          await resendClientInstance.emails.send({
-            from: validatedConfiguration.defaultFromAddressLiteral,
-            to: validatedPayload.targetRecipientAddressLiteral,
-            subject: validatedPayload.emailSubjectLiteral,
-            html: validatedPayload.emailHtmlContentLiteral,
-            tags: [
-              { name: 'correlation_identifier', value: correlationIdentifier },
-              { name: 'tracking_category', value: validatedPayload.trackingCategoryIdentifier },
-            ],
-          });
+          await executeEmailSendWithTimeoutAction(
+            resendClientInstance,
+            validatedConfiguration,
+            validatedPayload,
+            correlationIdentifier,
+          );
 
         if (transmissionErrorSignalSnapshot) {
-          throw new Error(transmissionErrorSignalSnapshot.message);
+          throw new Error(
+            transmissionErrorSignalSnapshot.message ?? 'ERROR_DESCONOCIDO_PROVEEDOR_RESEND',
+          );
         }
 
         const generatedMessageIdentifier = transmissionDataSnapshot?.id || 'SUCCESS_SIGNAL';
 
-        // 3. REPORTE TELEMÉTRICO NOMINAL SIN PII
         void EmitTelemetrySignal({
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: RESEND_PROVIDER_MODULE_IDENTIFIER,
-          operationCodeLiteral: 'EMAIL_DISPATCH_SUCCESS' as OperationCode,
+          operationCodeLiteral: EMAIL_DISPATCH_SUCCESS_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral:
             'Correo transaccional despachado exitosamente hacia el destinatario.',
@@ -152,7 +247,7 @@ export const SendTransactionalEmail = async (
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'CRITICAL',
           moduleIdentifierLiteral: RESEND_PROVIDER_MODULE_IDENTIFIER,
-          operationCodeLiteral: 'RESEND_API_COMMUNICATION_FAILURE' as OperationCode,
+          operationCodeLiteral: RESEND_COMMUNICATION_FAILURE_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral: `Fallo crítico en el enlace con el proveedor Resend: ${errorDescriptionLiteral}`,
           semanticIntentTag: 'EMAIL_TRANSMISSION_FAILURE',

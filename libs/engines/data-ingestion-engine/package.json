@@ -16,10 +16,8 @@
   },
   "dependencies": {
     "@floripa-dignidade/contracts": "workspace:*",
-    "@floripa-dignidade/environment-validator": "workspace:*",
     "@floripa-dignidade/exceptions": "workspace:*",
     "@floripa-dignidade/telemetry": "workspace:*",
-    "@floripa-dignidade/territorial-engine": "workspace:*",
     "@swc/helpers": "~0.5.18",
     "zod": "^3.25.76"
   },

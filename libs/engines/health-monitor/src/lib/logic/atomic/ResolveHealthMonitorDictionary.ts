@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/health-monitor/src/lib/logic/atomic/ResolveHealthMonitorDictionary.ts
  * @section Health Monitor - Linguistic Dictionary Resolver (Atom)
  * @description Resuelve y valida contra `HealthMonitorI18nSchema` el diccionario
  * localizado del monitor de salud aplicando cascada determinista hacia el idioma base
@@ -48,8 +49,9 @@ const DEFAULT_BASE_LANGUAGE_LITERAL = DEFAULT_LOCALE_IDENTIFIER.split('-')[0] ??
 export const ResolveHealthMonitorDictionary = (
   requestedLocaleLiteral: string = DEFAULT_LOCALE_IDENTIFIER,
 ): IHealthMonitorI18n => {
+  const normalizedSegmentLiteral = requestedLocaleLiteral.trim().split('-')[0]?.toLowerCase() ?? '';
   const baseLanguageCodeLiteral =
-    requestedLocaleLiteral.split('-')[0]?.toLowerCase() ?? DEFAULT_BASE_LANGUAGE_LITERAL;
+    normalizedSegmentLiteral.length > 0 ? normalizedSegmentLiteral : DEFAULT_BASE_LANGUAGE_LITERAL;
 
   return (
     DICTIONARIES_BY_BASE_LANGUAGE[baseLanguageCodeLiteral] ??

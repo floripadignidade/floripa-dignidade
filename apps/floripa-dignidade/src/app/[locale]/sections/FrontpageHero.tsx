@@ -1,180 +1,132 @@
 'use client';
 
 /**
- * @section Frontpage Section - Hero Identity Organism
- * @description Primer punto de contacto y centro de gravedad del portal ciudadano.
- * Orquesta la propuesta de valor institucional y las acciones primarias de conversión social.
- * Implementa telemetría de exposición, optimización de CLS y tipado nominal estricto.
+ * @file apps/floripa-dignidade/src/app/[locale]/sections/FrontpageHero.tsx
+ * @section Frontpage Section - Hero Banner
+ * @description Sección principal de portada con titular `Lexend`, CTAs enlazados con
+ * `<Link>` hacia `/[locale]/denuncia` y `/[locale]/transparencia`, telemetría SRE
+ * sin casteos y accesibilidad WCAG 2.2 AAA.
  *
- * Protocolo OEDP-V18.1 - High Performance UI & SRE Resilience.
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Calidad y Mantenibilidad).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { useCallback, useEffect } from 'react';
-import { Heart, Newspaper, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import React, { useCallback } from 'react';
 
-/* 1. Infraestructura Core y Utilidades Transversales */
+import type { TSupportedLocale } from '@floripa-dignidade/contracts';
+import { GlobalActionButton } from '@floripa-dignidade/shared-ui-foundry';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
-
-/* 2. Fundición Visual Institucional */
-import { GlobalActionButton } from '@floripa-dignidade/shared-ui-foundry';
-
-/* 3. Contratos de ADN Estructural de Dominio */
-import type { IFrontpageI18n } from '../schemas/FrontpageI18n.schema';
-
-/**
- * @interface IFrontpageHeroProperties
- * @description Contrato inmutable para la parametrización de la sección Hero.
- * Sigue la norma ISO de Objeto + Propiedad + Representación.
- */
-interface IFrontpageHeroProperties {
-  /** Snapshot del diccionario lingüístico dedicado a la identidad de la sección Hero. */
-  readonly contentDictionarySnapshot: IFrontpageI18n['hero'];
+export interface IFrontpageHeroProperties {
+  readonly activeLocaleIdentifier: TSupportedLocale;
+  readonly badgeLabelLiteral: string;
+  readonly headlineMainLiteral: string;
+  readonly headlineAccentLiteral: string;
+  readonly descriptionLiteral: string;
+  readonly primaryActionLabelLiteral: string;
+  readonly secondaryActionLabelLiteral: string;
 }
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ORGANISM_IDENTIFIER = 'FRONTPAGE_HERO_ORGANISM' as ModuleIdentifier;
+const SECTION_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('FRONTPAGE_HERO_SECTION');
+const PRIMARY_CTA_OPERATION_CODE = OperationCodeSchema.parse('HERO_PRIMARY_CTA_CLICKED');
+const SECONDARY_CTA_OPERATION_CODE = OperationCodeSchema.parse('HERO_SECONDARY_CTA_CLICKED');
 
 /**
- * Organismo encargado de la identidad visual primaria y captación cívica.
- * Implementa vigilancia sensorial para auditar la exposición de la propuesta de valor.
- *
- * @param propertiesSnapshot - Snapshot inmutable de contenido inyectado por el orquestador.
- * @returns {React.ReactElement} Sección Hero de alta fidelidad y rendimiento a 120 FPS.
+ * Renderiza el Hero principal de la portada con CTAs navegables y telemetría ciudadana.
  */
 export const FrontpageHero: React.FC<IFrontpageHeroProperties> = ({
-  contentDictionarySnapshot,
+  activeLocaleIdentifier,
+  badgeLabelLiteral,
+  headlineMainLiteral,
+  headlineAccentLiteral,
+  descriptionLiteral,
+  primaryActionLabelLiteral,
+  secondaryActionLabelLiteral,
 }) => {
-  /**
-   * @section Telemetría de Montaje e Inicialización (SRE Visibility)
-   * Audita la presencia física de la sección Hero en el dispositivo del ciudadano.
-   */
-  useEffect(() => {
-    const correlationIdentifier = GenerateCorrelationIdentifier();
-
-    void EmitTelemetrySignal({
-      occurrenceTimestampISO: new Date().toISOString(),
-      severityLevelLiteral: 'INFO',
-      moduleIdentifierLiteral: ORGANISM_IDENTIFIER,
-      operationCodeLiteral: 'HERO_SECTION_MOUNTED' as OperationCode,
-      correlationIdentifier,
-      messageContentLiteral: 'Sección Hero montada nominalmente en el hardware del ciudadano.',
-      semanticIntentTag: 'UI_VISIBILITY_TRACE',
-      contextMetadataSnapshot: {
-        headlineLiteral: contentDictionarySnapshot.headlineMainLiteral,
-        renderTimestampISO: new Date().toISOString(),
-      },
-    });
-  }, [contentDictionarySnapshot.headlineMainLiteral]);
-
-  /**
-   * @section Gestión de Telemetría de Interacción Cívica
-   * Registra cada estímulo de conversión como un sensor de impacto social.
-   */
-  const handleCallToActionInteractionAction = useCallback(
-    (actionLabelLiteral: string, actionIdentifierLiteral: string): void => {
-      const correlationIdentifier = GenerateCorrelationIdentifier();
-
+  const emitCtaClickTelemetryAction = useCallback(
+    (ctaKindLiteral: 'PRIMARY' | 'SECONDARY') => {
+      const isPrimaryBoolean = ctaKindLiteral === 'PRIMARY';
       void EmitTelemetrySignal({
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'INFO',
-        moduleIdentifierLiteral: ORGANISM_IDENTIFIER,
-        operationCodeLiteral: 'CONVERSION_TRIGGERED' as OperationCode,
-        correlationIdentifier,
-        messageContentLiteral: `Intención de acción detectada: [${actionLabelLiteral}].`,
-        semanticIntentTag: 'SOCIAL_CONVERSION_START',
-        contextMetadataSnapshot: {
-          actionIdentifierLiteral,
-          sourcePlatformLiteral: 'WEB_PORTAL',
-        },
+        moduleIdentifierLiteral: SECTION_MODULE_IDENTIFIER,
+        operationCodeLiteral: isPrimaryBoolean
+          ? PRIMARY_CTA_OPERATION_CODE
+          : SECONDARY_CTA_OPERATION_CODE,
+        correlationIdentifier: ResolveCorrelationIdentifier(),
+        messageContentLiteral: isPrimaryBoolean
+          ? `Ciudadano activó acción primaria en Hero: [${primaryActionLabelLiteral}].`
+          : `Ciudadano activó acceso a transparencia en Hero: [${secondaryActionLabelLiteral}].`,
+        semanticIntentTag: 'UI_CONVERSION_INTENT',
+        contextMetadataSnapshot: Object.freeze({
+          activeLocaleIdentifier,
+          targetRoutePathLiteral: isPrimaryBoolean
+            ? `/${activeLocaleIdentifier}/denuncia`
+            : `/${activeLocaleIdentifier}/transparencia`,
+        }),
       });
     },
-    [],
-  );
-
-  /**
-   * @section Arquitectura de Estilos Físicos
-   * Centraliza la composición de clases mediante el módulo unificado de fusión.
-   */
-  const heroSectionStylesLiteral = GlobalStyleClassMerger(
-    'container relative flex flex-col items-center px-4 py-24 mx-auto text-center lg:py-40',
+    [activeLocaleIdentifier, primaryActionLabelLiteral, secondaryActionLabelLiteral],
   );
 
   return (
-    <section className={heroSectionStylesLiteral} aria-labelledby="hero-headline">
-      {/* 1. GEOMETRÍA DE IDENTIDAD INSTITUCIONAL */}
-      <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-amber-100/20 via-transparent to-transparent -z-10 pointer-events-none"
-        aria-hidden="true"
-      />
+    <section
+      aria-labelledby="frontpage-hero-heading"
+      className="relative overflow-hidden bg-gradient-to-b from-navy-900 via-navy-900 to-navy-950 py-20 text-white lg:py-28"
+    >
+      <div className="container-standard relative z-10 max-w-4xl text-center">
+        <div className="mb-6 inline-flex items-center rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-amber-400 backdrop-blur-sm">
+          {badgeLabelLiteral}
+        </div>
 
-      {/* 2. INSIGNIA DE AUTORIDAD Y CONFIANZA */}
-      <div className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white border border-amber-100 text-amber-700 text-xs font-black uppercase tracking-[0.2em] mb-10 shadow-sm">
-        <ShieldCheck size={14} className="animate-pulse" aria-hidden="true" />
-        <span>{contentDictionarySnapshot.badgeLabelLiteral}</span>
-      </div>
-
-      {/* 3. MENSAJE INSTITUCIONAL PRINCIPAL */}
-      <h1
-        id="hero-headline"
-        className="text-6xl lg:text-8xl font-black text-slate-900 leading-[1.1] mb-8 max-w-5xl tracking-tighter"
-      >
-        {contentDictionarySnapshot.headlineMainLiteral}{' '}
-        <span className="italic text-amber-500">
-          {contentDictionarySnapshot.headlineAccentLiteral}
-        </span>
-        .
-      </h1>
-
-      <p className="max-w-2xl mb-14 text-xl font-medium leading-relaxed text-slate-600">
-        {contentDictionarySnapshot.descriptionLiteral}
-      </p>
-
-      {/* 4. ACCIONES DE INTERACCIÓN Y CONVERSIÓN */}
-      <div className="flex flex-col justify-center w-full px-4 sm:flex-row gap-5 sm:w-auto">
-        {/* ACCIÓN 1: Apoyo y Participación Directa */}
-        <GlobalActionButton
-          visualIntentConfigurationLiteral="CONVERSION"
-          actionIdentifierLiteral="HERO_PRIMARY_CONVERSION"
-          isPolymorphicBoolean={false}
-          externalClassName="px-12 py-5 text-xl"
-          onClick={() =>
-            handleCallToActionInteractionAction(
-              contentDictionarySnapshot.primaryActionLabelLiteral,
-              'SUPPORT_CAUSE_TRIGGER',
-            )
-          }
+        <h1
+          id="frontpage-hero-heading"
+          className="text-balance font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl"
         >
-          <Heart className="w-5 h-5 fill-current" aria-hidden="true" />
-          <span>{contentDictionarySnapshot.primaryActionLabelLiteral}</span>
-        </GlobalActionButton>
+          {headlineMainLiteral}{' '}
+          <span className="text-amber-500 underline decoration-amber-500/40 underline-offset-8">
+            {headlineAccentLiteral}
+          </span>
+        </h1>
 
-        {/* ACCIÓN 2: Acceso a Prensa y Transparencia */}
-        <GlobalActionButton
-          visualIntentConfigurationLiteral="OUTLINE"
-          actionIdentifierLiteral="HERO_SECONDARY_INFO"
-          isPolymorphicBoolean={false}
-          externalClassName="px-12 py-5 text-xl bg-white"
-          onClick={() =>
-            handleCallToActionInteractionAction(
-              contentDictionarySnapshot.secondaryActionLabelLiteral,
-              'VIEW_NEWS_TRIGGER',
-            )
-          }
-        >
-          <Newspaper className="w-5 h-5" aria-hidden="true" />
-          <span>{contentDictionarySnapshot.secondaryActionLabelLiteral}</span>
-        </GlobalActionButton>
+        <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-200 sm:text-xl">
+          {descriptionLiteral}
+        </p>
+
+        <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <GlobalActionButton
+            visualIntentConfigurationLiteral="CONVERSION"
+            actionIdentifierLiteral="HERO_PRIMARY_CTA"
+            isPolymorphicBoolean={true}
+            onClick={() => emitCtaClickTelemetryAction('PRIMARY')}
+            externalClassName="w-full sm:w-auto font-bold shadow-lg"
+          >
+            <Link href={{ pathname: `/${activeLocaleIdentifier}/denuncia` }}>
+              {primaryActionLabelLiteral}
+            </Link>
+          </GlobalActionButton>
+
+          <GlobalActionButton
+            visualIntentConfigurationLiteral="OUTLINE"
+            actionIdentifierLiteral="HERO_SECONDARY_CTA"
+            isPolymorphicBoolean={true}
+            onClick={() => emitCtaClickTelemetryAction('SECONDARY')}
+            externalClassName="w-full sm:w-auto border-white text-white hover:bg-white/10"
+          >
+            <Link href={{ pathname: `/${activeLocaleIdentifier}/transparencia` }}>
+              {secondaryActionLabelLiteral}
+            </Link>
+          </GlobalActionButton>
+        </div>
       </div>
     </section>
   );

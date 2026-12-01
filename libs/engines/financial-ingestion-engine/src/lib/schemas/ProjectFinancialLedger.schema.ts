@@ -1,61 +1,105 @@
 /**
- * @section Financial Ingestion DNA - Ledger Schema
- * @description Contrato soberano para la validación de registros presupuestarios.
- * Implementa purificación matemática desde formato BRL hacia Float puro.
+ * @file libs/engines/financial-ingestion-engine/src/lib/schemas/ProjectFinancialLedger.schema.ts
+ * @section Financial Ingestion - Ledger Schema
+ * @description Contrato estructural para la validación de registros presupuestarios.
+ * Normaliza montos monetarios en formato BRL ("R$ 3.466,75") y decimal ISO ("1500.50")
+ * hacia valores numéricos finitos no negativos compatibles con PostgreSQL.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & ReadOnly Integrity.
- * SANEADO Zenith: Tipado explícito de callbacks para blindaje contra TS7006.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Exactitud e Integridad).
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
+const parseMonetaryAmountLiteralAction = (rawCurrencyLiteral: string): number => {
+  const cleanedLiteral = rawCurrencyLiteral.replace(/[^\d.,-]/g, '').trim();
+  if (cleanedLiteral.length === 0) {
+    return Number.NaN;
+  }
+
+  const hasCommaBoolean = cleanedLiteral.includes(',');
+  const hasDotBoolean = cleanedLiteral.includes('.');
+
+  if (hasCommaBoolean && hasDotBoolean) {
+    const normalizedMixedLiteral =
+      cleanedLiteral.lastIndexOf(',') > cleanedLiteral.lastIndexOf('.')
+        ? cleanedLiteral.replace(/\./g, '').replace(',', '.')
+        : cleanedLiteral.replace(/,/g, '');
+
+    return Number(normalizedMixedLiteral);
+  }
+
+  if (hasCommaBoolean) {
+    return Number(cleanedLiteral.replace(',', '.'));
+  }
+
+  if (hasDotBoolean && /^-?\d{1,3}(\.\d{3})+$/.test(cleanedLiteral)) {
+    return Number(cleanedLiteral.replace(/\./g, ''));
+  }
+
+  return Number(cleanedLiteral);
+};
+
 /**
- * @section Transformador de Divisas (BRL a Float)
- * Transmuta representaciones visuales ("R$ 3.466,75") a valores de base de datos (3466.75)
+ * @section Transformador de Divisas (BRL / ISO a Float)
+ * Convierte representaciones monetarias BRL ("R$ 3.466,75") o decimales ("1500.50") a número finito >= 0.
  */
 const BrazilianCurrencyParserSchema = z
   .string()
-  .transform((currencyLiteral: string) => {
-    // 1. Elimina tokens de moneda, letras y espacios. Preserva dígitos, coma y menos.
-    const sanitizedCurrencyLiteral = currencyLiteral.replace(/[^\d,-]/g, '');
-
-    // 2. Transición técnica: Convierte separador de decimales de formato BR a formato ISO.
-    const floatStringLiteral = sanitizedCurrencyLiteral.replace(',', '.');
-
-    return parseFloat(floatStringLiteral);
-  })
-  .refine((parsedNumeric: number) => !isNaN(parsedNumeric), {
+  .transform((currencyLiteral: string) => parseMonetaryAmountLiteralAction(currencyLiteral))
+  .refine((parsedNumeric: number) => Number.isFinite(parsedNumeric) && parsedNumeric >= 0, {
     message: 'FINANCIAL_PARSING_FAULT_UNREADABLE_CURRENCY_FORMAT',
   });
 
 /**
  * @name ProjectFinancialRecordSchema
- * @description Estructura inmutable de un egreso presupuestario auditado.
+ * @description Estructura inmutable de un egreso presupuestario auditado para `project_financial_ledger`.
  */
 export const ProjectFinancialRecordSchema = z
   .object({
-    organizationNameLiteral: z.string().default('ASSOCIAÇÃO ALBERTO DE SOUZA'),
-    projectNameLiteral: z.string().default('PROJETO RUMO CERTO'),
+    organizationNameLiteral: z
+      .string()
+      .trim()
+      .min(2)
+      .max(180)
+      .default('ASSOCIAÇÃO ALBERTO DE SOUZA')
+      .describe('Denominación institucional de la organización ejecutora (máx. 180 caracteres).'),
+
+    projectNameLiteral: z
+      .string()
+      .trim()
+      .min(2)
+      .max(180)
+      .default('PROJETO RUMO CERTO')
+      .describe('Denominación oficial del proyecto o convenio auditado (máx. 180 caracteres).'),
 
     specificationCategoryLiteral: z
       .string()
+      .trim()
       .min(2)
-      .describe('Categoría funcional del gasto (Ej: Encargos e Benefícios).'),
+      .max(180)
+      .describe('Categoría funcional del gasto (por ejemplo, Encargos e Benefícios).'),
 
     referenceMonthYearLiteral: z
       .string()
+      .trim()
       .min(5)
-      .describe('Mes y año de ejecución (Ej: 01 - Jan. 2026).'),
+      .max(48)
+      .describe('Mes y año de ejecución presupuestaria (por ejemplo, 01 - Jan. 2026).'),
 
     allocatedAmountNumeric: BrazilianCurrencyParserSchema.describe(
-      'Monto financiero neto purificado y listo para el Ledger.',
+      'Monto financiero neto normalizado no negativo listo para persistencia.',
     ),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de una partida presupuestaria mensual.');
 
-export const FinancialIngestionBatchSchema = z.array(ProjectFinancialRecordSchema).readonly();
+export const FinancialIngestionBatchSchema = z
+  .array(ProjectFinancialRecordSchema)
+  .readonly()
+  .describe('Colección inmutable de partidas presupuestarias validadas para ingesta.');
 
-/** 🛡️ ADN Tipado para el Enjambre */
 export type IProjectFinancialRecord = z.infer<typeof ProjectFinancialRecordSchema>;

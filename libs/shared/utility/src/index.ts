@@ -1,23 +1,25 @@
 /**
- * @section Shared Utility - Package Master Entry Point (Barrel)
- * @description Único punto de exportación autorizado para el módulo de utilidades
- * transversales de Floripa Dignidade. Centraliza privacidad ciudadana (LGPD),
- * seguridad HTTP perimetral, sensores de hardware y almacenamiento cloud en Supabase.
+ * @file libs/shared/utility/src/index.ts
+ * @section Shared Utility - Isomorphic Package Entry Point (Master Barrel)
+ * @description Punto de entrada isomórfico para utilidades transversales de
+ * privacidad LGPD, cabeceras HTTP, fusión de estilos Tailwind, sensores puros
+ * de presencia y contratos/sanitizadores puros de almacenamiento.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Las operaciones servidor de carga hacia Supabase Storage (`PersistMultimediaEvidence`
+ * y `ExecuteCloudStorageUpload`) residen en `@floripa-dignidade/shared-utility/server`.
+ *
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Verbatim Module Syntax).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/** Versión de paquete sincronizada tras la atomización integral de almacenamiento y privacidad. */
+/** Versión de paquete sincronizada tras el aislamiento servidor `./server` y nivelación OEDP-V18.1. */
 export const SHARED_UTILITY_VERSION = '1.3.0';
 
 /**
- * ============================================================================
- * @section 1. SEGURIDAD Y PRIVACIDAD CIUDADANA (LGPD & PII Shield)
- * ============================================================================
+ * @domain 1. PRIVACIDAD CIUDADANA (LGPD)
  */
 export {
   MaskCitizenIdentity,
@@ -38,32 +40,25 @@ export type {
 } from './logic/schemas/MaskSovereignIdentity.schema';
 
 /**
- * ============================================================================
- * @section 2. INFRAESTRUCTURA DE ESTILOS Y SEGURIDAD HTTP PERIMETRAL
- * ============================================================================
+ * @domain 2. ESTILOS Y CABECERAS HTTP DE SEGURIDAD
  */
 export { GlobalStyleClassMerger } from './styles/GlobalStyleClassMerger';
 export { GLOBAL_SECURITY_HEADERS_COLLECTION } from './headers/GlobalSecurityHeaders';
 export type { ISecurityHeader } from './headers/GlobalSecurityHeaders';
 
 /**
- * ============================================================================
- * @section 3. SENSORES DE PRESENCIA E ISOMORFISMO DE HARDWARE
- * ============================================================================
+ * @domain 3. PRESENCIA EN CLIENTE
  */
 export { DetermineTargetPresenceStatus } from './logic/DetermineTargetPresenceStatus';
 export type { TPresenceStatusLiteral } from './logic/DetermineTargetPresenceStatus';
 
 /**
- * ============================================================================
- * @section 4. ALMACENAMIENTO MULTIMEDIA CLOUD (Supabase Storage / S3-Compatible)
- * ============================================================================
+ * @domain 4. CONTRATOS Y UTILIDADES PURAS DE ALMACENAMIENTO
  */
-
-/* 4.1. Contratos Estructurales, Cuotas y Tipado Nominal */
 export {
   EvidenceCategorySchema,
   EvidenceIdentifierSchema,
+  MAXIMUM_MULTIMEDIA_FILE_SIZE_BYTES_QUANTITY,
   MultimediaEvidencePayloadSchema,
 } from './storage/schemas/MultimediaEvidence.schema';
 
@@ -99,11 +94,8 @@ export type {
   IValidatedCloudStorageUploadParameters,
 } from './storage/schemas/CloudStorageUpload.schema';
 
-/* 4.2. Orquestador de Persistencia Multimedia */
-export { PersistMultimediaEvidence } from './storage/PersistMultimediaEvidence';
-
-/* 4.3. Átomos de Transformación, Sanitización, Direccionamiento e I/O */
 export {
+  type THeterogeneousBinarySourceData,
   TransformToSovereignBinary,
   TransformToStandardBinaryBuffer,
 } from './storage/logic/TransformToSovereignBinary';
@@ -115,10 +107,14 @@ export {
 
 export { SanitizeOrganizationPathSegment } from './storage/logic/SanitizeOrganizationPathSegment';
 export { SanitizeStorageFileName } from './storage/logic/SanitizeStorageFileName';
-export { BuildStorageAccessUrl } from './storage/logic/BuildStorageAccessUrl';
+export {
+  BuildStorageAccessUrl,
+  type TStorageAccessScopeLiteral,
+} from './storage/logic/BuildStorageAccessUrl';
 export { BuildStorageUploadEndpointUrl } from './storage/logic/BuildStorageUploadEndpointUrl';
-export { BuildCloudStorageUploadHeaders } from './storage/logic/BuildCloudStorageUploadHeaders';
-export type { ICloudStorageUploadHeadersInput } from './storage/logic/BuildCloudStorageUploadHeaders';
+export {
+  BuildCloudStorageUploadHeaders,
+  type ICloudStorageUploadHeadersInput,
+} from './storage/logic/BuildCloudStorageUploadHeaders';
 export { ConvertUint8ArrayToExactArrayBuffer } from './storage/logic/ConvertUint8ArrayToExactArrayBuffer';
 export { NormalizeCloudStorageUploadError } from './storage/logic/NormalizeCloudStorageUploadError';
-export { ExecuteCloudStorageUpload } from './storage/logic/ExecuteCloudStorageUpload';

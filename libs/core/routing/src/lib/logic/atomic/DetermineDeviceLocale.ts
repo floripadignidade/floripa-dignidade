@@ -1,4 +1,5 @@
 /**
+ * @file libs/core/routing/src/lib/logic/atomic/DetermineDeviceLocale.ts
  * @section Routing Logic - Device Locale Inference Orchestrator
  * @description Analiza la cabecera HTTP `Accept-Language` para determinar el idioma
  * óptimo del ciudadano consultando dinámicamente el catálogo único SSOT (ADR 0030).
@@ -12,19 +13,29 @@
  * @license UNLICENSED
  */
 
-import { DEFAULT_LOCALE_IDENTIFIER } from '@floripa-dignidade/contracts';
-import type { ISupportedLocale } from '@floripa-dignidade/contracts';
+import { DEFAULT_LOCALE_IDENTIFIER, type ISupportedLocale } from '@floripa-dignidade/contracts';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 import { ParseAcceptLanguageHeader } from './ParseAcceptLanguageHeader';
 import { ResolveSupportedLocaleFromRegistry } from './ResolveSupportedLocaleFromRegistry';
 
-const ROUTING_LOCALE_SENSOR_IDENTIFIER = 'CORE_ROUTING_LOCALE_SENSOR' as ModuleIdentifier;
+const ROUTING_LOCALE_VALIDATOR_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'CORE_ROUTING_LOCALE_VALIDATOR',
+);
+
+const LOCALE_INFERENCE_RESOLVED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'LOCALE_INFERENCE_RESOLVED',
+);
+
+const LOCALE_PARSING_ANOMALY_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('LOCALE_PARSING_ANOMALY');
 
 /**
  * Determina el identificador BCP 47 activo óptimo procesando la cabecera `Accept-Language`.
@@ -33,13 +44,15 @@ const ROUTING_LOCALE_SENSOR_IDENTIFIER = 'CORE_ROUTING_LOCALE_SENSOR' as ModuleI
  *
  * @param acceptLanguageHeaderLiteral - Valor crudo de la cabecera `accept-language` HTTP.
  * @param fallbackLocaleIdentifier - Idioma de respaldo (por defecto `DEFAULT_LOCALE_IDENTIFIER`).
+ * @param correlationIdentifierFallback - Identificador de correlación opcional para trazabilidad distribuida.
  * @returns {ISupportedLocale} Código BCP 47 activo, validado y sellado nominalmente.
  */
 export const DetermineDeviceLocale = (
   acceptLanguageHeaderLiteral: string | null,
   fallbackLocaleIdentifier: ISupportedLocale = DEFAULT_LOCALE_IDENTIFIER,
+  correlationIdentifierFallback?: string,
 ): ISupportedLocale => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   if (!acceptLanguageHeaderLiteral || acceptLanguageHeaderLiteral.trim() === '') {
     return fallbackLocaleIdentifier;
@@ -55,16 +68,16 @@ export const DetermineDeviceLocale = (
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'INFO',
-      moduleIdentifierLiteral: ROUTING_LOCALE_SENSOR_IDENTIFIER,
-      operationCodeLiteral: 'LOCALE_INFERENCE_RESOLVED' as OperationCode,
+      moduleIdentifierLiteral: ROUTING_LOCALE_VALIDATOR_IDENTIFIER,
+      operationCodeLiteral: LOCALE_INFERENCE_RESOLVED_OPERATION_CODE,
       correlationIdentifier,
       messageContentLiteral: `Localización resuelta: [${resolutionSnapshot.resolvedLocaleIdentifier}] vía [${resolutionSnapshot.resolutionStrategyLiteral}].`,
       semanticIntentTag: 'ROUTING_LOCALE_DETECTION',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         resolvedLocaleIdentifier: resolutionSnapshot.resolvedLocaleIdentifier,
         resolutionStrategyLiteral: resolutionSnapshot.resolutionStrategyLiteral,
         matchedCandidateLiteral: resolutionSnapshot.matchedCandidateLiteral,
-      },
+      }),
     });
 
     return resolutionSnapshot.resolvedLocaleIdentifier;
@@ -75,15 +88,15 @@ export const DetermineDeviceLocale = (
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'WARNING',
-      moduleIdentifierLiteral: ROUTING_LOCALE_SENSOR_IDENTIFIER,
-      operationCodeLiteral: 'LOCALE_PARSING_ANOMALY' as OperationCode,
+      moduleIdentifierLiteral: ROUTING_LOCALE_VALIDATOR_IDENTIFIER,
+      operationCodeLiteral: LOCALE_PARSING_ANOMALY_OPERATION_CODE,
       correlationIdentifier,
       messageContentLiteral:
         'Se detectó una irregularidad al procesar la cabecera Accept-Language.',
       semanticIntentTag: 'ROUTING_LOCALE_ANOMALY',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         errorTraceLiteral: errorDescriptionLiteral,
-      },
+      }),
     });
 
     return fallbackLocaleIdentifier;

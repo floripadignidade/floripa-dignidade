@@ -3,6 +3,7 @@
  * @section CMS UI Organism - Authenticated Operator Welcome Dashboard
  * @description Página de bienvenida institucional mostrada exclusivamente a operadores
  * y auditores con cookie `HttpOnly` verificada en el servidor y rol autorizado.
+ * Parametriza el enlace hacia el Portal Ciudadano desde configuración de servidor.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0029 / ADR 0031).
  * Normas: ISO/IEC 11179, ISO/IEC 25010, ISO/IEC 27001 y W3C WCAG 2.2 AAA.
@@ -20,6 +21,7 @@ import { CmsLogoutButton } from './CmsLogoutButton';
 
 interface ICmsAuthenticatedDashboardProperties {
   readonly sessionSnapshot: ICmsSessionSnapshot;
+  readonly portalPublicUrlLiteral: string;
 }
 
 const AUTHENTICATED_DASHBOARD_DICTIONARY = {
@@ -31,7 +33,7 @@ const AUTHENTICATED_DASHBOARD_DICTIONARY = {
   adminCtaLabelLiteral: 'Abrir Painel Administrativo (/admin)',
   roadmapHeadingLiteral: 'Diretrizes de Operação Segura',
   roadmapDescriptionLiteral:
-    'Toda mutação editorial e carregamento de mídia na bóveda S3 é auditada com identificador de correlação distribuída e conformidade LGPD.',
+    'Toda mutação editorial e carregamento de mídia no repositório S3 é auditada com identificador de correlação distribuída e conformidade LGPD.',
   learning: {
     sectionHeadingLiteral: 'Documentação Operacional',
     documentation: {
@@ -42,7 +44,6 @@ const AUTHENTICATED_DASHBOARD_DICTIONARY = {
     interactive: {
       labelLiteral: 'Portal Cidadão Floripa Dignidade',
       descriptionLiteral: 'Visualizar ambiente público de transparência',
-      url: 'https://floripa-dignidade-portal.vercel.app',
     },
   },
 } as const;
@@ -50,15 +51,27 @@ const AUTHENTICATED_DASHBOARD_DICTIONARY = {
 /**
  * Renderiza el tablero de bienvenida para operadores autenticados del CMS.
  *
- * @param propertiesSnapshot - Snapshot inmutable de sesión verificada por `ResolveCmsSessionSnapshot`.
+ * @param propertiesSnapshot - Snapshot inmutable de sesión verificada y URL pública del portal.
  * @returns {React.ReactElement} Vista autenticada accesible y alineada a ADR 0029.
  */
 export const CmsAuthenticatedDashboard: React.FC<ICmsAuthenticatedDashboardProperties> = ({
   sessionSnapshot,
+  portalPublicUrlLiteral,
 }) => {
   const operatorNameLiteral =
     sessionSnapshot.operatorDisplayNameLiteral ??
     AUTHENTICATED_DASHBOARD_DICTIONARY.defaultOperatorTitleLiteral;
+
+  const learningDictionarySnapshot = {
+    sectionHeadingLiteral: AUTHENTICATED_DASHBOARD_DICTIONARY.learning.sectionHeadingLiteral,
+    documentation: AUTHENTICATED_DASHBOARD_DICTIONARY.learning.documentation,
+    interactive: {
+      labelLiteral: AUTHENTICATED_DASHBOARD_DICTIONARY.learning.interactive.labelLiteral,
+      descriptionLiteral:
+        AUTHENTICATED_DASHBOARD_DICTIONARY.learning.interactive.descriptionLiteral,
+      url: portalPublicUrlLiteral,
+    },
+  };
 
   return (
     <div className="cms-dashboard-container">
@@ -101,7 +114,7 @@ export const CmsAuthenticatedDashboard: React.FC<ICmsAuthenticatedDashboardPrope
       </section>
 
       <main className="cms-middle-grid">
-        <LearningMaterialsSection dictionary={AUTHENTICATED_DASHBOARD_DICTIONARY.learning} />
+        <LearningMaterialsSection dictionary={learningDictionarySnapshot} />
 
         <article className="cms-info-card">
           <h2 className="cms-info-card-heading">

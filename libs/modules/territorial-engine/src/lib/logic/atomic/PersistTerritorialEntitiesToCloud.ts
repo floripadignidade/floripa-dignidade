@@ -1,122 +1,161 @@
 /**
+ * @file libs/modules/territorial-engine/src/lib/logic/atomic/PersistTerritorialEntitiesToCloud.ts
  * @section Territorial Logic - Cloud Persistence Orchestrator
- * @description Orquestador encargado de volcar las entidades territoriales
- * normalizadas hacia el Ledger Soberano en la nube. Coordina la validación de
- * infraestructura, la transformación de ADN para persistencia y el rastro forense.
+ * @description Orquestador encargado de validar variables de infraestructura vía
+ * `ValidateEnvironmentContract`, mapear entidades territoriales a `territorial_master_data`
+ * y ejecutar el upsert idempotente con trazabilidad SRE.
  *
- * Protocolo OEDP-V17.0 - Swarm Intelligence & High Performance SRE.
- * SANEADO Zenith: Resolución de Paradoja Asíncrona (await) en Aduana de Entorno.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import { ValidateEnvironmentContract } from '@floripa-dignidade/environment-validator';
 import {
+  GlobalBaseException,
+  InternalSystemException,
+  MapHttpErrorToException,
+} from '@floripa-dignidade/exceptions';
+import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { ValidateEnvironmentAduana } from '@floripa-dignidade/environment-validator';
-import { GlobalBaseException, InternalSystemException } from '@floripa-dignidade/exceptions';
-
-/* 1. ADN Estructural (Verbatim Module Syntax) */
+import { ResolveTerritorialDictionary } from '../../i18n/ResolveTerritorialDictionary';
 import type { ITerritorialEntity } from '../../schemas/TerritorialEntity.schema';
-
-/* 2. Enjambre Atómico Local (Internal Swarm) */
-import { MapTerritoryToCloudLedger } from './MapTerritoryToCloudLedger';
 import { ExecuteTerritorialUpsertAction } from './ExecuteTerritorialUpsertAction';
+import { MapTerritoryToCloudLedger } from './MapTerritoryToCloudLedger';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const PERSISTENCE_ENGINE_IDENTIFIER = 'TERRITORIAL_PERSISTENCE_ENGINE';
+const PERSISTENCE_ENGINE_IDENTIFIER = ModuleIdentifierSchema.parse(
+  'TERRITORIAL_PERSISTENCE_ENGINE',
+);
+const UPSERT_TRACE_OPERATION_CODE = OperationCodeSchema.parse(
+  'UPSERT_TERRITORIAL_DATA_TRANSACTION',
+);
+const SYNC_NOMINAL_OPERATION_CODE = OperationCodeSchema.parse('TERRITORIAL_SYNC_NOMINAL');
+const PERSISTENCE_FAULT_OPERATION_CODE = OperationCodeSchema.parse(
+  'TERRITORIAL_CLOUD_PERSISTENCE_FAULT',
+);
+
+const normalizePersistenceExceptionAction = (
+  caughtExecutionError: unknown,
+  affectedRecordsQuantity: number,
+  correlationIdentifier: CorrelationIdentifier,
+): GlobalBaseException => {
+  if (caughtExecutionError instanceof GlobalBaseException) {
+    return caughtExecutionError;
+  }
+
+  const isTimeoutBoolean =
+    caughtExecutionError instanceof Error &&
+    (caughtExecutionError.name === 'TimeoutError' || caughtExecutionError.name === 'AbortError');
+
+  if (isTimeoutBoolean) {
+    return MapHttpErrorToException(504, 'TERRITORIAL_PERSISTENCE_TIMEOUT', {
+      affectedRecordsQuantity,
+      correlationIdentifier,
+    });
+  }
+
+  const originalErrorLiteral =
+    caughtExecutionError instanceof Error
+      ? caughtExecutionError.message
+      : String(caughtExecutionError);
+
+  return new InternalSystemException('FALLO_EN_PERSISTENCIA_TERRITORIAL_SRE', {
+    originalErrorLiteral,
+    correlationIdentifier,
+    affectedRecordsQuantity,
+  });
+};
 
 /**
- * Persiste una colección de entidades territoriales en la infraestructura Cloud-Sovereign.
- * Implementa el patrón "Fail-Fast" garantizando que la infraestructura esté resuelta
- * antes de iniciar la transacción física de datos.
+ * Persiste una colección de entidades territoriales en `public.territorial_master_data`.
  *
- * @param territorialEntitiesCollection - Lista de entidades purificadas y validadas.
- * @param correlationIdentifier - Identificador único de trazabilidad forense.
- * @returns {Promise<void>} Operación resuelta tras el reconocimiento de la nube.
- * @throws {InternalSystemException} Si la infraestructura cloud colapsa.
+ * @param territorialEntitiesCollection - Lista de entidades validadas y normalizadas.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional de trazabilidad.
+ * @param localeIdentifier - Código BCP 47 opcional para mensajes localizados.
  */
 export const PersistTerritorialEntitiesToCloud = async (
-  territorialEntitiesCollection: ITerritorialEntity[],
-  correlationIdentifier: string = GenerateCorrelationIdentifier(),
+  territorialEntitiesCollection: readonly ITerritorialEntity[],
+  correlationIdentifierFallback?: string,
+  localeIdentifier?: string,
 ): Promise<void> => {
+  if (territorialEntitiesCollection.length === 0) {
+    return;
+  }
+
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    correlationIdentifierFallback,
+  );
+  const dictionarySnapshot = ResolveTerritorialDictionary(localeIdentifier);
+
   return await TraceExecutionTime(
     PERSISTENCE_ENGINE_IDENTIFIER,
-    'UPSERT_TERRITORIAL_DATA_TRANSACTION',
+    UPSERT_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
+    async (): Promise<void> => {
       try {
-        /**
-         * 1. CAPTURA DE SOBERANÍA DE HARDWARE (Aduana de Entorno)
-         * 🛡️ SANEADO Zenith (Fix TS2339): Inyección de await mandatorio.
-         * La resolución de secretos se audita ahora dentro del rastro de latencia.
-         */
         const {
-          SUPABASE_URL: cloudProviderUrlLiteral,
+          SUPABASE_URL: rawCloudProviderUrlLiteral,
           SUPABASE_SERVICE_ROLE_KEY: cloudSecurityKeySecret,
-        } = await ValidateEnvironmentAduana();
+        } = await ValidateEnvironmentContract(correlationIdentifier);
 
-        // 2. TRANSFORMACIÓN DE ADN (Delegación Atómica)
-        /**
-         * Transmutamos el modelo de dominio al esquema físico de persistencia
-         * definido en 'migration_master_schema.sql'.
-         */
         const cloudPersistencePayloadCollection = territorialEntitiesCollection.map(
           (entitySnapshot) => MapTerritoryToCloudLedger(entitySnapshot),
         );
 
-        // 3. DESPACHO FÍSICO A LA NUBE (Delegación Atómica I/O)
-        /**
-         * Ejecutamos el volcado masivo en Supabase. El átomo se encarga del
-         * protocolo de resolución de duplicados (Upsert).
-         */
         await ExecuteTerritorialUpsertAction(
-          cloudProviderUrlLiteral,
+          rawCloudProviderUrlLiteral,
           cloudSecurityKeySecret,
           cloudPersistencePayloadCollection,
+          correlationIdentifier,
         );
 
-        // 4. REPORTE DE ÉXITO OPERACIONAL (SRE Visibility)
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: PERSISTENCE_ENGINE_IDENTIFIER,
-          operationCodeLiteral: 'TERRITORIAL_SYNC_NOMINAL',
+          operationCodeLiteral: SYNC_NOMINAL_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral: 'Sincronización territorial consolidada en el Ledger Cloud.',
-          contextMetadataSnapshot: {
+          messageContentLiteral: dictionarySnapshot.logs.SYNC_NOMINAL,
+          semanticIntentTag: 'TERRITORIAL_CLOUD_SYNC_SUCCESS',
+          contextMetadataSnapshot: Object.freeze({
             synchronizedRecordsQuantity: territorialEntitiesCollection.length,
-          },
+          }),
         });
-      } catch (caughtError: unknown) {
-        /**
-         * @section Gestión de Resiliencia
-         * Capturamos el rastro del fallo y lo elevamos a la gramática de excepciones.
-         */
-        if (caughtError instanceof GlobalBaseException) {
-          throw caughtError;
-        }
-
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : String(caughtError);
+      } catch (caughtExecutionError: unknown) {
+        const normalizedException = normalizePersistenceExceptionAction(
+          caughtExecutionError,
+          territorialEntitiesCollection.length,
+          correlationIdentifier,
+        );
+        const isClientFaultBoolean = normalizedException.httpStatusCodeNumeric < 500;
 
         void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
+          occurrenceTimestampISO: new Date().toISOString(),
+          severityLevelLiteral: isClientFaultBoolean ? 'WARNING' : 'CRITICAL',
           moduleIdentifierLiteral: PERSISTENCE_ENGINE_IDENTIFIER,
-          operationCodeLiteral: 'TERRITORIAL_CLOUD_PERSISTENCE_FAULT',
+          operationCodeLiteral: PERSISTENCE_FAULT_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral: 'Fallo catastrófico al intentar grabar entidades territoriales.',
-          contextMetadataSnapshot: { errorTraceLiteral: errorDescriptionLiteral },
+          messageContentLiteral: dictionarySnapshot.errors.PERSISTENCE_FAULT,
+          semanticIntentTag: 'INFRASTRUCTURE_IO_FAULT',
+          contextMetadataSnapshot: Object.freeze({
+            httpStatusCodeNumeric: normalizedException.httpStatusCodeNumeric,
+            operationalErrorCodeLiteral: normalizedException.operationalErrorCodeLiteral,
+            affectedRecordsQuantity: territorialEntitiesCollection.length,
+          }),
         });
 
-        throw new InternalSystemException('FALLO_EN_PERSISTENCIA_TERRITORIAL_SRE', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier,
-          affectedRecordsQuantity: territorialEntitiesCollection.length,
-        });
+        ReportForensicException(normalizedException, correlationIdentifier);
+        throw normalizedException;
       }
     },
   );

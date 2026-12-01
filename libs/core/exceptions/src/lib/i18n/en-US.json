@@ -2,8 +2,13 @@
   "localizedErrorMessagesMapping": {
     "VALIDATION_FAILED": "The provided data does not meet the technical integrity or security criteria of the ecosystem.",
     "UNAUTHORIZED_ACCESS": "Your identity does not possess sufficient institutional authority to perform this operation.",
-    "INTERNAL_SYSTEM_FAILURE": "An internal platform collapse has occurred. The Neural Sentinel has already notified the engineering team.",
-    "RESOURCE_NOT_FOUND": "The requested resource was not identified or has been permanently removed from the data Ledger.",
-    "EXTERNAL_SERVICE_TIMEOUT": "An external infrastructure provider exceeded the latency limit. Please try again."
+    "INTERNAL_SYSTEM_FAILURE": "An internal platform failure has occurred. The system health monitor has already notified the engineering team.",
+    "RESOURCE_NOT_FOUND": "The requested resource was not identified or has been permanently removed from the data ledger.",
+    "EXTERNAL_SERVICE_TIMEOUT": "An external infrastructure provider exceeded the latency limit. Please try again.",
+    "INFRASTRUCTURE_BOOTSTRAP_FAULT": "Critical failure while initializing the platform environment or infrastructure configuration.",
+    "CRYPTOGRAPHIC_SIGNATURE_MISMATCH": "The provided cryptographic signature is invalid or does not match the verified payload.",
+    "PAYLOAD_TOO_LARGE": "The submitted payload size exceeds the maximum limit permitted by the infrastructure.",
+    "RATE_LIMIT_EXCEEDED": "The allowed request rate limit has been exceeded. Please wait before trying again.",
+    "CONFLICT_DUPLICATE_RESOURCE": "An equivalent record already exists or a uniqueness conflict occurred in storage."
   }
 }

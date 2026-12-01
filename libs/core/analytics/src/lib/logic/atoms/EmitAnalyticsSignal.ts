@@ -1,4 +1,5 @@
 /**
+ * @file libs/core/analytics/src/lib/logic/atoms/EmitAnalyticsSignal.ts
  * @section Analytics Logic - Telemetry Signal Dispatcher (Atom)
  * @description Átomo encargado exclusivamente de formatear y emitir señales telemétricas
  * estructuradas conformes a `TelemetrySignalSchema` (`occurrenceTimestampISO`,
@@ -14,15 +15,13 @@
 import {
   type CorrelationIdentifier,
   EmitTelemetrySignal,
-  type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
   type SeverityLevel,
 } from '@floripa-dignidade/telemetry';
 
-const ANALYTICS_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
-  'CORE_ANALYTICS_SERVICE',
-) as ModuleIdentifier;
+const ANALYTICS_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('CORE_ANALYTICS_SERVICE');
 
 export type TAnalyticsSignalStage = 'REJECTED' | 'DISPATCHED' | 'FAILED';
 
@@ -34,21 +33,21 @@ interface ISignalDefinition {
 
 const SIGNAL_CATALOG_MAPPING: Readonly<Record<TAnalyticsSignalStage, ISignalDefinition>> =
   Object.freeze({
-    REJECTED: {
+    REJECTED: Object.freeze({
       severityLevelLiteral: 'WARNING',
-      operationCodeLiteral: 'INVALID_ANALYTICS_SCHEMA_DETECTION' as OperationCode,
+      operationCodeLiteral: OperationCodeSchema.parse('INVALID_ANALYTICS_SCHEMA_DETECTION'),
       semanticIntentTag: 'ANALYTICS_SCHEMA_VALIDATION_WARNING',
-    },
-    DISPATCHED: {
+    }),
+    DISPATCHED: Object.freeze({
       severityLevelLiteral: 'INFO',
-      operationCodeLiteral: 'ANALYTICS_EVENT_DISPATCHED' as OperationCode,
+      operationCodeLiteral: OperationCodeSchema.parse('ANALYTICS_EVENT_DISPATCHED'),
       semanticIntentTag: 'USER_BEHAVIOR_METRIC_CAPTURED',
-    },
-    FAILED: {
+    }),
+    FAILED: Object.freeze({
       severityLevelLiteral: 'ERROR',
-      operationCodeLiteral: 'ANALYTICS_DISPATCH_FAILURE' as OperationCode,
+      operationCodeLiteral: OperationCodeSchema.parse('ANALYTICS_DISPATCH_FAILURE'),
       semanticIntentTag: 'ANALYTICS_DISPATCH_FAULT',
-    },
+    }),
   });
 
 /**
@@ -63,7 +62,7 @@ export interface IEmitAnalyticsSignalParameters {
 }
 
 /**
- * Emite una señal telemétrica con contrato garantizado ante el Neural Sentinel.
+ * Emite una señal telemétrica estructurada conforme al estándar de observabilidad SRE.
  *
  * @param parametersSnapshot - Parámetros de la señal de trazabilidad.
  */

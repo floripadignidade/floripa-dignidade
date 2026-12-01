@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/search-engine/src/lib/logic/atomic/schemas/ExecuteFuzzySearch.schema.ts
  * @section Search Engine Contracts - Discovery Execution Schema (Atom)
  * @description Define el contrato Zod inmutable para los parámetros de ejecución de
  * búsqueda difusa universal. Valida y acota la consulta contra sobrecarga de CPU,
@@ -24,7 +25,7 @@ export const MAXIMUM_SEARCH_QUERY_LENGTH_QUANTITY = 160;
 
 /**
  * @name ExecuteFuzzySearchParametersSchema
- * @description Aduana Zod inmutable para el orquestador de búsqueda difusa con control RBAC.
+ * @description Validador Zod inmutable para el orquestador de búsqueda difusa con control RBAC.
  * Implementa el principio Fail-Fast para impedir procesamiento sobre índices o consultas inválidas.
  */
 export const ExecuteFuzzySearchParametersSchema = z

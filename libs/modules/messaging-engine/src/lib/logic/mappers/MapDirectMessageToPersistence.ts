@@ -1,50 +1,57 @@
 /**
- * @section Messaging Logic - Persistence Data Transformer
- * @description Átomo puro encargado de mapear el ADN del mensaje directo al
- * esquema físico de columnas de la base de datos soberana (Supabase Ledger).
- * Garantiza la integridad del rastro forense y la trazabilidad multimedia.
+ * @file libs/modules/messaging-engine/src/lib/logic/mappers/MapDirectMessageToPersistence.ts
+ * @section Messaging Logic - Direct Message Data Mapper (Atom)
+ * @description Átomo de lógica pura encargado de transformar `IDirectMessage` al
+ * esquema físico de columnas de `public.direct_messages_ledger` (`database/02_`),
+ * garantizando la integridad referencial y la trazabilidad LGPD.
  *
- * Protocolo OEDP-V16.0 - Functional Atomicity & Pure Logic.
- * SANEADO Zenith: Purga de identificadores duplicados (TS2300/TS2451).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import type { IDirectMessage } from '../../schemas/DirectMessage.schema';
 
 /**
- * Transforma un objeto de mensaje validado en un payload para PostgREST.
- * Implementa una función pura sin efectos secundarios para máxima testabilidad.
+ * Representación física inmutable en la tabla `public.direct_messages_ledger`.
+ */
+export interface IDirectMessagePersistenceRecord {
+  readonly message_id: string;
+  readonly thread_id: string;
+  readonly sender_id: string;
+  readonly recipient_id: string;
+  readonly content_type: string;
+  readonly body_text: string;
+  readonly attachments_array: readonly string[];
+  readonly is_sensitive: boolean;
+  readonly current_status: string;
+  readonly dispatched_at: string;
+  readonly correlation_id: string;
+}
+
+/**
+ * Transforma un objeto de mensaje directo validado en un registro inmutable para PostgREST.
  *
- * @param validatedMessageData - ADN purificado del mensaje tras pasar la aduana Zod.
- * @param correlationIdentifier - Identificador único de trazabilidad forense del hilo.
- * @returns {Record<string, unknown>} Objeto plano optimizado para inserción en la nube.
+ * @param validatedMessageData - Carga útil validada tras superar `DirectMessageSchema`.
+ * @param correlationIdentifier - Identificador UUID v4 único de trazabilidad distribuida.
+ * @returns {IDirectMessagePersistenceRecord} Registro congelado listo para inserción SQL.
  */
 export const MapDirectMessageToPersistence = (
   validatedMessageData: IDirectMessage,
   correlationIdentifier: string,
-): Record<string, unknown> => {
-  return {
-    /**
-     * @section Mapeo Físico de Columnas
-     * Sincronización absoluta con el Ledger de mensajería en Supabase.
-     */
+): IDirectMessagePersistenceRecord =>
+  Object.freeze({
     message_id: validatedMessageData.messageIdentifier,
     thread_id: validatedMessageData.conversationThreadIdentifier,
     sender_id: validatedMessageData.senderIdentityIdentifier,
     recipient_id: validatedMessageData.recipientIdentityIdentifier,
     content_type: validatedMessageData.messageContentTypeLiteral,
     body_text: validatedMessageData.textContentBodyLiteral,
-
-    /**
-     * Colección de UUIDs de evidencia multimedia (Fotos/Videos/Documentos).
-     * Se persiste como un array nativo de Postgres.
-     */
     attachments_array: validatedMessageData.attachedMediaIdentifiersCollection,
-
     is_sensitive: validatedMessageData.containsSensitiveInformationBoolean,
     current_status: validatedMessageData.currentMessageStatusLiteral,
     dispatched_at: validatedMessageData.transmissionTimestampISO,
     correlation_id: correlationIdentifier,
-  };
-};
+  });

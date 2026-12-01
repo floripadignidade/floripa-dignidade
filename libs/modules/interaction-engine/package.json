@@ -2,7 +2,7 @@
   "name": "@floripa-dignidade/interaction-engine",
   "version": "1.2.0",
   "private": true,
-  "description": "Módulo institucional de gestión de reacciones cívicas y medición del sentimiento social mediante ponderación bayesiana.",
+  "description": "Módulo institucional de gestión de reacciones cívicas y medición del sentimiento social bajo ponderación ISO 20488.",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podesta - MetaShark Tech",
@@ -17,12 +17,13 @@
   "dependencies": {
     "@floripa-dignidade/contracts": "workspace:*",
     "@floripa-dignidade/exceptions": "workspace:*",
-    "@floripa-dignidade/identity": "workspace:*",
     "@floripa-dignidade/shared-state-store": "workspace:*",
-    "@floripa-dignidade/shared-utility": "workspace:*",
     "@floripa-dignidade/telemetry": "workspace:*",
     "@swc/helpers": "~0.5.18",
     "zod": "^3.25.76"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
   },
   "nx": {
     "tags": [

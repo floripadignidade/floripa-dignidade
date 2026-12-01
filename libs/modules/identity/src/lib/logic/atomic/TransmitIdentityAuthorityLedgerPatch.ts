@@ -1,47 +1,33 @@
 /**
- * @section User Management & Identity - Identity Logic Atoms
- * @description Átomo encargado exclusivamente de la comunicación física I/O con el
- * Tier de Datos. Ejecuta la actualización parcial (PATCH) del Ledger de identidad
- * mediante protocolo Stateless, garantizando la persistencia de los coeficientes
- * de autoridad bajo estándares de resiliencia SRE.
+ * @file libs/modules/identity/src/lib/logic/atomic/TransmitIdentityAuthorityLedgerPatch.ts
+ * @section User Management & Identity - Cloud Ledger Patch Transmitter (Atom)
+ * @description Átomo de red encargado de despachar la actualización parcial (PATCH) sobre
+ * `public.citizen_identities_ledger` vía PostgREST con timeout SRE (`8_000 ms`) y
+ * trazabilidad distribuida `X-Floripa-Correlation-ID`.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Calidad: ISO/IEC 25010 (Modularidad y Tolerancia a Fallos).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Tolerancia a Fallos).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import type { IIdentityPhysicalRecord } from '@floripa-dignidade/contracts';
 import { InternalSystemException } from '@floripa-dignidade/exceptions';
 
-/* 1. ADN ESTRUCTURAL (Consumo desde SSOT Contracts) */
-import type { IIdentityPhysicalRecord } from '@floripa-dignidade/contracts';
-
-/**
- * @interface ITransmitIdentityAuthorityParameters
- * @description Contrato inmutable para la operación de red del Ledger de identidad.
- * Sigue la norma ISO 11179 de Objeto + Propiedad + Representación.
- */
 interface ITransmitIdentityAuthorityParameters {
-  /** URL absoluta del búnker de datos primario. */
   readonly primaryCloudUrlLiteral: string;
-  /** Llave de acceso de alta autoridad validada por la aduana de entorno. */
   readonly cloudSecurityKeySecret: string;
-  /** Identificador nominal de la identidad a actualizar. */
   readonly identityIdentifierLiteral: string;
-  /** Snapshot de los datos mapeados para la persistencia física. */
   readonly ledgerRecordSnapshot: IIdentityPhysicalRecord;
+  readonly correlationIdentifier?: string;
 }
 
 /**
- * Ejecuta el despacho físico del rastro de identidad hacia la infraestructura cloud.
- * Implementa el patrón "Atomic I/O" con protección de timeout de hardware.
+ * Ejecuta la mutación PATCH hacia PostgREST con timeout de `8_000 ms` y `keepalive: true`.
  *
- * @param parametersSnapshot - Diccionario de configuración y datos para la transmisión.
- * @throws {InternalSystemException} Si la infraestructura rechaza la conexión o el parche.
- *
- * @prompt_ia: "Verifica que el endpoint de red utilice el filtro 'eq' para asegurar
- * que el parche solo impacte un único registro de identidad por transacción."
+ * @param parametersSnapshot - Credenciales validadas, identificador de ciudadano y carga SQL.
+ * @throws {InternalSystemException} Si la petición falla o el servidor rechaza la actualización.
  */
 export const TransmitIdentityAuthorityLedgerPatch = async (
   parametersSnapshot: ITransmitIdentityAuthorityParameters,
@@ -51,14 +37,10 @@ export const TransmitIdentityAuthorityLedgerPatch = async (
     cloudSecurityKeySecret,
     identityIdentifierLiteral,
     ledgerRecordSnapshot,
+    correlationIdentifier,
   } = parametersSnapshot;
 
-  /**
-   * @section Construcción de Identidad de Red
-   * Apuntamos a la tabla maestra 'citizen_identities_ledger' mediante filtrado inyectado.
-   * Se utiliza el identificador físico inalterable para el destino del parche.
-   */
-  const targetEndpointPathLiteral = `/rest/v1/citizen_identities_ledger?citizen_id=eq.${identityIdentifierLiteral}`;
+  const targetEndpointPathLiteral = `/rest/v1/citizen_identities_ledger?citizen_id=eq.${encodeURIComponent(identityIdentifierLiteral)}`;
   const targetAbsoluteUrlLiteral = `${primaryCloudUrlLiteral}${targetEndpointPathLiteral}`;
 
   try {
@@ -68,45 +50,29 @@ export const TransmitIdentityAuthorityLedgerPatch = async (
         'Content-Type': 'application/json',
         apikey: cloudSecurityKeySecret,
         Authorization: `Bearer ${cloudSecurityKeySecret}`,
-        /**
-         * 'Prefer: return=minimal' optimiza el rendimiento al no
-         * solicitar el objeto actualizado de vuelta.
-         */
         Prefer: 'return=minimal',
+        ...(correlationIdentifier !== undefined && {
+          'X-Floripa-Correlation-ID': correlationIdentifier,
+        }),
       },
       body: JSON.stringify(ledgerRecordSnapshot),
-
-      /**
-       * 🛡️ LEY DE RESILIENCIA:
-       * 'keepalive' garantiza que la transacción finalice aunque la conexión
-       * del cliente se interrumpa abruptamente.
-       */
       keepalive: true,
-
-      /**
-       * SRE Guard: Límite de 8 segundos para evitar bloqueos por latencia de red
-       * en el Edge Runtime.
-       */
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(8_000),
     });
 
     if (!networkResponse.ok) {
       throw new Error(`DATABASE_ENGINE_REJECTION_HTTP_${networkResponse.status}`);
     }
   } catch (caughtError: unknown) {
-    /**
-     * @section Gestión Forense de I/O
-     * Transformamos el colapso de red en una excepción institucional para el Sentinel.
-     */
     const errorDescriptionLiteral =
       caughtError instanceof Error ? caughtError.message : String(caughtError);
+    const parsedHttpStatusNumeric = errorDescriptionLiteral.includes('HTTP')
+      ? parseInt(errorDescriptionLiteral.split('_').pop() ?? '500', 10)
+      : 500;
 
     throw new InternalSystemException('IDENTITY_PERSISTENCE_TRANSACTION_FAULT', {
       originalErrorLiteral: errorDescriptionLiteral,
-      targetIdentityIdentifier: identityIdentifierLiteral,
-      httpStatusNumeric: errorDescriptionLiteral.includes('HTTP')
-        ? parseInt(errorDescriptionLiteral.split('_').pop() || '500', 10)
-        : 500,
+      httpStatusNumeric: Number.isNaN(parsedHttpStatusNumeric) ? 500 : parsedHttpStatusNumeric,
     });
   }
 };

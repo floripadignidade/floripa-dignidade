@@ -1,74 +1,53 @@
 /**
- * @section Application Infrastructure - Root Entry Orchestrator
- * @description Punto de entrada absoluto del portal. Detecta la soberanía
- * lingüística del hardware del ciudadano mediante el análisis de cabeceras,
- * emite el rastro de vida inicial y ejecuta la redirección hacia el búnker
- * localizado correspondiente.
+ * @file apps/floripa-dignidade/src/app/page.tsx
+ * @section Application Shell - Root Entrypoint Redirector
+ * @description Punto de entrada raíz (`/`) encargado de detectar el idioma preferido del
+ * visitante desde `Accept-Language` y redirigir hacia `/${detectedLocaleIdentifier}`
+ * manteniendo `redirect()` fuera de bloques `try/catch`.
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & ISO Technical Naming.
- * SANEADO Zenith: Resolución de TS7016 mediante Sello de Contención, inyección
- * de telemetría de ruteo inicial y cumplimiento de Prosa ISO 11179.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/**
- * 🛡️ LEY DE SOBERANÍA (Fix TS7016):
- * SELLO DE CONTENCIÓN: Suprimimos la alerta del compilador para los módulos de Next.js.
- * La integridad de la firma está garantizada por el Santuario de Tipos global.
- */
-
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-/* 1. Infraestructura Core & Routing (Sovereign Swarm - Clean Paths) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
-
 import { DetermineDeviceLocale } from '@floripa-dignidade/routing';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const ORCHESTRATOR_IDENTIFIER = 'ROOT_ENTRY_REDIRECTION_ORCHESTRATOR';
+const ROOT_ENTRY_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('ROOT_ENTRY_REDIRECTOR');
+const ROOT_REDIRECT_OPERATION_CODE = OperationCodeSchema.parse('ROOT_ENTRY_LOCALE_NEGOTIATION');
 
 /**
- * Orquestador encargado de la distribución inicial de ciudadanos.
- * Implementa el patrón "Locale Sentry": garantiza que nadie acceda a la raíz sin idioma.
- *
- * @returns {Promise<void>} Ejecuta una redirección 307 (Temporal) hacia el locale detectado.
+ * Página raíz (`/`) encargada de negociar el idioma inicial y redirigir al portal localizado.
  */
-export default async function RootPage(): Promise<void> {
-  /**
-   * Generamos la "Traza de Sangre Digital" inicial. Este identificador vinculará
-   * la redirección con la primera carga de la Frontpage localizada.
-   */
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+export default async function RootRedirectPage() {
+  const correlationIdentifier = ResolveCorrelationIdentifier();
+  const incomingHeaders = await headers();
+  const acceptLanguageHeaderLiteral = incomingHeaders.get('accept-language');
 
-  // 1. CAPTURA DE METADATOS DE HARDWARE (Headers Ingestion)
-  const requestHeadersSnapshot = await headers();
-  const acceptLanguageHeaderLiteral = requestHeadersSnapshot.get('accept-language');
-
-  // 2. INFERENCIA DE SOBERANÍA LINGÜÍSTICA (Routing Engine)
   const detectedLocaleIdentifier = DetermineDeviceLocale(acceptLanguageHeaderLiteral);
 
-  // 3. REPORTE DE PRIMER IMPACTO (SRE Visibility)
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
     severityLevelLiteral: 'INFO',
-    moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-    operationCodeLiteral: 'INITIAL_LOCALE_REDIRECTION_TRIGGERED',
+    moduleIdentifierLiteral: ROOT_ENTRY_MODULE_IDENTIFIER,
+    operationCodeLiteral: ROOT_REDIRECT_OPERATION_CODE,
     correlationIdentifier,
-    messageContentLiteral: `Tráfico inicial capturado. Redirigiendo ciudadano al búnker: [/${detectedLocaleIdentifier}]`,
-    semanticIntentTag: 'LOCALE_REDIRECTION_START',
-    contextMetadataSnapshot: {
-      detectedLocaleLiteral: detectedLocaleIdentifier,
-      hasAcceptLanguageHeaderBoolean: !!acceptLanguageHeaderLiteral,
-    },
+    messageContentLiteral: `Enrutamiento inicial desde raíz hacia [${detectedLocaleIdentifier}].`,
+    semanticIntentTag: 'ROOT_ENTRY_LOCALE_NEGOTIATION',
+    contextMetadataSnapshot: Object.freeze({
+      detectedLocaleIdentifier,
+    }),
   });
 
-  /**
-   * 4. REDIRECCIÓN SOBERANA
-   * Se utiliza una redirección temporal para permitir que el motor de búsqueda
-   * y el ciudadano puedan cambiar de preferencia lingüística en el futuro.
-   */
   redirect(`/${detectedLocaleIdentifier}`);
 }

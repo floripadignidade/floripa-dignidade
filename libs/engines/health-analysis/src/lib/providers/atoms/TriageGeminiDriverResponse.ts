@@ -1,8 +1,9 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/TriageGeminiDriverResponse.ts
  * @section AI Providers - Google Gemini Response Triage Engine (Atom)
  * @description Evalúa respuestas HTTP de Google Gemini API (`generateContent`),
- * extrayendo texto y métricas de tokens en respuestas exitosas y delegando la
- * clasificación de errores HTTP en `ClassifyGeminiHttpErrorStatus` con trazabilidad SRE.
+ * extrayendo texto (y JSON estructurado opcional) sin casteos inseguros y delegando
+ * errores HTTP en `ClassifyGeminiHttpErrorStatus` bajo trazabilidad SRE.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
@@ -37,17 +38,40 @@ export interface ITriageGeminiDriverResponseParameters {
   readonly correlationIdentifier: CorrelationIdentifier;
   readonly moduleIdentifierLiteral: ModuleIdentifier;
   readonly dictionarySnapshot: IGeminiDriverI18n;
+  readonly responseMimeTypeLiteral?: 'text/plain' | 'application/json';
 }
 
 interface IExtractedContentResult {
   readonly observationTextLiteral: string;
   readonly hasExtractedTextBoolean: boolean;
+  readonly structuredJsonOutputSnapshot?: unknown;
   readonly usageMetadataSnapshot: Readonly<Record<string, unknown>> | undefined;
 }
+
+const parseOptionalStructuredJsonSnapshot = (
+  extractedTextLiteral: string,
+  hasExtractedTextBoolean: boolean,
+  responseMimeTypeLiteral: 'text/plain' | 'application/json' | undefined,
+): unknown => {
+  if (!hasExtractedTextBoolean || responseMimeTypeLiteral !== 'application/json') {
+    return undefined;
+  }
+
+  const sanitizedLiteral = extractedTextLiteral
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+
+  try {
+    return JSON.parse(sanitizedLiteral);
+  } catch {
+    return undefined;
+  }
+};
 
 const extractContentFromPayload = (
   rawJsonSnapshot: unknown,
   fallbackObservationLiteral: string,
+  responseMimeTypeLiteral: 'text/plain' | 'application/json' | undefined,
 ): IExtractedContentResult => {
   const parsedResponseResult = GeminiGenerateContentResponseSchema.safeParse(rawJsonSnapshot);
   if (!parsedResponseResult.success) {
@@ -59,14 +83,19 @@ const extractContentFromPayload = (
   }
 
   const candidateTextLiteral =
-    parsedResponseResult.data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-  const hasExtractedTextBoolean = Boolean(candidateTextLiteral);
+    parsedResponseResult.data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? '';
+  const hasExtractedTextBoolean = candidateTextLiteral.length > 0;
 
   return {
     observationTextLiteral: hasExtractedTextBoolean
-      ? (candidateTextLiteral as string)
+      ? candidateTextLiteral
       : fallbackObservationLiteral,
     hasExtractedTextBoolean,
+    structuredJsonOutputSnapshot: parseOptionalStructuredJsonSnapshot(
+      candidateTextLiteral,
+      hasExtractedTextBoolean,
+      responseMimeTypeLiteral,
+    ),
     usageMetadataSnapshot: parsedResponseResult.data.usageMetadata,
   };
 };
@@ -112,6 +141,9 @@ const buildSuccessResponse = (
         providerIdentifierLiteral: 'GOOGLE_GEMINI',
         modelIdentifierLiteral,
         executionLatencyInMillisecondsQuantity,
+        ...(extractedContent.structuredJsonOutputSnapshot !== undefined && {
+          structuredJsonOutput: extractedContent.structuredJsonOutputSnapshot,
+        }),
         ...(extractedContent.usageMetadataSnapshot !== undefined && {
           usageMetadataSnapshot: extractedContent.usageMetadataSnapshot,
         }),
@@ -119,26 +151,6 @@ const buildSuccessResponse = (
     }),
   );
 };
-
-const handleMalformedSuccessPayload = (
-  correlationIdentifier: CorrelationIdentifier,
-  modelIdentifierLiteral: string,
-  malformedObservationLiteral: string,
-): IInferenceResponse =>
-  Object.freeze(
-    InferenceResponseSchema.parse({
-      analysisId: correlationIdentifier,
-      confidenceScore: 0,
-      observation: malformedObservationLiteral,
-      suggestedAction: 'RESTART_MODULE',
-      detectedAnomalies: ['MALFORMED_GEMINI_JSON_RESPONSE'],
-      metadata: Object.freeze({
-        isFaultyBoolean: true,
-        providerIdentifierLiteral: 'GOOGLE_GEMINI',
-        modelIdentifierLiteral,
-      }),
-    }),
-  );
 
 /**
  * Procesa la respuesta HTTP de Google Gemini API y emite el resultado validado.
@@ -158,14 +170,24 @@ export const TriageGeminiDriverResponse = async (
     const extractedContent = extractContentFromPayload(
       rawJsonSnapshot,
       parametersSnapshot.dictionarySnapshot.observations.nominalInferenceFallbackLiteral,
+      parametersSnapshot.responseMimeTypeLiteral,
     );
 
     return buildSuccessResponse(parametersSnapshot, extractedContent);
   } catch {
-    return handleMalformedSuccessPayload(
-      parametersSnapshot.correlationIdentifier,
-      parametersSnapshot.modelIdentifierLiteral,
-      parametersSnapshot.dictionarySnapshot.observations.malformedResponseLiteral,
+    return Object.freeze(
+      InferenceResponseSchema.parse({
+        analysisId: parametersSnapshot.correlationIdentifier,
+        confidenceScore: 0,
+        observation: parametersSnapshot.dictionarySnapshot.observations.malformedResponseLiteral,
+        suggestedAction: 'RESTART_MODULE',
+        detectedAnomalies: ['MALFORMED_GEMINI_JSON_RESPONSE'],
+        metadata: Object.freeze({
+          isFaultyBoolean: true,
+          providerIdentifierLiteral: 'GOOGLE_GEMINI',
+          modelIdentifierLiteral: parametersSnapshot.modelIdentifierLiteral,
+        }),
+      }),
     );
   }
 };

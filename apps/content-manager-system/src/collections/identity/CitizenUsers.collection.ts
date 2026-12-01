@@ -1,4 +1,5 @@
 /**
+ * @file apps/content-manager-system/src/collections/identity/CitizenUsers.collection.ts
  * @section CMS Architecture - Identity & Civil Governance Orchestrator
  * @description Orquestador declarativo de la colección de Ciudadanos y Operadores
  * institucionales en Payload CMS 3.84. Ensambla los átomos de política RBAC, campos
@@ -14,14 +15,13 @@
 
 import type { CollectionConfig } from 'payload';
 
-/* 1. Enjambre Atómico Local (Clean Paths - Extensionless) */
 import { CITIZEN_USERS_ACCESS_POLICY } from './citizen-users/CitizenUsersAccessPolicy';
 import { CITIZEN_USERS_FIELDS_COLLECTION } from './citizen-users/CitizenUsersFields';
 import { CITIZEN_USERS_FORENSIC_HOOKS } from './citizen-users/CitizenUsersForensicHooks';
 
 /**
  * @name CitizenUsersCollection
- * @description Bóveda de identidades ciudadanas y operadores con autoridad sobre el ecosistema.
+ * @description Registro de identidades ciudadanas y operadores con autoridad sobre el ecosistema.
  */
 export const CitizenUsersCollection: CollectionConfig = {
   slug: 'citizen-users',

@@ -1,6 +1,5 @@
-// libs/engines/impact-analytics-engine/src/lib/logic/atomic/AssemblePopularAcceptanceIndicator.ts
-
 /**
+ * @file libs/engines/impact-analytics-engine/src/lib/logic/atomic/AssemblePopularAcceptanceIndicator.ts
  * @section Impact Analytics - Indicator Assembler (Atom)
  * @description Átomo de lógica pura encargado de validar parámetros, calcular la
  * certidumbre estadística y el consenso comunitario, y ensamblar el indicador inmutable
@@ -15,13 +14,14 @@
 
 import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
 import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 import { BAYESIAN_ALGORITHM_CONFIGURATION } from '../../constants/BayesianAlgorithm.config';
@@ -30,34 +30,32 @@ import {
   type IPopularAcceptanceIndicator,
   PopularAcceptanceIndicatorSchema,
 } from '../../schemas/PopularAcceptanceIndicator.schema';
+import { CalculateCommunityConsensus } from './CalculateCommunityConsensus';
+import { CalculateStatisticalConfidence } from './CalculateStatisticalConfidence';
 import {
   AssemblerParametersSchema,
   type IAssemblerParameters,
 } from './schemas/AssemblePopularAcceptanceIndicator.schema';
-import { CalculateCommunityConsensus } from './CalculateCommunityConsensus';
-import { CalculateStatisticalConfidence } from './CalculateStatisticalConfidence';
 
 export { AssemblerParametersSchema, type IAssemblerParameters };
 
 const ASSEMBLER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'IMPACT_INDICATOR_ASSEMBLER_ATOM',
 );
-
 const PARAMETERS_VIOLATION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'INDICATOR_ASSEMBLER_PARAMETERS_INVALID',
 );
-
 const INDICATOR_CONTRACT_CORRUPT_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'INDICATOR_OUTPUT_CONTRACT_CORRUPT',
 );
 
 const validateAssemblerParameters = (
   parametersSnapshot: IAssemblerParameters,
+  correlationIdentifier: CorrelationIdentifier,
 ): IAssemblerParameters => {
   const validationResult = AssemblerParametersSchema.safeParse(parametersSnapshot);
 
   if (!validationResult.success) {
-    const correlationIdentifier = GenerateCorrelationIdentifier();
     const validationIssuesCollection = validationResult.error.flatten();
 
     void EmitTelemetrySignal({
@@ -74,12 +72,8 @@ const validateAssemblerParameters = (
 
     const validationException = new ValidationException(
       'PARAMETROS_ENSAMBLAJE_INDICADOR_INVALIDOS',
-      {
-        validationIssuesCollection,
-        correlationIdentifier,
-      },
+      Object.freeze({ validationIssuesCollection, correlationIdentifier }),
     );
-
     ReportForensicException(validationException, correlationIdentifier);
     throw validationException;
   }
@@ -89,11 +83,11 @@ const validateAssemblerParameters = (
 
 const certifyAssembledIndicator = (
   unsealedIndicatorPayload: Record<string, unknown>,
+  correlationIdentifier: CorrelationIdentifier,
 ): IPopularAcceptanceIndicator => {
   const certificationResult = PopularAcceptanceIndicatorSchema.safeParse(unsealedIndicatorPayload);
 
   if (!certificationResult.success) {
-    const correlationIdentifier = GenerateCorrelationIdentifier();
     const validationIssuesCollection = certificationResult.error.flatten();
 
     void EmitTelemetrySignal({
@@ -103,16 +97,15 @@ const certifyAssembledIndicator = (
       operationCodeLiteral: INDICATOR_CONTRACT_CORRUPT_OPERATION_CODE,
       correlationIdentifier,
       messageContentLiteral:
-        'El indicador de impacto ensamblado violó el contrato PopularAcceptanceIndicatorSchema.',
+        'El indicador de impacto ensamblado incumplió PopularAcceptanceIndicatorSchema.',
       semanticIntentTag: 'IMPACT_INDICATOR_CONTRACT_FAULT',
       contextMetadataSnapshot: Object.freeze({ validationIssuesCollection }),
     });
 
-    const systemException = new InternalSystemException('INDICADOR_IMPACTO_CONTRATO_CORRUPTO', {
-      validationIssuesCollection,
-      correlationIdentifier,
-    });
-
+    const systemException = new InternalSystemException(
+      'INDICADOR_IMPACTO_CONTRATO_CORRUPTO',
+      Object.freeze({ validationIssuesCollection, correlationIdentifier }),
+    );
     ReportForensicException(systemException, correlationIdentifier);
     throw systemException;
   }
@@ -124,26 +117,28 @@ const certifyAssembledIndicator = (
  * Construye y sella un snapshot inmutable de aceptación popular bajo estándares de auditoría.
  *
  * @param parametersSnapshot - Datos calculados por el motor estadístico bayesiano.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional para trazabilidad SRE.
  * @returns {IPopularAcceptanceIndicator} Indicador sellado, inmutable y validado por Zod.
  * @throws {ValidationException} Si los parámetros de entrada violan `AssemblerParametersSchema`.
  * @throws {InternalSystemException} Si el objeto resultante incumple `PopularAcceptanceIndicatorSchema`.
  */
 export const AssemblePopularAcceptanceIndicator = (
   parametersSnapshot: IAssemblerParameters,
+  correlationIdentifierFallback?: string,
 ): IPopularAcceptanceIndicator => {
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
   const {
     targetEntityIdentifier,
     weightedTrustScoreNumeric,
     totalTrustWeightAccumulator,
     participantQuantity,
     distributionMetadata,
-  } = validateAssemblerParameters(parametersSnapshot);
+  } = validateAssemblerParameters(parametersSnapshot, correlationIdentifier);
 
   const statisticalConfidenceLevelNumeric = CalculateStatisticalConfidence(
     totalTrustWeightAccumulator,
     BAYESIAN_ALGORITHM_CONFIGURATION.CONFIDENCE_THRESHOLD_WEIGHT_QUANTITY,
   );
-
   const communityConsensusIndexNumeric = CalculateCommunityConsensus(weightedTrustScoreNumeric);
 
   const unsealedIndicatorPayload = {
@@ -152,15 +147,15 @@ export const AssemblePopularAcceptanceIndicator = (
     weightedTrustScoreNumeric,
     statisticalConfidenceLevelNumeric,
     totalParticipantQuantity: participantQuantity,
-    authorityLevelDistributionMetadata: {
+    authorityLevelDistributionMetadata: Object.freeze({
       ...distributionMetadata,
       technicalAuditorsQuantity: 0,
-    },
+    }),
     currentAcceptanceTrend: 'STABLE_CONSENSUS' as const,
     communityConsensusIndexNumeric,
     algorithmVersionLiteral: BAYESIAN_ALGORITHM_CONFIGURATION.CURRENT_ALGORITHM_VERSION_LITERAL,
     lastAggregationTimestampISO: new Date().toISOString(),
   };
 
-  return certifyAssembledIndicator(unsealedIndicatorPayload);
+  return certifyAssembledIndicator(unsealedIndicatorPayload, correlationIdentifier);
 };

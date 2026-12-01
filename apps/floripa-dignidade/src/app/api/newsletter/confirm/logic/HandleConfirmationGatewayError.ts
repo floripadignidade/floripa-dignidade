@@ -1,11 +1,11 @@
 /**
+ * @file apps/floripa-dignidade/src/app/api/newsletter/confirm/logic/HandleConfirmationGatewayError.ts
  * @section Newsletter Confirm Logic - Forensic Error Handler (Atom)
- * @description Átomo encargado de normalizar excepciones en el gateway de confirmación,
- * registrar evidencia mediante `ReportForensicException`, emitir telemetría conforme a
- * `TelemetrySignalSchema` y construir la redirección segura con trazabilidad HTTP.
+ * @description Normaliza excepciones del gateway de confirmación evitando duplicar reportes ya
+ * emitidos por `@floripa-dignidade/newsletter` y construye redirecciones seguras con `trace`.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Compatible).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Seguridad).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Runtime).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -23,14 +23,10 @@ import {
   type CorrelationIdentifier,
   EmitTelemetrySignal,
   type ModuleIdentifier,
-  type OperationCode,
+  OperationCodeSchema,
   ReportForensicException,
 } from '@floripa-dignidade/telemetry';
 
-/**
- * @interface IHandleConfirmationGatewayErrorParameters
- * @description Contrato inmutable de contexto para gestionar fallos del gateway de confirmación.
- */
 export interface IHandleConfirmationGatewayErrorParameters {
   readonly caughtExecutionError: unknown;
   readonly resolvedLocaleIdentifier: TSupportedLocale;
@@ -39,45 +35,52 @@ export interface IHandleConfirmationGatewayErrorParameters {
   readonly correlationIdentifier: CorrelationIdentifier;
 }
 
-/**
- * Procesa el fallo de confirmación, reporta la traza SRE y redirige a la vista localizada segura.
- *
- * @param parametersSnapshot - Excepción capturada, idioma activo, URL base y correlación forense.
- * @returns {NextResponse} Redirección HTTP con cabecera `X-Floripa-Correlation-ID`.
- */
-export const HandleConfirmationGatewayError = (
-  parametersSnapshot: IHandleConfirmationGatewayErrorParameters,
-): NextResponse => {
-  const {
-    caughtExecutionError,
-    resolvedLocaleIdentifier,
-    requestUrlLiteral,
-    gatewayModuleIdentifier,
+const TOKEN_REJECTED_OPERATION_CODE = OperationCodeSchema.parse(
+  'CONFIRMATION_TOKEN_VALIDATION_REJECTED',
+);
+const GATEWAY_FAILURE_OPERATION_CODE = OperationCodeSchema.parse('CONFIRMATION_GATEWAY_FAILURE');
+
+const normalizeConfirmationExceptionAction = (
+  caughtExecutionError: unknown,
+  correlationIdentifier: CorrelationIdentifier,
+): {
+  readonly normalizedException: GlobalBaseException;
+  readonly isAlreadyNormalizedBoolean: boolean;
+} => {
+  if (caughtExecutionError instanceof GlobalBaseException) {
+    return { normalizedException: caughtExecutionError, isAlreadyNormalizedBoolean: true };
+  }
+
+  const originalErrorLiteral =
+    caughtExecutionError instanceof Error
+      ? caughtExecutionError.message
+      : String(caughtExecutionError);
+
+  const normalizedException = MapHttpErrorToException(500, 'UNEXPECTED_CONFIRMATION_FAULT', {
+    originalErrorLiteral,
     correlationIdentifier,
-  } = parametersSnapshot;
-
-  const normalizedException =
-    caughtExecutionError instanceof GlobalBaseException
-      ? caughtExecutionError
-      : MapHttpErrorToException(500, 'UNEXPECTED_CONFIRMATION_FAULT', {
-          originalErrorLiteral:
-            caughtExecutionError instanceof Error
-              ? caughtExecutionError.message
-              : String(caughtExecutionError),
-        });
-
+  });
   ReportForensicException(normalizedException, correlationIdentifier);
 
-  const isTokenValidationFailureBoolean = normalizedException instanceof ValidationException;
+  return { normalizedException, isAlreadyNormalizedBoolean: false };
+};
+
+const emitConfirmationFailureTelemetryAction = (
+  gatewayModuleIdentifier: ModuleIdentifier,
+  correlationIdentifier: CorrelationIdentifier,
+  resolvedLocaleIdentifier: TSupportedLocale,
+  normalizedException: GlobalBaseException,
+  isTokenValidationFailureBoolean: boolean,
+): void => {
   const isCriticalServerFaultBoolean = normalizedException.httpStatusCodeNumeric >= 500;
 
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
     severityLevelLiteral: isCriticalServerFaultBoolean ? 'CRITICAL' : 'WARNING',
     moduleIdentifierLiteral: gatewayModuleIdentifier,
-    operationCodeLiteral: (isTokenValidationFailureBoolean
-      ? 'CONFIRMATION_TOKEN_VALIDATION_REJECTED'
-      : 'CONFIRMATION_GATEWAY_FAILURE') as OperationCode,
+    operationCodeLiteral: isTokenValidationFailureBoolean
+      ? TOKEN_REJECTED_OPERATION_CODE
+      : GATEWAY_FAILURE_OPERATION_CODE,
     correlationIdentifier,
     messageContentLiteral: isTokenValidationFailureBoolean
       ? `Token de confirmación rechazado en frontera para [${resolvedLocaleIdentifier}].`
@@ -91,14 +94,50 @@ export const HandleConfirmationGatewayError = (
       operationalErrorCodeLiteral: normalizedException.operationalErrorCodeLiteral,
     }),
   });
+};
+
+/**
+ * Procesa el fallo de confirmación, registra traza única SRE y redirige a la vista localizada.
+ *
+ * @param parametersSnapshot - Excepción capturada, idioma activo, URL y correlación forense.
+ * @returns {NextResponse} Redirección HTTP con cabecera `X-Floripa-Correlation-ID`.
+ */
+export const HandleConfirmationGatewayError = (
+  parametersSnapshot: IHandleConfirmationGatewayErrorParameters,
+): NextResponse => {
+  const {
+    caughtExecutionError,
+    resolvedLocaleIdentifier,
+    requestUrlLiteral,
+    gatewayModuleIdentifier,
+    correlationIdentifier,
+  } = parametersSnapshot;
+
+  const { normalizedException, isAlreadyNormalizedBoolean } = normalizeConfirmationExceptionAction(
+    caughtExecutionError,
+    correlationIdentifier,
+  );
+
+  const isTokenValidationFailureBoolean = normalizedException instanceof ValidationException;
+
+  if (!isAlreadyNormalizedBoolean || isTokenValidationFailureBoolean) {
+    emitConfirmationFailureTelemetryAction(
+      gatewayModuleIdentifier,
+      correlationIdentifier,
+      resolvedLocaleIdentifier,
+      normalizedException,
+      isTokenValidationFailureBoolean,
+    );
+  }
 
   const targetRelativePathLiteral = isTokenValidationFailureBoolean
-    ? `/${resolvedLocaleIdentifier}/newsletter/invalid-token?trace=${correlationIdentifier}`
-    : `/${resolvedLocaleIdentifier}/error?code=CONFIRMATION_FAULT&trace=${correlationIdentifier}`;
+    ? `/${resolvedLocaleIdentifier}/newsletter/invalid-token?trace=${encodeURIComponent(correlationIdentifier)}`
+    : `/${resolvedLocaleIdentifier}/error?code=CONFIRMATION_FAULT&trace=${encodeURIComponent(correlationIdentifier)}`;
 
   const redirectResponse = NextResponse.redirect(
     new URL(targetRelativePathLiteral, requestUrlLiteral),
   );
+  redirectResponse.headers.set('Cache-Control', 'no-store');
   redirectResponse.headers.set('X-Floripa-Correlation-ID', correlationIdentifier);
 
   return redirectResponse;

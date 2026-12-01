@@ -1,9 +1,9 @@
 /**
- * @section Storage Logic - Storage File Name Sanitizer (Atom)
+ * @file libs/shared/utility/src/storage/logic/SanitizeStorageFileName.ts
+ * @section Storage Logic - Storage File Name Sanitizer
  * @description Átomo de lógica pura encargado de normalizar nombres de archivos
- * multimedia mediante descomposición Unicode NFD (eliminando diacríticos sin destruir
- * letras base), conversión a minúsculas, neutralización de Path Traversal y acotado
- * determinista de longitud preservando la extensión original cuando existe.
+ * multimedia mediante descomposición Unicode NFD, conversión a minúsculas,
+ * neutralización de Path Traversal y acotado determinista preservando la extensión.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Seguridad y Portabilidad).
@@ -22,7 +22,9 @@ const MAXIMUM_STORAGE_FILE_NAME_LENGTH_QUANTITY = 120;
  * @returns {string} Nombre de archivo seguro, ASCII, en minúsculas y acotado en longitud.
  */
 export const SanitizeStorageFileName = (rawFileNameLiteral: string): string => {
-  const asciiSanitizedLiteral = rawFileNameLiteral
+  const safeFileNameLiteral = typeof rawFileNameLiteral === 'string' ? rawFileNameLiteral : '';
+
+  const asciiSanitizedLiteral = safeFileNameLiteral
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()

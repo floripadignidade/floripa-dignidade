@@ -1,16 +1,24 @@
-# 🧬 ADN Global: Contracts & Blueprints
+# @floripa-dignidade/contracts
 
-**Estatus:** Zenith (OEDP-V18.1) **Rol:** SSOT (Single Source of Truth). Contratos de Zod y tipos
-nominales (Branded Types).
+Biblioteca central de **Única Fuente de Verdad (SSOT)** estructural para el ecosistema Floripa
+Dignidade, operando bajo la doctrina _Source-First_ y la norma ISO/IEC 11179.
 
-## 🎯 Misión
+## Responsabilidades
 
-Centralizar todo el ADN estructural del ecosistema. Prohibido incluir lógica de negocio, llamadas de
-red o dependencias de UI aquí.
+- Contratos de identidad civil, perfiles multidimensionales, validación fiscal (CPF/CNPJ Módulo 11)
+  y políticas de sesión `HttpOnly`.
+- Jerarquía oficial de roles de autoridad institucional (RBAC multi-tenant) alineada con las
+  migraciones SQL de base de datos.
+- Contrato maestro de partidas presupuestarias y gasto público municipal
+  (`PublicExpenditureSchema`).
+- Catálogo maestro de internacionalización BCP 47 (`SupportedLocales.schema.ts`).
 
-## 🏗️ Reglas de Oro
+## Reglas Arquitectónicas
 
-1. **Inmutabilidad:** Todo esquema debe ser `.readonly()`.
-2. **Branding:** Todo ID debe ser un Branded Type (ej: `UserIdentifier`).
-3. **Cero Lógica:** Si el archivo tiene un `import` de una librería que no sea `zod`, debe ser
-   movido a un búnker de lógica.
+- **Nodo Hoja Puro (`scope:contracts`, `type:schema`):** Cero dependencias de otros workspaces y
+  cero llamadas I/O. Su única dependencia autorizada es `zod`.
+- **Inmutabilidad y Tipado Nominal:** Todos los esquemas compuestos aplican `.readonly()`, los
+  catálogos usan `Object.freeze(...)` con `as const`, y los identificadores críticos emplean
+  `.brand<...>()`.
+- **Exportaciones Nominales:** El barril `src/index.ts` expone todos los símbolos de forma explícita
+  sin recurrir a `export *`.

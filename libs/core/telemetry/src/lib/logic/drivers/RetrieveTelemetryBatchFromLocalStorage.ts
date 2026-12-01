@@ -1,19 +1,43 @@
 /**
+ * @file libs/core/telemetry/src/lib/logic/drivers/RetrieveTelemetryBatchFromLocalStorage.ts
  * @section Telemetry Logic - LocalStorage Retrieval Atom
- * @description Átomo encargado de la extracción y validación de rastro desde el hardware.
+ * @description Átomo encargado de recuperar y validar contra `TelemetrySignalSchema`
+ * las señales telemétricas persistidas temporalmente en `localStorage` del navegador.
  *
- * Protocolo OEDP-V17.0 - Zod Sovereign DNA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-import { TelemetrySignalSchema } from '../../schemas/TelemetrySignal.schema';
-import type { ITelemetrySignal } from '../../schemas/TelemetrySignal.schema';
+import { type ITelemetrySignal, TelemetrySignalSchema } from '../../schemas/TelemetrySignal.schema';
 import { GetLocalStorageSafeReference } from './internal/GetLocalStorageSafeReference';
-import { SOVEREIGN_STORAGE_CONFIGURATION } from './internal/SovereignStorageConfiguration';
+import { PRIMARY_STORAGE_CONFIGURATION } from './internal/PrimaryStorageConfiguration';
+
+const parseValidatedTelemetrySignalsAction = (rawVaultDataLiteral: string): ITelemetrySignal[] => {
+  const parsedCollection: unknown = JSON.parse(rawVaultDataLiteral);
+
+  if (!Array.isArray(parsedCollection)) {
+    return [];
+  }
+
+  const validatedSignalsCollection: ITelemetrySignal[] = [];
+
+  for (const candidateSignalSnapshot of parsedCollection) {
+    const validationResult = TelemetrySignalSchema.safeParse(candidateSignalSnapshot);
+    if (validationResult.success) {
+      validatedSignalsCollection.push(validationResult.data);
+    }
+  }
+
+  return validatedSignalsCollection;
+};
 
 /**
- * Recupera todas las señales pendientes de la bóveda local.
+ * Recupera y valida todas las señales pendientes almacenadas en `localStorage`.
  *
- * @returns {ITelemetrySignal[]} Colección de señales validadas por la Aduana Zod.
+ * @returns {ITelemetrySignal[]} Colección de señales certificadas por `TelemetrySignalSchema`.
  */
 export const RetrieveTelemetryBatchFromLocalStorage = (): ITelemetrySignal[] => {
   const localStorageReference = GetLocalStorageSafeReference();
@@ -22,31 +46,16 @@ export const RetrieveTelemetryBatchFromLocalStorage = (): ITelemetrySignal[] => 
     return [];
   }
 
-  const rawVaultDataLiteral = localStorageReference.getItem(
-    SOVEREIGN_STORAGE_CONFIGURATION.VAULT_KEY_LITERAL,
-  );
-
-  if (!rawVaultDataLiteral) {
-    return [];
-  }
-
   try {
-    const parsedCollection = JSON.parse(rawVaultDataLiteral);
+    const rawVaultDataLiteral = localStorageReference.getItem(
+      PRIMARY_STORAGE_CONFIGURATION.VAULT_KEY_LITERAL,
+    );
 
-    if (!Array.isArray(parsedCollection)) {
+    if (!rawVaultDataLiteral) {
       return [];
     }
 
-    /**
-     * 🛡️ ADUANA DE ADN: Validamos cada registro recuperado del disco local
-     * para asegurar que el rastro no haya sido contaminado.
-     */
-    return parsedCollection
-      .map((signalSnapshot) => {
-        const result = TelemetrySignalSchema.safeParse(signalSnapshot);
-        return result.success ? result.data : null;
-      })
-      .filter((item): item is ITelemetrySignal => item !== null);
+    return parseValidatedTelemetrySignalsAction(rawVaultDataLiteral);
   } catch (_caughtParseError: unknown) {
     return [];
   }

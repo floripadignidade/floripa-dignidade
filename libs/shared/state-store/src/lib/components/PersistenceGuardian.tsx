@@ -1,33 +1,48 @@
 'use client';
 
 /**
- * @section Utility Component - Persistence & SRE Guardian
- * @description Orquestador de lado cliente encargado de la hidratación del estado
- * global y el monitoreo de conectividad física. Implementa la ley ADR 0025.
+ * @file libs/shared/state-store/src/lib/components/PersistenceGuardian.tsx
+ * @section Shared State Store - Network Connectivity Guardian
+ * @description Proveedor cliente encargado de sincronizar las transiciones de
+ * conectividad física del navegador (`online` / `offline`) con el almacén global
+ * reactivo (`ADR 0025`).
  *
- * Protocolo OEDP-V16.0 - High Performance & Forensic Traceability.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Tolerancia a Fallos).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
+
 import { useGlobalStateStore } from '../GlobalInfrastructureStateStore';
 
 interface IPersistenceGuardianProperties {
   readonly children: React.ReactNode;
 }
 
+/**
+ * Sincroniza el estado de red del navegador con `useGlobalStateStore` sin bloquear renderizado.
+ *
+ * @param propertiesSnapshot - Nodos hijos React envueltos por el proveedor de conectividad.
+ * @returns {React.ReactElement} Fragmento React transparente con sensores pasivos activos.
+ */
 export const PersistenceGuardian: React.FC<IPersistenceGuardianProperties> = ({ children }) => {
   const UpdateNetworkStatusAction = useGlobalStateStore((state) => state.UpdateNetworkStatusAction);
 
   useEffect(() => {
-    // 1. SINCRONIZACIÓN DE SENSORES DE RED
-    const handleConnectivityChangeEvent = () => {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+      return;
+    }
+
+    const handleConnectivityChangeEvent = (): void => {
       UpdateNetworkStatusAction(navigator.onLine);
     };
 
-    window.addEventListener('online', handleConnectivityChangeEvent);
-    window.addEventListener('offline', handleConnectivityChangeEvent);
-
-    // Ejecución inicial de detección
+    const listenerOptionsSnapshot = { passive: true };
+    window.addEventListener('online', handleConnectivityChangeEvent, listenerOptionsSnapshot);
+    window.addEventListener('offline', handleConnectivityChangeEvent, listenerOptionsSnapshot);
     handleConnectivityChangeEvent();
 
     return () => {
@@ -36,9 +51,5 @@ export const PersistenceGuardian: React.FC<IPersistenceGuardianProperties> = ({ 
     };
   }, [UpdateNetworkStatusAction]);
 
-  /**
-   * Retornamos los hijos. Zustand gestiona la persistencia de forma
-   * interna mediante su middleware 'persist'.
-   */
   return <>{children}</>;
 };

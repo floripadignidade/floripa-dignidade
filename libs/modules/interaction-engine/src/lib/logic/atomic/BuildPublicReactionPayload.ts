@@ -1,31 +1,24 @@
-// libs/modules/interaction-engine/src/lib/logic/atomic/BuildPublicReactionPayload.ts
-
 /**
+ * @file libs/modules/interaction-engine/src/lib/logic/atomic/BuildPublicReactionPayload.ts
  * @section Interaction Logic - Public Reaction Payload Builder (Atom)
- * @description Átomo de lógica pura encargado de ensamblar el payload de datos crudos
- * para una reacción cívica o pulso de apoyo popular antes de su validación por la
- * aduana Zod (PublicReactionSchema). Aísla la construcción de datos de los ciclos
- * de vida del framework visual y normaliza los identificadores ciudadanos.
+ * @description Átomo de lógica pura encargado de ensamblar el payload inmutable de una
+ * reacción cívica antes de su validación contra `PublicReactionSchema`, permitiendo
+ * parametrizar el contexto territorial y normalizando la identidad desde `@floripa-dignidade/contracts`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad y Confiabilidad).
- *
- * SANEADO Zenith:
- * 1. Resolución de fronteras modulares con @floripa-dignidade/contracts.
- * 2. Inmutabilidad forzada en runtime mediante Object.freeze.
- * 3. Cumplimiento de 'exactOptionalPropertyTypes' en la interfaz de salida.
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/* 1. Contratos Centralizados de Dominio (Single Source of Truth) */
 import type { IUserIdentity } from '@floripa-dignidade/contracts';
 
+const DEFAULT_TERRITORIAL_CONTEXT_LITERAL = 'FLORIANÓPOLIS_GLOBAL';
+const DEFAULT_ANONYMOUS_ALIAS_LITERAL = 'Cidadão Anônimo';
+
 /**
- * @interface IRawPublicReactionPayload
- * @description Contrato inmutable que estructura la carga útil antes de pasar por la aduana Zod.
- * Sigue la norma ISO 11179 de Objeto + Propiedad + Representación.
+ * Contrato inmutable del payload previo a su validación por `PublicReactionSchema`.
  */
 export interface IRawPublicReactionPayload {
   readonly interactionIdentifier: string;
@@ -40,31 +33,37 @@ export interface IRawPublicReactionPayload {
 }
 
 /**
- * Ensambla el diccionario de datos inmutable para una interacción social de termómetro popular.
- * Implementa una función pura determinista libre de efectos secundarios.
+ * Ensambla el objeto de datos inmutable para una interacción social ciudadana.
  *
- * @param targetEntityIdentifier - Identificador único universal (UUID) de la entidad auditada que recibe la reacción.
- * @param polarityNumeric - Valor numérico de polaridad: 1 (Apoyo/Like), -1 (Rechazo/Unlike), 0 (Neutral).
- * @param activeCitizenIdentitySnapshot - Contexto de identidad ciudadana activa obtenido de la sesión o token (Opcional).
- * @param emoticonIntentionLiteral - Intención semántica visual de la reacción (ej: "SOLIDARITY", "RESPECT") (Opcional).
- * @returns {IRawPublicReactionPayload} Payload estructurado e inmutable listo para safeParse en la aduana de interacción.
+ * @param targetEntityIdentifier - UUID v4 de la entidad auditada que recibe la reacción.
+ * @param polarityNumeric - Polaridad numérica (`1` apoyo, `-1` rechazo, `0` neutral).
+ * @param activeCitizenIdentitySnapshot - Perfil ciudadano opcional (`IUserIdentity`).
+ * @param emoticonIntentionLiteral - Intención semántica visual opcional.
+ * @param territorialContextLiteral - Contexto territorial opcional (distrito o municipio).
+ * @returns {IRawPublicReactionPayload} Payload congelado listo para validación Zod.
  */
 export const BuildPublicReactionPayload = (
   targetEntityIdentifier: string,
   polarityNumeric: number,
   activeCitizenIdentitySnapshot?: IUserIdentity,
   emoticonIntentionLiteral?: string,
+  territorialContextLiteral?: string,
 ): IRawPublicReactionPayload => {
+  const normalizedTerritorialContextLiteral =
+    typeof territorialContextLiteral === 'string' && territorialContextLiteral.trim().length > 0
+      ? territorialContextLiteral.trim()
+      : DEFAULT_TERRITORIAL_CONTEXT_LITERAL;
+
   return Object.freeze({
-    interactionIdentifier: crypto.randomUUID(),
+    interactionIdentifier: globalThis.crypto.randomUUID(),
     targetEntityIdentifier,
     evaluatorIdentityIdentifier: activeCitizenIdentitySnapshot?.identityIdentifier ?? null,
     interactionPolarityNumeric: polarityNumeric,
     semanticEmoticonIntention: emoticonIntentionLiteral,
     evaluatorPublicAliasLiteral:
-      activeCitizenIdentitySnapshot?.anonymizedPublicNameLiteral ?? 'Cidadão Anônimo',
+      activeCitizenIdentitySnapshot?.anonymizedPublicNameLiteral ?? DEFAULT_ANONYMOUS_ALIAS_LITERAL,
     evaluatorAvatarSourceUrl: null,
-    territorialContextLiteral: 'FLORIANÓPOLIS_GLOBAL',
+    territorialContextLiteral: normalizedTerritorialContextLiteral,
     occurrenceTimestampISO: new Date().toISOString(),
   });
 };

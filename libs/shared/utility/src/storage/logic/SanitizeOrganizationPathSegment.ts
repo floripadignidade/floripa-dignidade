@@ -1,9 +1,9 @@
 /**
- * @section Storage Logic - Organization Path Segment Sanitizer (Atom)
+ * @file libs/shared/utility/src/storage/logic/SanitizeOrganizationPathSegment.ts
+ * @section Storage Logic - Organization Path Segment Sanitizer
  * @description Átomo de lógica pura encargado de purificar el identificador
  * organizacional (tenant) utilizado como prefijo raíz en claves S3-Compatible,
- * neutralizando saltos de directorio y caracteres inválidos sin alterar UUIDs ni
- * identificadores alfanuméricos institucionales.
+ * neutralizando saltos de directorio y caracteres inválidos.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Seguridad y Mantenibilidad).
@@ -24,7 +24,10 @@ const MAXIMUM_ORGANIZATION_SEGMENT_LENGTH_QUANTITY = 64;
 export const SanitizeOrganizationPathSegment = (
   rawOrganizationIdentifierLiteral: string,
 ): string => {
-  const sanitizedSegmentLiteral = rawOrganizationIdentifierLiteral
+  const safeInputLiteral =
+    typeof rawOrganizationIdentifierLiteral === 'string' ? rawOrganizationIdentifierLiteral : '';
+
+  const sanitizedSegmentLiteral = safeInputLiteral
     .trim()
     .replace(/\.{2,}/g, '')
     .replace(/[^a-zA-Z0-9_-]/g, '-')

@@ -1,47 +1,71 @@
 /**
- * @section Impact Analytics DNA - Territorial Impact Report Schema
- * @description Define el contrato para el desglose geográfico del sentimiento popular.
- * Estructura la visualización del "Mapa de Calor de Confianza" por barrios.
+ * @file libs/engines/impact-analytics-engine/src/lib/schemas/TerritorialImpactReport.schema.ts
+ * @section Impact Analytics - Territorial Impact Report Schema
+ * @description Contrato inmutable para el desglose geográfico por barrios y distritos
+ * de la confianza y consenso ciudadano.
  *
- * Protocolo OEDP-V16.0 - Sovereign Data & Forensic Statistical Accuracy.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Exactitud).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 /**
  * @name TerritorialClusterSchema
- * @description Representación estadística de un distrito o barrio específico.
+ * @description Representación estadística inmutable de un distrito o barrio específico.
  */
 export const TerritorialClusterSchema = z
   .object({
-    /** Nombre normalizado del barrio (ej: "TAPERA", "CENTRO"). */
-    territoryIdentifierLiteral: z.string(),
+    territoryIdentifierLiteral: z
+      .string()
+      .describe('Nombre normalizado del territorio o barrio (por ejemplo, TAPERA).'),
 
-    /** Puntuación de confianza promediada en el territorio. */
-    aggregatedTrustScoreNumeric: z.number().min(0).max(1),
+    aggregatedTrustScoreNumeric: z
+      .number()
+      .min(0)
+      .max(1)
+      .describe('Puntuación ponderada de confianza en el territorio (0.0 a 1.0).'),
 
-    /** Volumen de interacciones capturadas en esta zona. */
-    totalInteractionQuantity: z.number().int().nonnegative(),
+    totalInteractionQuantity: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe('Volumen total de interacciones registradas en esta zona.'),
 
-    /** Índice de acuerdo local (1.0 = Unanimidad, 0.0 = Conflicto). */
-    communityConsensusIndexNumeric: z.number().min(0).max(1),
+    communityConsensusIndexNumeric: z
+      .number()
+      .min(0)
+      .max(1)
+      .describe('Índice de acuerdo comunitario (1.0 unanimidad, 0.0 polarización máxima).'),
   })
-  .readonly();
+  .readonly()
+  .describe('Clúster estadístico inmutable por jurisdicción territorial.');
 
 /**
  * @name TerritorialImpactReportSchema
+ * @description Contrato maestro del reporte geográfico de impacto ciudadano.
  */
 export const TerritorialImpactReportSchema = z
   .object({
-    /** Identificador de la entidad analizada (Noticia/Institución). */
-    targetEntityIdentifier: z.string().uuid(),
+    targetEntityIdentifier: z
+      .string()
+      .uuid()
+      .describe('Identificador UUID de la entidad evaluada.'),
 
-    /** Colección de métricas por zona geográfica. */
-    territorialClustersCollection: z.array(TerritorialClusterSchema),
+    territorialClustersCollection: z
+      .array(TerritorialClusterSchema)
+      .readonly()
+      .describe('Colección inmutable de métricas agregadas por territorio.'),
 
-    /** Marca temporal de generación del reporte. */
-    generationTimestampISO: z.string().datetime(),
+    generationTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de generación del reporte territorial.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de impacto territorial consolidado.');
 
 export type ITerritorialImpactReport = z.infer<typeof TerritorialImpactReportSchema>;

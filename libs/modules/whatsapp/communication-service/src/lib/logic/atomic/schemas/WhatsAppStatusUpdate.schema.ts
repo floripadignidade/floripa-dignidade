@@ -1,4 +1,5 @@
 /**
+ * @file libs/modules/whatsapp/communication-service/src/lib/logic/atomic/schemas/WhatsAppStatusUpdate.schema.ts
  * @section WhatsApp Contracts - Message Status Update Schema (Atom)
  * @description Contrato Zod inmutable para validar eventos de actualización de entrega
  * y lectura (`statuses[]`) provenientes del Webhook oficial de Meta WhatsApp Cloud API.
@@ -19,7 +20,7 @@ export const MetaDeliveryStatusLiteralSchema = z
 export type TMetaDeliveryStatusLiteral = z.infer<typeof MetaDeliveryStatusLiteralSchema>;
 
 /**
- * Esquema de error asíncrono enviado por Meta cuando el estado es 'failed'.
+ * Esquema inmutable de error asíncrono enviado por Meta cuando el estado es 'failed'.
  */
 export const MetaStatusErrorSchema = z
   .object({
@@ -30,16 +31,17 @@ export const MetaStatusErrorSchema = z
       .object({
         details: z.string().optional(),
       })
+      .readonly()
       .optional(),
     href: z.string().optional(),
   })
-  .readonly();
+  .readonly()
+  .describe('Detalle inmutable de error de entrega reportado por Meta.');
 
 export type IMetaStatusError = z.infer<typeof MetaStatusErrorSchema>;
 
 /**
- * @name WhatsAppStatusUpdateSchema
- * @description Validador estructural para una entrada individual de actualización de estado.
+ * Validador estructural inmutable para una entrada individual de actualización de estado.
  */
 export const WhatsAppStatusUpdateSchema = z
   .object({
@@ -61,21 +63,24 @@ export const WhatsAppStatusUpdateSchema = z
       .trim()
       .optional()
       .describe('Identificador de usuario con ámbito de negocio (BSUID) si aplica.'),
-    errors: z.array(MetaStatusErrorSchema).optional(),
+    errors: z.array(MetaStatusErrorSchema).readonly().optional(),
     conversation: z
       .object({
         id: z.string().optional(),
         category: z.string().optional(),
         expiration_timestamp: z.string().optional(),
       })
+      .readonly()
       .optional(),
     pricing: z
       .object({
         pricing_model: z.string().optional(),
         category: z.string().optional(),
       })
+      .readonly()
       .optional(),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de actualización de estado de entrega WhatsApp.');
 
 export type IWhatsAppStatusUpdate = z.infer<typeof WhatsAppStatusUpdateSchema>;

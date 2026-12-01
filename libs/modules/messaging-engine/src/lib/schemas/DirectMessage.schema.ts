@@ -1,124 +1,107 @@
 /**
- * @section Messaging DNA - Direct Message Schema
- * @description Contrato soberano para el Buzón de Mensajes (Direct Messaging).
- * Diseñado para la comunicación bidireccional, segura y enhebrada (Threads) entre
- * instituciones (ONG) y ciudadanos, garantizando privacidad en contextos críticos.
+ * @file libs/modules/messaging-engine/src/lib/schemas/DirectMessage.schema.ts
+ * @section Messaging Contracts - Direct Message Schema (SSOT)
+ * @description Contrato Zod inmutable para mensajería directa bidireccional enhebrada
+ * (Threads) entre operadores institucionales y ciudadanía, alineado con
+ * `public.direct_messages_ledger`.
  *
- * Protocolo OEDP-V16.0 - High Performance SRE & Data Sovereignty.
- * Vision: Encrypted Conversations & Immutable Forensic Trails.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 /**
- * @section ADN Criptográfico - Tipado Nominal
+ * Identificador nominal único universal de un mensaje directo.
  */
-export const MessageIdentifierSchema = z.string().uuid().brand<'MessageIdentifier'>();
+export const MessageIdentifierSchema = z
+  .string()
+  .uuid()
+  .describe('Identificador UUID v4 del mensaje directo.')
+  .brand<'MessageIdentifier'>();
+
+/** Tipo nominal de identificador de mensaje. */
 export type MessageIdentifier = z.infer<typeof MessageIdentifierSchema>;
 
+/**
+ * Identificador nominal único universal del hilo de conversación.
+ */
 export const ConversationThreadIdentifierSchema = z
   .string()
   .uuid()
+  .describe('Identificador UUID v4 del hilo conversacional.')
   .brand<'ConversationThreadIdentifier'>();
+
+/** Tipo nominal de identificador de hilo. */
 export type ConversationThreadIdentifier = z.infer<typeof ConversationThreadIdentifierSchema>;
 
 /**
- * Jerarquía de Estados de Mensaje (Read Receipts & Soft Delete).
+ * Jerarquía de estados de mensaje directo (entrega, lectura y Soft Delete).
  */
 export const MessageStatusSchema = z
   .enum([
-    'SENT_TO_SERVER', // Recibido por la infraestructura soberana.
-    'DELIVERED_TO_DEVICE', // Entregado en el dispositivo destino.
-    'READ_BY_RECIPIENT', // Confirmación de lectura (Doble tilde azul).
-    'ARCHIVED_BY_USER', // Oculto de la bandeja principal pero conservado.
-    'TRASHED_DELETED', // Eliminación lógica (Cadena de custodia intacta).
+    'SENT_TO_SERVER',
+    'DELIVERED_TO_DEVICE',
+    'READ_BY_RECIPIENT',
+    'ARCHIVED_BY_USER',
+    'TRASHED_DELETED',
   ])
   .describe('Estado del ciclo de vida de un mensaje directo.');
 
 /**
- * Categorías de Contenido Seguro.
+ * Categorías permitidas de contenido de mensajería directa.
  */
 export const MessageContentTypeSchema = z
-  .enum([
-    'STANDARD_TEXT', // Texto plano purificado.
-    'RICH_MEDIA_DOCUMENT', // Contiene referencias a la Bóveda Multimedia (Fotos/Videos).
-    'SYSTEM_ACTION_CARD', // Mensajes interactivos (Ej: "Firma este petitorio").
-  ])
+  .enum(['STANDARD_TEXT', 'RICH_MEDIA_DOCUMENT', 'SYSTEM_ACTION_CARD'])
   .describe('Naturaleza técnica del contenido del mensaje.');
 
 /**
- * @name DirectMessageSchema
- * @description Aduana maestra para la ingesta y transmisión de mensajería privada.
+ * Contrato maestro inmutable para la validación y despacho de mensajería directa.
  */
 export const DirectMessageSchema = z
   .object({
-    /** Identificador inalterable del mensaje. */
     messageIdentifier: MessageIdentifierSchema,
-
-    /** Identificador del hilo de conversación. Permite agrupar respuestas. */
     conversationThreadIdentifier: ConversationThreadIdentifierSchema,
-
-    /** Emisor: UUID del usuario o ente que origina el mensaje. */
     senderIdentityIdentifier: z
       .string()
       .uuid()
-      .describe('ID del ciudadano u operador de impacto que redacta.'),
-
-    /** Destinatario: UUID del usuario o entidad destino. */
+      .describe('Identificador UUID del ciudadano u operador emisor.'),
     recipientIdentityIdentifier: z
       .string()
       .uuid()
-      .describe('ID del ciudadano o canal institucional receptor.'),
-
-    /** ADN del Contenido */
+      .describe('Identificador UUID del ciudadano o canal receptor.'),
     messageContentTypeLiteral: MessageContentTypeSchema.default('STANDARD_TEXT'),
-
-    /**
-     * Contenido Textual.
-     * Puede estar cifrado en tránsito si se implementa End-to-End Encryption (E2EE).
-     */
     textContentBodyLiteral: z
       .string()
+      .trim()
       .min(1)
       .max(5000, { message: 'MESSAGE_EXCEEDS_MAXIMUM_LENGTH' })
-      .describe('Contenido del mensaje directo (Purificado o Cifrado).'),
-
-    /**
-     * Evidencia Multimedia Adjunta.
-     * Colección de UUIDs que apuntan al 'MediaVaultCollection' del CMS.
-     */
+      .describe('Contenido textual del mensaje directo.'),
     attachedMediaIdentifiersCollection: z
       .array(z.string().uuid())
       .max(10, { message: 'MAXIMUM_ATTACHMENTS_EXCEEDED' })
+      .readonly()
       .default([])
-      .describe('Referencias forenses a documentos o medios visuales.'),
-
-    /**
-     * Bandera de Información Crítica (PII / Derechos Humanos).
-     * Alerta al sistema nervioso central para que no exponga este mensaje
-     * en notificaciones Push o emails no seguros.
-     */
+      .describe('Referencias UUID hacia evidencias multimedia custodiadas.'),
     containsSensitiveInformationBoolean: z
       .boolean()
-      .default(true) // Por diseño de seguridad, se asume sensible hasta probar lo contrario.
-      .describe('Indica si el mensaje contiene datos críticos o denuncias.'),
-
-    /** Estado actual de la transacción P2P. */
+      .default(true)
+      .describe('Indica si el mensaje contiene información sensible bajo LGPD.'),
     currentMessageStatusLiteral: MessageStatusSchema.default('SENT_TO_SERVER'),
-
-    /** Trazabilidad temporal absoluta. */
     transmissionTimestampISO: z
       .string()
       .datetime()
-      .describe('Marca temporal inmutable de la recepción en la nube.'),
+      .describe('Marca temporal ISO 8601 de recepción en servidor.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de mensajería directa.');
 
-/**
- * @section ADN Tipado (Verbatim Module Syntax)
- */
+/** Tipo inmutable de mensaje directo validado. */
 export type IDirectMessage = z.infer<typeof DirectMessageSchema>;
+/** Tipo unión de estados de mensaje directo. */
 export type IMessageStatus = z.infer<typeof MessageStatusSchema>;
+/** Tipo unión de categorías de contenido. */
 export type IMessageContentType = z.infer<typeof MessageContentTypeSchema>;

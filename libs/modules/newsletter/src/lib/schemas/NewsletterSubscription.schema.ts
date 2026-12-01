@@ -1,4 +1,5 @@
 /**
+ * @file libs/modules/newsletter/src/lib/schemas/NewsletterSubscription.schema.ts
  * @section Newsletter Contracts - Subscription Schema
  * @description Contrato institucional inmutable para la suscripción de ciudadanos al boletín.
  * Consume el validador de idiomas BCP 47 desde `@floripa-dignidade/contracts` (ADR 0030)
@@ -15,37 +16,34 @@ import { DEFAULT_LOCALE_IDENTIFIER, SupportedLocaleSchema } from '@floripa-digni
 import { z } from 'zod';
 
 /**
- * @name NewsletterSubscriptionSchema
- * @description Validador perimetral para los datos de alta ciudadana en el boletín informativo.
+ * Validador perimetral inmutable para el alta ciudadana en el boletín informativo.
  */
 export const NewsletterSubscriptionSchema = z
   .object({
-    /** Dirección de correo electrónico normalizada en minúsculas. */
     electronicMailAddressLiteral: z
       .string()
       .trim()
       .email({ message: 'INVALID_EMAIL_FORMAT' })
       .transform((emailAddressInputLiteral: string) => emailAddressInputLiteral.toLowerCase())
-      .describe('Correo electrónico oficial del ciudadano.'),
+      .describe('Correo electrónico oficial normalizado del ciudadano.'),
 
-    /** Identificador BCP 47 del idioma preferido para segmentación de comunicaciones. */
     preferredLinguisticLocaleIdentifier: SupportedLocaleSchema.default(
       DEFAULT_LOCALE_IDENTIFIER,
     ).describe('Código de localización BCP 47 activo preferido por el ciudadano.'),
 
-    /** Validación de consentimiento inequívoco (Conformidad LGPD). */
     hasGivenPrivacyConsentBoolean: z
       .literal(true, {
         errorMap: () => ({ message: 'CONSENT_REQUIRED' }),
       })
       .describe('Indica si el ciudadano aceptó los términos de privacidad vigentes.'),
 
-    /** Metadatos de procedencia para observabilidad y análisis de conversión. */
     acquisitionSourceIdentifier: z
       .string()
+      .trim()
       .default('PORTAL_FOOTER')
       .describe('Identificador del punto de entrada donde se originó la suscripción.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de suscripción ciudadana validada.');
 
 export type INewsletterSubscription = z.infer<typeof NewsletterSubscriptionSchema>;

@@ -1,87 +1,107 @@
 /**
- * @section Interaction DNA - Public Reaction Schema
- * @description Define el contrato para interacciones sociales (Likes, Reacciones).
- * Permite tanto el apoyo anónimo (emoticones) como el respaldo identificado,
- * inyectando los metadatos necesarios para el motor de estadísticas.
+ * @file libs/modules/interaction-engine/src/lib/schemas/PublicReaction.schema.ts
+ * @section Interaction Engine - Public Reaction Contract (SSOT)
+ * @description Define los contratos Zod inmutables y tipos nominales para la captura de
+ * reacciones cívicas (polaridad cuantitativa e intención semántica), protegiendo la
+ * privacidad ciudadana bajo LGPD.
  *
- * Protocolo OEDP-V16.0 - High Performance & Responsible Weighting.
- * Vision: Semantic Sentiment Capture for Social Impact.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010, ISO 20488 y LGPD.
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
-/**
- * @section Catálogo de Emociones Técnicas (Emoticones ISO)
- * Define las reacciones permitidas para evitar el lenguaje de odio y
- * promover la objetividad popular.
- */
-export const EmoticonIntentionSchema = z
-  .enum([
-    'RESPECT', // 🤝 Respeto / Acuerdo institucional
-    'SOLIDARITY', // ❤️ Solidaridad con la causa
-    'SKEPTICISM', // 🧐 Escepticismo / Requiere más pruebas
-    'INDIGNATION', // 😡 Indignación por violación de derechos
-    'TRANSPARENCY', // 💎 Valoración de claridad de datos
-  ])
-  .describe('Intención semántica del emoticón seleccionado.');
+import { IdentityIdentifierSchema } from '@floripa-dignidade/contracts';
 
 /**
- * @name PublicReactionSchema
- * @description Contrato maestro para un pulso de interacción social.
+ * Identificador nominal único universal para transacciones de interacción pública.
+ */
+export const PublicReactionIdentifierSchema = z
+  .string()
+  .uuid({ message: 'INTERACTION_IDENTIFIER_INVALID_UUID' })
+  .describe('Identificador único universal (UUID v4) de la interacción ciudadana.')
+  .brand<'PublicReactionIdentifier'>();
+
+/**
+ * Tipo nominal de identificador de reacción pública.
+ */
+export type TPublicReactionIdentifier = z.infer<typeof PublicReactionIdentifierSchema>;
+
+/**
+ * Identificador nominal único universal de la entidad evaluada (noticia, partida o reporte).
+ */
+export const TargetEntityIdentifierSchema = z
+  .string()
+  .uuid({ message: 'TARGET_ENTITY_IDENTIFIER_INVALID_UUID' })
+  .describe('Identificador único universal (UUID v4) de la entidad evaluada.')
+  .brand<'TargetEntityIdentifier'>();
+
+/**
+ * Tipo nominal de identificador de entidad evaluada.
+ */
+export type TTargetEntityIdentifier = z.infer<typeof TargetEntityIdentifierSchema>;
+
+/**
+ * Catálogo inmutable de intenciones semánticas permitidas en reacciones cívicas.
+ */
+export const EmoticonIntentionSchema = z
+  .enum(['RESPECT', 'SOLIDARITY', 'SKEPTICISM', 'INDIGNATION', 'TRANSPARENCY'])
+  .describe('Intención semántica seleccionada en la interacción pública.');
+
+/**
+ * Tipo unión de intenciones semánticas soportadas.
+ */
+export type TEmoticonIntention = z.infer<typeof EmoticonIntentionSchema>;
+
+/**
+ * Contrato maestro inmutable para un pulso de interacción cívica.
  */
 export const PublicReactionSchema = z
   .object({
-    /** Identificador único de la interacción para rastro forense. */
-    interactionIdentifier: z.string().uuid(),
-
-    /** Referencia física a la entidad que recibe la reacción (Noticia, Denuncia, etc). */
-    targetEntityIdentifier: z
-      .string()
-      .uuid()
-      .describe('Referencia unívoca al objeto de interés social.'),
-
-    /**
-     * Identidad del Actor.
-     * Si es NULL, el motor de impacto lo clasifica como 'Ruido Popular' (Peso 0.1).
-     */
-    evaluatorIdentityIdentifier: z
-      .string()
-      .uuid()
-      .nullable()
-      .describe('ID del ciudadano logueado. Null representa interacción anónima.'),
-
-    /** Tipo de reacción cuantitativa (Like/Unlike). */
+    interactionIdentifier: PublicReactionIdentifierSchema,
+    targetEntityIdentifier: TargetEntityIdentifierSchema,
+    evaluatorIdentityIdentifier: IdentityIdentifierSchema.nullable().describe(
+      'Identificador de la identidad autenticada o null para interacción anónima.',
+    ),
     interactionPolarityNumeric: z
       .number()
+      .finite()
       .min(-1)
       .max(1)
       .describe('Valor de polaridad: 1 (Apoyo), -1 (Rechazo), 0 (Neutral).'),
-
-    /** Reacción cualitativa visual. */
-    semanticEmoticonIntention: EmoticonIntentionSchema.optional(),
-
-    /**
-     * Snapshot de Privacidad.
-     * Almacena el nombre anonimizado (ANAluiza S.) en el momento de la reacción
-     * para evitar consultas pesadas al búnker de identidad.
-     */
-    evaluatorPublicAliasLiteral: z.string().default('Cidadão Anônimo'),
-
-    /** URL del avatar para transparencia visual (solo si está logueado). */
-    evaluatorAvatarSourceUrl: z.string().url().nullable().optional(),
-
-    /**
-     * Geolocalización Técnica (PII Masked).
-     * Almacena el barrio, no la coordenada exacta, para el Mapa de Calor Popular.
-     */
-    territorialContextLiteral: z.string().default('FLORIANÓPOLIS_GLOBAL'),
-
-    /** Marca temporal inmutable. */
-    occurrenceTimestampISO: z.string().datetime(),
+    semanticEmoticonIntention: EmoticonIntentionSchema.optional().describe(
+      'Intención semántica cualitativa opcional asociada a la reacción.',
+    ),
+    evaluatorPublicAliasLiteral: z
+      .string()
+      .trim()
+      .min(1)
+      .default('Cidadão Anônimo')
+      .describe('Alias público anonimizado del ciudadano emisor.'),
+    evaluatorAvatarSourceUrl: z
+      .string()
+      .url()
+      .nullable()
+      .optional()
+      .describe('URL opcional de avatar público cuando existe identidad verificada.'),
+    territorialContextLiteral: z
+      .string()
+      .trim()
+      .min(1)
+      .default('FLORIANÓPOLIS_GLOBAL')
+      .describe('Contexto territorial anonimizado (distrito o jurisdicción).'),
+    occurrenceTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de generación de la interacción.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de una reacción ciudadana pública.');
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
+/**
+ * Tipo inmutable inferido de una reacción ciudadana validada.
+ */
 export type IPublicReaction = z.infer<typeof PublicReactionSchema>;

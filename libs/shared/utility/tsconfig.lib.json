@@ -1,45 +1,20 @@
-/**
- * @section Shared Utility - Library Compiler Infrastructure
- * @description Manifiesto de verificación de tipos para la biblioteca de utilidades transversales y privacidad (LGPD).
- * Rige bajo la doctrina Source-First (OEDP-V18.1), consumiendo directamente el código fuente
- * de las librerías del monorepo a través del mapa de rutas unificado de tsconfig.base.json
- * sin sobreingeniería de proyectos compuestos, emisión intermedia, baseUrl ni referencias a dist.
- *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Rendimiento).
- * SANEADO: Erradicación definitiva de baseUrl (ADR 0018), purga de punteros hacia
- * dist/out-tsc (Fix TS2307), purga de referencias compuestas (Fix TS6306/TS6310) y
- * desactivación total de composite/declaration (Fix TS6305).
- *
- * @author Raz Podestá - MetaShark Tech
- * @license UNLICENSED
- */
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../../../dist/out-tsc/libs/shared/utility",
-
-    /* --- ESTRATEGIA SOURCE-FIRST: Auditoría de Fuentes Pura --- */
     "composite": false,
     "noEmit": true,
     "declaration": false,
     "declarationMap": false,
-
-    /* --- INTEGRIDAD DE RESOLUCIÓN (Standard Next-Gen) --- */
     "target": "ES2022",
     "module": "Preserve",
     "moduleResolution": "bundler",
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
-
-    /* --- RIGOR DE IDENTIDAD (SRE Compliance) --- */
     "ignoreDeprecations": "5.0",
     "esModuleInterop": true,
     "skipLibCheck": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
-
-    /* --- CONTEXTO DE EJECUCIÓN ISOMÓRFICO --- */
     "types": ["node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },

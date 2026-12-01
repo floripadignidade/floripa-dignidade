@@ -13,14 +13,19 @@
         "main": "libs/shared/design-system/src/index.ts",
         "tsConfig": "libs/shared/design-system/tsconfig.lib.json",
         "stripLeadingPaths": true
-      }
+      },
+      "cache": true
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/shared/design-system"],
       "options": {
-        "command": "tsc -p libs/shared/design-system/tsconfig.lib.json"
-      }
+        "command": "tsc -p libs/shared/design-system/tsconfig.lib.json --noEmit"
+      },
+      "cache": true
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "cache": true
     }
   }
 }

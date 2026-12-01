@@ -1,8 +1,8 @@
 {
   "name": "@floripa-dignidade/health-analysis-engine",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "private": true,
-  "description": "Motor de análisis cognitivo e inferencia predictiva para diagnóstico de salud y recuperación automatizada del ecosistema.",
+  "description": "Motor de análisis cognitivo multi-proveedor con conmutación automática (Google Gemini y Hugging Face Router), salida JSON estructurada y trazabilidad SRE.",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podestá - MetaShark Tech",

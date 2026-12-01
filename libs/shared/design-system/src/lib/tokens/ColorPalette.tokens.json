@@ -1,0 +1,50 @@
+{
+  "globalColors": {
+    "navyDeepBlue": "#003366",
+    "navyDeepBlueDarker": "#002244",
+    "oceanBayBlue": "#005C99",
+    "bridgeLightBlue": "#4A90E2",
+    "actionAmberOrange": "#F5A623",
+    "actionAmberHover": "#D48806",
+    "pureWhite": "#FFFFFF",
+    "canvasSlateSoft": "#F8FAFC",
+    "slateDarkGray": "#1E293B",
+    "slateMutedGray": "#64748B",
+    "statusErrorRed": "#E11D48",
+    "statusSuccessGreen": "#10B981",
+    "statusWarningAmber": "#FBBF24"
+  },
+  "tailwindScales": {
+    "navy": {
+      "50": "#EFF4FA",
+      "100": "#DCE6F2",
+      "500": "#005C99",
+      "800": "#002852",
+      "900": "#003366",
+      "950": "#001E3D"
+    },
+    "ocean": {
+      "600": "#005C99"
+    },
+    "bridge": {
+      "500": "#4A90E2"
+    },
+    "amber": {
+      "400": "#F7B84B",
+      "500": "#F5A623",
+      "600": "#D48806"
+    },
+    "slate": {
+      "50": "#F8FAFC",
+      "500": "#64748B",
+      "600": "#475569",
+      "900": "#1E293B",
+      "950": "#0F172A"
+    },
+    "status": {
+      "error": "#E11D48",
+      "success": "#10B981",
+      "warning": "#FBBF24"
+    }
+  }
+}

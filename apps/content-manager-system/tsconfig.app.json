@@ -1,16 +1,3 @@
-/**
- * @section CMS Infrastructure - TypeScript Compiler Configuration
- * @description Manifiesto de verificación de tipos para el panel administrativo de gestión de contenidos (Payload 3.84).
- * Rige bajo la doctrina Source-First (OEDP-V18.1), consumiendo directamente el código fuente
- * de las librerías del monorepo a través del mapa de rutas institucional sin sobreingeniería
- * de proyectos compuestos ni bloqueos de emisión.
- *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Rendimiento).
- *
- * @author Raz Podestá - MetaShark Tech
- * @license UNLICENSED
- */
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -18,7 +5,6 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "allowJs": true,
     "strict": true,
     "noEmit": true,
     "esModuleInterop": true,
@@ -26,8 +12,6 @@
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "incremental": true,
-    "tsBuildInfoFile": "../../dist/out-tsc/apps/content-manager-system/tsconfig.app.tsbuildinfo",
     "types": ["node", "next", "react", "react-dom"],
     "plugins": [
       {
@@ -40,6 +24,9 @@
         "../../libs/engines/adversarial-simulation-engine/src/index.ts"
       ],
       "@floripa-dignidade/analytics": ["../../libs/core/analytics/src/index.ts"],
+      "@floripa-dignidade/context-snapshot-engine": [
+        "../../libs/engines/context-snapshot-engine/src/index.ts"
+      ],
       "@floripa-dignidade/contracts": ["../../libs/contracts/src/index.ts"],
       "@floripa-dignidade/data-ingestion-engine": [
         "../../libs/engines/data-ingestion-engine/src/index.ts"
@@ -75,6 +62,7 @@
       "@floripa-dignidade/shared-ui-contracts": ["../../libs/shared/ui-contracts/src/index.ts"],
       "@floripa-dignidade/shared-ui-foundry": ["../../libs/shared/ui-foundry/src/index.ts"],
       "@floripa-dignidade/shared-utility": ["../../libs/shared/utility/src/index.ts"],
+      "@floripa-dignidade/shared-utility/server": ["../../libs/shared/utility/src/server.ts"],
       "@floripa-dignidade/social-media": ["../../libs/modules/social-media/src/index.ts"],
       "@floripa-dignidade/telemetry": ["../../libs/core/telemetry/src/index.ts"],
       "@floripa-dignidade/territorial-engine": [
@@ -86,14 +74,7 @@
       ]
     }
   },
-  "include": [
-    "next-env.d.ts",
-    "next.config.js",
-    "src/payload.config.ts",
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    ".next/types/**/*.ts"
-  ],
+  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts"],
   "exclude": ["node_modules", "dist", "out-tsc", ".next"],
   "references": []
 }

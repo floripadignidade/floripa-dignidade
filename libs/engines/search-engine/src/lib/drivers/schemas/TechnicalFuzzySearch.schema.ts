@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/search-engine/src/lib/drivers/schemas/TechnicalFuzzySearch.schema.ts
  * @section Search Engine Contracts - Technical Fuzzy Driver Options Schema (Atom)
  * @description Contrato Zod inmutable para validar los parámetros y opciones de ejecución
  * del driver de búsqueda difusa (Fuse.js), acotando el tamaño de consulta y el límite
@@ -19,7 +20,7 @@ import { MAXIMUM_SEARCH_QUERY_LENGTH_QUANTITY } from '../../logic/atomic/schemas
 
 /**
  * @name TechnicalFuzzySearchOptionsSchema
- * @description Aduana Zod inmutable para validar consulta y opciones opcionales del driver Fuse.js.
+ * @description Validador Zod inmutable para consulta y opciones opcionales del driver Fuse.js.
  */
 export const TechnicalFuzzySearchOptionsSchema = z
   .object({

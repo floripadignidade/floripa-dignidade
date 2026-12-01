@@ -1,151 +1,141 @@
 /**
- * @section User Management & Identity - Identity Logic Orchestrators
- * @description Orquestador encargado de la persistencia de los coeficientes de confianza
- * institucional en el almacén de datos (Supabase Ledger). Coordina la secuencia de integridad:
- * Validación de ADN -> Blindaje de Privacidad (LGPD) -> Resolución de
- * Infraestructura -> Mapeo Físico -> Transmisión Cloud Stateless.
+ * @file libs/modules/identity/src/lib/logic/SynchronizeIdentityAuthority.ts
+ * @section User Management & Identity - Authority Sync Orchestrator
+ * @description Orquestador encargado de validar la solicitud de sincronización,
+ * enmascarar el identificador UUID en telemetría (LGPD), mapear al esquema físico SQL
+ * y despachar `PATCH` hacia `public.citizen_identities_ledger` vía PostgREST.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Seguridad, Privacidad y Confiabilidad).
- *
- * SANEADO Zenith:
- * 1. Purgado de variables y tipos no utilizados (GenerateCorrelationIdentifier, IIdentityAuthorityResult).
- * 2. Erradicación de extensiones sintéticas .js a favor de Rutas Limpias (Extensionless).
- * 3. Migración a 'MaskCitizenIdentity' y 'ValidateEnvironmentContract' (Cero Metáforas).
- * 4. Tipado nominal de 'ModuleIdentifier' y 'OperationCode' en telemetría forense.
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { ValidateEnvironmentContract } from '@floripa-dignidade/environment-validator';
-import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
-import { MaskCitizenIdentity } from '@floripa-dignidade/shared-utility';
-import {
-  EmitTelemetrySignal,
-  type ModuleIdentifier,
-  type OperationCode,
-  TraceExecutionTime,
-} from '@floripa-dignidade/telemetry';
-
-/* 1. Contratos Centralizados de Dominio (Single Source of Truth) */
 import {
   type ISynchronizeIdentityAuthorityParameters,
   SynchronizeIdentityAuthoritySchema,
 } from '@floripa-dignidade/contracts';
+import { ValidateEnvironmentContract } from '@floripa-dignidade/environment-validator';
+import {
+  GlobalBaseException,
+  InternalSystemException,
+  ValidationException,
+} from '@floripa-dignidade/exceptions';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
+  TraceExecutionTime,
+} from '@floripa-dignidade/telemetry';
 
-/* 2. Enjambre Atómico Local (Rutas Limpias - Extensionless) */
 import { MapIdentityAuthorityToPhysicalRecord } from './atomic/MapIdentityAuthorityToPhysicalRecord';
 import { TransmitIdentityAuthorityLedgerPatch } from './atomic/TransmitIdentityAuthorityLedgerPatch';
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ORCHESTRATOR_IDENTIFIER = 'IDENTITY_AUTHORITY_SYNC_ORCHESTRATOR' as ModuleIdentifier;
+const ORCHESTRATOR_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
+  'IDENTITY_AUTHORITY_SYNC_ORCHESTRATOR',
+);
+const SYNC_TRACE_OPERATION_CODE = OperationCodeSchema.parse('EXECUTE_IDENTITY_SYNC_PIPELINE');
+const SYNC_SUCCESS_OPERATION_CODE = OperationCodeSchema.parse('IDENTITY_SYNC_NOMINAL_SUCCESS');
+
+const maskOpaqueUuidLiteral = (rawIdentifierLiteral: string): string =>
+  rawIdentifierLiteral.length >= 12
+    ? `${rawIdentifierLiteral.slice(0, 8)}...${rawIdentifierLiteral.slice(-4)}`
+    : 'ID_PROTECTED';
 
 /**
- * Ejecuta la transacción íntegra de sincronización de autoridad en la infraestructura cloud.
- * Implementa el patrón "Multi-tenant Governance" garantizando la segregación de datos.
+ * Sincroniza la mutación del coeficiente de autoridad en `public.citizen_identities_ledger`.
  *
- * @param parametersSnapshot - Snapshot inmutable conteniendo la identidad, el resultado y la organización.
- * @returns {Promise<void>} Promesa que resuelve una vez persistida la mutación en el Ledger.
- * @throws {ValidationException} Si el contrato de parámetros de sincronización es violado.
- * @throws {InternalSystemException} Si el Tier de Datos cloud rechaza la actualización.
+ * @param parametersSnapshot - Identidad, organización, resultado de autoridad y correlación.
+ * @returns {Promise<void>} Resuelve cuando la mutación PostgREST finaliza nominalmente.
+ * @throws {ValidationException} Si los parámetros incumplen `SynchronizeIdentityAuthoritySchema`.
+ * @throws {InternalSystemException} Si falla la conexión o escritura en Supabase.
  */
 export const SynchronizeIdentityAuthority = async (
   parametersSnapshot: ISynchronizeIdentityAuthorityParameters,
 ): Promise<void> => {
-  const { identityIdentifier, correlationIdentifier } = parametersSnapshot;
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    parametersSnapshot?.correlationIdentifier,
+  );
 
   return await TraceExecutionTime(
-    ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_IDENTITY_SYNC_PIPELINE' as OperationCode,
+    ORCHESTRATOR_MODULE_IDENTIFIER,
+    SYNC_TRACE_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<void> => {
-      // --- FASE 0: PROTECCIÓN DE PRIVACIDAD CIUDADANA (LGPD Shield) ---
-      const maskedUserIdentityLiteral = await MaskCitizenIdentity({
-        rawIdentityLiteral: identityIdentifier as string,
-        maskingStrategyLiteral: 'CITIZEN_NAME',
-      });
-
       try {
-        // --- FASE 1: AUDITORÍA DE INTEGRIDAD ESTRUCTURAL (Aduana de ADN) ---
         const parametersValidationResult =
           SynchronizeIdentityAuthoritySchema.safeParse(parametersSnapshot);
 
         if (!parametersValidationResult.success) {
-          throw new ValidationException('IDENTITY_SYNC_CONTRACT_VIOLATION', {
+          const validationException = new ValidationException('IDENTITY_SYNC_CONTRACT_VIOLATION', {
             validationIssuesCollection: parametersValidationResult.error.flatten(),
             correlationIdentifier,
           });
+          ReportForensicException(validationException, correlationIdentifier);
+          throw validationException;
         }
 
-        const { authorityResultSnapshot, organizationIdentifier } = parametersValidationResult.data;
-
-        // --- FASE 2: RESOLUCIÓN DE INFRAESTRUCTURA CLOUD ---
-        const infrastructureSecretsSnapshot = await ValidateEnvironmentContract();
-
-        // --- FASE 3: MAPEO AL ESQUEMA FÍSICO DE BASE DE DATOS ---
-        const physicalRecordSnapshot = MapIdentityAuthorityToPhysicalRecord(
+        const {
+          identityIdentifier,
           authorityResultSnapshot,
-          correlationIdentifier,
+          organizationIdentifier,
+          correlationIdentifier: validatedCorrelationLiteral,
+        } = parametersValidationResult.data;
+
+        const maskedIdentityLiteral = maskOpaqueUuidLiteral(identityIdentifier);
+        const infrastructureSecretsSnapshot = await ValidateEnvironmentContract(
+          validatedCorrelationLiteral,
         );
 
-        // --- FASE 4: DESPACHO FÍSICO STATELESS (Supabase PostgREST) ---
+        const physicalRecordSnapshot = MapIdentityAuthorityToPhysicalRecord(
+          authorityResultSnapshot,
+          validatedCorrelationLiteral,
+        );
+
         await TransmitIdentityAuthorityLedgerPatch({
           primaryCloudUrlLiteral: infrastructureSecretsSnapshot.SUPABASE_URL,
           cloudSecurityKeySecret: infrastructureSecretsSnapshot.SUPABASE_SERVICE_ROLE_KEY,
-          identityIdentifierLiteral: identityIdentifier as string,
+          identityIdentifierLiteral: identityIdentifier,
           ledgerRecordSnapshot: physicalRecordSnapshot,
+          correlationIdentifier: validatedCorrelationLiteral,
         });
 
-        // --- FASE 5: REPORTE DE TELEMETRÍA FORENSE (Visibilidad Operativa) ---
         void EmitTelemetrySignal({
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'IDENTITY_SYNC_NOMINAL_SUCCESS' as OperationCode,
-          correlationIdentifier,
+          moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
+          operationCodeLiteral: SYNC_SUCCESS_OPERATION_CODE,
+          correlationIdentifier: validatedCorrelationLiteral,
           messageContentLiteral:
             'Sincronización de autoridad institucional consolidada en el Ledger.',
           semanticIntentTag: 'DATA_LAKE_SYNC_SUCCESS',
-          contextMetadataSnapshot: {
-            identityMaskLiteral: maskedUserIdentityLiteral,
+          contextMetadataSnapshot: Object.freeze({
+            identityMaskLiteral: maskedIdentityLiteral,
             organizationIdentifier,
             trustScoreNumeric: authorityResultSnapshot.authorityCoefficientNumeric,
-          },
+          }),
         });
       } catch (caughtExecutionError: unknown) {
-        // --- FASE 6: GESTIÓN FORENSE DE FALLO (Resilience Layer) ---
-        if (
-          caughtExecutionError instanceof ValidationException ||
-          caughtExecutionError instanceof InternalSystemException
-        ) {
+        if (caughtExecutionError instanceof GlobalBaseException) {
+          if (caughtExecutionError instanceof InternalSystemException) {
+            ReportForensicException(caughtExecutionError, correlationIdentifier);
+          }
           throw caughtExecutionError;
         }
 
-        const errorDescriptionLiteral =
+        const originalErrorLiteral =
           caughtExecutionError instanceof Error
             ? caughtExecutionError.message
             : 'UNKNOWN_ORCHESTRATION_FAULT';
-
-        void EmitTelemetrySignal({
-          occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'IDENTITY_SYNC_CRITICAL_FAILURE' as OperationCode,
-          correlationIdentifier,
-          messageContentLiteral:
-            'Fallo catastrófico al intentar sincronizar autoridad en el Ledger.',
-          semanticIntentTag: 'INFRASTRUCTURE_FAULT',
-          contextMetadataSnapshot: {
-            errorTraceLiteral: errorDescriptionLiteral,
-            identityMaskLiteral: maskedUserIdentityLiteral,
-          },
-        });
-
-        throw new InternalSystemException('IDENTITY_SYNC_ORCHESTRATOR_FAULT', {
-          originalErrorLiteral: errorDescriptionLiteral,
+        const internalException = new InternalSystemException('IDENTITY_SYNC_ORCHESTRATOR_FAULT', {
+          originalErrorLiteral,
           correlationIdentifier,
         });
+        ReportForensicException(internalException, correlationIdentifier);
+        throw internalException;
       }
     },
   );

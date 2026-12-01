@@ -1,71 +1,86 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Newsletter Infrastructure Alert (Atom)
- * @description Átomo encargado exclusivamente de reportar visualmente fallos en el
- * Tier de Datos o errores de red durante el embudo de captación. Implementa
- * accesibilidad WAI-ARIA (role="alert") y rastro telemétrico de exposición de error.
+ * @file NewsletterInfrastructureAlert.tsx
+ * @section Shared UI Foundry - Newsletter Infrastructure Alert
+ * @description Componente encargado de reportar visualmente fallos en la capa
+ * de datos o errores de red durante el flujo de suscripción. Implementa
+ * accesibilidad WAI-ARIA (`role="alert"`) y emite telemetría SRE conforme a
+ * `TelemetrySignalSchema` evitando duplicados consecutivos.
  *
- * Protocolo OEDP-V17.0 - High Performance UI & SRE Resilience.
- * SANEADO Zenith: Corrección de orden alfabético en importaciones (sort-imports),
- * inyección de Motion Design, telemetría forense y cumplimiento de Rutas Limpias.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { useEffect } from 'react';
-import { AlertCircle } from 'lucide-react';
-/** 🛡️ SANEADO Zenith: Ordenamiento alfabético estricto (A < m) para sanar el Linter. */
+import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle } from 'lucide-react';
 
-/* 1. Infraestructura Core (Atmos PascalCase - Clean Paths) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
+import {
+  EmitTelemetrySignal,
+  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+} from '@floripa-dignidade/telemetry';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const ATOM_IDENTIFIER = 'NEWSLETTER_INFRASTRUCTURE_ALERT_ATOM';
+const ATOM_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'NEWSLETTER_INFRASTRUCTURE_ALERT_ATOM',
+);
+
+const INFRASTRUCTURE_ERROR_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'INFRASTRUCTURE_ERROR_DISPLAYED',
+);
 
 /**
  * @interface INewsletterInfrastructureAlertProperties
  * @description Contrato inmutable para la visualización de fallos técnicos.
- * Sigue la norma ISO 11179 de Objeto + Propiedad + Representación.
  */
 interface INewsletterInfrastructureAlertProperties {
-  /** Literal descriptivo del error capturado por el orquestador o gateway. */
+  /** Literal descriptivo localizado del error capturado por el orquestador o gateway. */
   readonly errorLiteral: string | null;
 }
 
 /**
- * Aparato encargado de la señalética visual de resiliencia.
- * Implementa una secuencia de entrada suave para mitigar la carga cognitiva del fallo.
+ * Renderiza la alerta visual accesible ante fallos de red o gateway en el boletín.
  *
- * @param propertiesSnapshot - Snapshot conteniendo el rastro del error.
- * @returns {React.ReactElement} Bloque de alerta animado y auditado.
+ * @param propertiesSnapshot - Mensaje localizado del error activo o `null`.
+ * @returns {React.ReactElement} Bloque de alerta animado, accesible y auditado.
  */
 export const NewsletterInfrastructureAlert: React.FC<INewsletterInfrastructureAlertProperties> = ({
   errorLiteral,
 }) => {
-  /**
-   * @section Gestión de Telemetría de Exposición
-   * 🛡️ LEY ZENITH: Si un error es mostrado físicamente al usuario, el sistema debe
-   * auditar la frustración del ciudadano vinculada a la latencia o el colapso.
-   */
-  useEffect(() => {
-    if (!errorLiteral) return;
+  const lastEmittedErrorReference = useRef<string | null>(null);
 
-    const correlationIdentifier = GenerateCorrelationIdentifier();
+  useEffect(() => {
+    if (!errorLiteral) {
+      lastEmittedErrorReference.current = null;
+      return;
+    }
+
+    if (lastEmittedErrorReference.current === errorLiteral) {
+      return;
+    }
+    lastEmittedErrorReference.current = errorLiteral;
+
+    const occurrenceTimestampISO = new Date().toISOString();
 
     void EmitTelemetrySignal({
+      occurrenceTimestampISO,
       severityLevelLiteral: 'WARNING',
-      moduleIdentifierLiteral: ATOM_IDENTIFIER,
-      operationCodeLiteral: 'INFRASTRUCTURE_ERROR_DISPLAYED',
-      correlationIdentifier,
+      moduleIdentifierLiteral: ATOM_MODULE_IDENTIFIER,
+      operationCodeLiteral: INFRASTRUCTURE_ERROR_OPERATION_CODE,
+      correlationIdentifier: GenerateCorrelationIdentifier(),
       messageContentLiteral: `Feedback de error presentado al ciudadano: [${errorLiteral}]`,
       semanticIntentTag: 'UI_ERROR_VISIBILITY',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         errorDescriptionLiteral: errorLiteral,
-        timestampISO: new Date().toISOString(),
-      },
+        timestampISO: occurrenceTimestampISO,
+      }),
     });
   }, [errorLiteral]);
 
@@ -82,12 +97,10 @@ export const NewsletterInfrastructureAlert: React.FC<INewsletterInfrastructureAl
           role="alert"
           aria-live="assertive"
         >
-          {/* ICONOGRAFÍA DE ALERTA (SRE Logic) */}
           <div className="flex-shrink-0 text-red-500">
             <AlertCircle size={20} strokeWidth={2.5} aria-hidden="true" />
           </div>
 
-          {/* CUERPO DEL MENSAJE (ISO Prosa) */}
           <span className="font-bold uppercase tracking-tight leading-tight">{errorLiteral}</span>
         </motion.div>
       )}

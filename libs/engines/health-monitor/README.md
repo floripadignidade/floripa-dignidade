@@ -1,20 +1,43 @@
-# 🩺 PROMPT DE CONSTRUCCIÓN: Global System Health Monitor
+# `@floripa-dignidade/health-monitor` (`v1.4.0`)
 
-**Rol:** Vigilante de signos vitales e infraestructura externa. **Estándar:** ADR 0001 (Telemetría)
+**Estándar:** `OEDP-V18.1` (`Source-First` / `Clean Paths` / `ADR 0001` / `ADR 0030`)  
+**Clasificación Nx:** `scope:engines` · `type:logic` · `platform:isomorphic`  
+**Normas Aplicadas:** ISO/IEC 11179, ISO/IEC 25010, BCP 47 (RFC 5646)
 
-## 🎯 Objetivo para la IA
+---
 
-Actúa como un Ingeniero de Site Reliability (SRE). Este búnker hace "pings" lógicos a la base de
-datos, APIs de redes sociales y servicios de correo.
+## 1. Propósito y Alcance
 
-## 🏗️ Instrucciones de Arquitectura
+Motor agnóstico de verificación de pulso vital e infraestructura del ecosistema **Floripa
+Dignidade**. Ejecuta sondas inyectadas (`THealthProbeAction`) bajo límite estricto de tiempo con
+cancelación vía `AbortSignal`, clasifica el estado ontológico (`UP`, `DEGRADED`, `DOWN`), valida la
+salida contra `InfrastructureCheckSchema` y emite una única señal SRE consolidada y localizada.
 
-1. **El Pulso Vital:** Cada chequeo de salud debe devolver un `healthScore` (0.0 a 1.0).
-2. **Dependencias Core:** Reporta sus hallazgos exclusivamente a `@floripa-dignidade/telemetry`.
-3. **Aislamiento:** No debe tener lógica de interfaz de usuario. Es lógica pura de servidor
-   (`platform:node`).
+## 2. Flujo de Ejecución
 
-## 🧬 ADN Estructural
+```mermaid
+flowchart LR
+  Input["Servicio + THealthProbeAction + Opciones"] --> Validate["ServiceNameIdentifierSchema & Options"]
+  Validate --> Guard["ExecuteProbeWithTimeoutGuard (Promise.race + AbortSignal)"]
+  Guard --> Classify["ClassifyInfrastructureHealth (UP | DEGRADED | DOWN)"]
+  Classify --> Check["InfrastructureCheckSchema.parse + Object.freeze"]
+  Check --> Telemetry["EmitHealthProbeOutcomeTelemetry (1 señal consolidada)"]
+```
 
-Utiliza `HealthCheckResultSchema`. Si un servicio tiene una latencia superior a 500ms, debe marcarse
-como `DEGRADED`.
+## 3. Superficie Pública (`src/index.ts`)
+
+- **Orquestador y Clasificador:** `MonitorInfrastructureService`, `ClassifyInfrastructureHealth`.
+- **Contratos y Opciones:** `HealthStatusSchema`, `InfrastructureCheckSchema`,
+  `MonitorInfrastructureServiceOptionsSchema`, `ServiceNameIdentifierSchema`,
+  `DEFAULT_PROBE_TIMEOUT_IN_MILLISECONDS_QUANTITY`,
+  `DEFAULT_DEGRADED_LATENCY_THRESHOLD_IN_MILLISECONDS_QUANTITY`, `HealthStatus`,
+  `IInfrastructureCheck`, `IMonitorInfrastructureServiceOptions`,
+  `IMonitorInfrastructureServiceOptionsInput`, `THealthProbeAction`.
+
+## 4. Verificación Terminal (`pnpm`)
+
+```bash
+pnpm exec nx run-many -t lint typecheck build --projects=@floripa-dignidade/health-monitor --parallel=1
+pnpm weaver:build
+pnpm format:check
+```

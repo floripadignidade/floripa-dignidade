@@ -7,6 +7,7 @@
     "primaryActionLabelLiteral": "Support Cause",
     "secondaryActionLabelLiteral": "View Transparency"
   },
+  "featuresSectionAriaLabelLiteral": "Strategic pillars and social impact",
   "features": [
     {
       "identifier": "TRANSPARENCY",
@@ -25,6 +26,7 @@
     }
   ],
   "newsletter": {
+    "badgeLabelLiteral": "Real-time transparency",
     "sectionHeadlineLiteral": "Receive transparency alerts",
     "sectionDescriptionLiteral": "Join the civic network and receive audited impact reports straight to your inbox."
   }

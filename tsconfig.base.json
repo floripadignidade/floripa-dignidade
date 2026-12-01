@@ -1,17 +1,3 @@
-/**
- * @section Technical Constitution - Monorepo Base TypeScript Configuration
- * @description Manifiesto raíz de compilación y resolución de rutas para el monorepo Floripa Dignidade.
- * Rige bajo la doctrina Source-First (OEDP-V18.1), eliminando 'baseUrl' para garantizar resoluciones
- * deterministas y mapeando todas las bibliotecas '@floripa-dignidade/*' directamente a sus puntos de entrada 'src/index.ts'.
- *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Rendimiento).
- * SANEADO: Incorporación canónica de data-ingestion-engine, inyección de alias de transición para pmf-open-data-engine
- * y blindaje del filtro de exclusión de artefactos de compilación.
- *
- * @author Raz Podestá - MetaShark Tech
- * @license UNLICENSED
- */
 {
   "compilerOptions": {
     "target": "ES2022",
@@ -26,13 +12,14 @@
     "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true,
     "rootDir": ".",
-
-    /* --- ESTRATEGIA SOURCE-FIRST: Rutas relativas explícitas sin baseUrl --- */
     "paths": {
       "@floripa-dignidade/adversarial-simulation-engine": [
         "./libs/engines/adversarial-simulation-engine/src/index.ts"
       ],
       "@floripa-dignidade/analytics": ["./libs/core/analytics/src/index.ts"],
+      "@floripa-dignidade/context-snapshot-engine": [
+        "./libs/engines/context-snapshot-engine/src/index.ts"
+      ],
       "@floripa-dignidade/contracts": ["./libs/contracts/src/index.ts"],
       "@floripa-dignidade/data-ingestion-engine": [
         "./libs/engines/data-ingestion-engine/src/index.ts"
@@ -67,6 +54,7 @@
       "@floripa-dignidade/shared-ui-contracts": ["./libs/shared/ui-contracts/src/index.ts"],
       "@floripa-dignidade/shared-ui-foundry": ["./libs/shared/ui-foundry/src/index.ts"],
       "@floripa-dignidade/shared-utility": ["./libs/shared/utility/src/index.ts"],
+      "@floripa-dignidade/shared-utility/server": ["./libs/shared/utility/src/server.ts"],
       "@floripa-dignidade/social-media": ["./libs/modules/social-media/src/index.ts"],
       "@floripa-dignidade/telemetry": ["./libs/core/telemetry/src/index.ts"],
       "@floripa-dignidade/territorial-engine": ["./libs/modules/territorial-engine/src/index.ts"],

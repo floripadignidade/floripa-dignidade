@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/engines/adversarial-simulation-engine"],
       "options": {
-        "command": "tsc -p libs/engines/adversarial-simulation-engine/tsconfig.lib.json"
+        "command": "tsc -p libs/engines/adversarial-simulation-engine/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

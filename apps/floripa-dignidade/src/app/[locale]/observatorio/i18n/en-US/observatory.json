@@ -1,0 +1,41 @@
+{
+  "hero": {
+    "headlineTitleLiteral": "Public Expenditure Observatory",
+    "subtitleDescriptionLiteral": "Citizen auditing and real-time transparency for Florianópolis.",
+    "exportButtonLabelLiteral": "Export Report"
+  },
+  "metrics": {
+    "dashboardAriaLabelLiteral": "Fiscal audit indicators dashboard",
+    "totalVolumeLabelLiteral": "Audited Volume",
+    "territorialCoverageLabelLiteral": "Territorial Coverage",
+    "territorialCoverageTemplateLiteral": "{count} territories",
+    "algorithmHealthLabelLiteral": "Fiscal Compliance",
+    "algorithmHealthSubtitleLiteral": "Active audit"
+  },
+  "table": {
+    "tableAriaLabelLiteral": "Municipal budget execution table",
+    "columnOrganizationLiteral": "Organization / Beneficiary",
+    "columnDocumentLiteral": "Tax Identifier",
+    "columnCategoryLiteral": "Budget Category",
+    "columnValueLiteral": "Allocated Amount (BRL)",
+    "columnAuditStatusLiteral": "Risk Analysis",
+    "footerCaptionLiteral": "Synchronized with the PMF Transparency Portal • Florianópolis, SC",
+    "unavailableDateLiteral": "DATE_UNAVAILABLE",
+    "maskedDocumentAriaLabelLiteral": "Anonymized tax document",
+    "badgeNominalLiteral": "Nominal",
+    "badgeAuditRequiredLiteral": "Audit Recommended",
+    "csvColumns": {
+      "organization": "Organization",
+      "document": "Document_LGPD",
+      "category": "Category",
+      "territory": "Territory",
+      "amountBrl": "Amount_BRL",
+      "anomalyScore": "Anomaly_Score",
+      "referencePeriod": "Reference_Period"
+    }
+  },
+  "metadata": {
+    "pageTitleLiteral": "Public Expenditure Observatory",
+    "pageDescriptionLiteral": "Independent monitoring of public contracts and municipal budget execution in Florianópolis."
+  }
+}

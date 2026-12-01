@@ -1,9 +1,15 @@
 'use client';
 
 /**
+ * @file libs/shared/ui-foundry/src/lib/atoms/global-action-button/atoms/ButtonLoadingOverlay.tsx
  * @section Shared UI Foundry - Button Loading Overlay (Atom)
- * @description Átomo encargado exclusivamente del rastro visual de carga.
- * Protocolo OEDP-V17.0 - High Performance UI.
+ * @description Átomo encargado exclusivamente del indicador visual de carga en botones de acción.
+ *
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179, ISO/IEC 25010, W3C WCAG 2.2 AAA.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import React from 'react';
@@ -12,6 +18,12 @@ interface IButtonLoadingOverlayProperties {
   readonly isVisibleBoolean: boolean;
 }
 
+/**
+ * Renderiza una superposición animada no intrusiva durante operaciones asíncronas.
+ *
+ * @param propertiesSnapshot - Bandera booleana de visibilidad del indicador.
+ * @returns {React.ReactElement | null} Indicador SVG accesible o `null` en reposo.
+ */
 export const ButtonLoadingOverlay: React.FC<IButtonLoadingOverlayProperties> = ({
   isVisibleBoolean,
 }) => {

@@ -1,4 +1,5 @@
 /**
+ * @file libs/shared/state-store/src/lib/logic/StateHydrationAuditor.ts
  * @section Shared State Store - Hydration Auditor Orchestrator
  * @description Orquestador de observabilidad encargado de auditar la recuperación del
  * estado persistido desde almacenamiento local (ADR 0025). Coordina la validación Zod
@@ -14,7 +15,7 @@
 
 import { GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
 
-import type { IGlobalSovereignStore } from '../GlobalInfrastructureStateStore';
+import type { IGlobalInfrastructureStore } from '../GlobalInfrastructureStateStore';
 import { EmitHydrationAuditSignal } from './hydration/atoms/EmitHydrationAuditSignal';
 import { ValidateRehydratedStateSnapshot } from './hydration/atoms/ValidateRehydratedStateSnapshot';
 
@@ -23,7 +24,7 @@ import { ValidateRehydratedStateSnapshot } from './hydration/atoms/ValidateRehyd
  * @description Contrato de firma para el callback `onRehydrateStorage` del middleware de Zustand.
  */
 export type THydrationAuditorCallback = (
-  rehydratedState: IGlobalSovereignStore | undefined,
+  rehydratedState: IGlobalInfrastructureStore | undefined,
   caughtError: unknown,
 ) => void;
 
@@ -36,7 +37,7 @@ export type THydrationAuditorCallback = (
 export const StateHydrationAuditor = (_ignoredInitialState: unknown): THydrationAuditorCallback => {
   const correlationIdentifier = GenerateCorrelationIdentifier();
 
-  return (rehydratedState: IGlobalSovereignStore | undefined, caughtError: unknown): void => {
+  return (rehydratedState: IGlobalInfrastructureStore | undefined, caughtError: unknown): void => {
     const executionStartTimestampNumeric = globalThis.performance.now();
 
     const auditVerdictSnapshot = caughtError

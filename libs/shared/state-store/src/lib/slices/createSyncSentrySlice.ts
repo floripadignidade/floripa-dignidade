@@ -1,5 +1,6 @@
 /**
- * @section Shared State Store - Connectivity Sync Slice (Orchestrator)
+ * @file libs/shared/state-store/src/lib/slices/createSyncSentrySlice.ts
+ * @section Shared State Store - Connectivity Sync Slice
  * @description Segmento de estado encargado de monitorear el enlace físico de red
  * y administrar la cola de transacciones pendientes en escenarios offline (ADR 0025).
  * Delega la emisión de telemetría estructurada en `EmitNetworkConnectivitySignal`.
@@ -18,13 +19,21 @@ import {
   EmitTelemetrySignal,
   GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
 import { EmitNetworkConnectivitySignal } from '../logic/connectivity/atoms/EmitNetworkConnectivitySignal';
 import type { IGlobalStateADN } from '../schemas/GlobalState.schema';
 
-const CONNECTIVITY_SLICE_MODULE_IDENTIFIER = 'STATE_CONNECTIVITY_SYNC_SLICE' as ModuleIdentifier;
+const CONNECTIVITY_SLICE_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'STATE_CONNECTIVITY_SYNC_SLICE',
+);
+
+const NETWORK_CONTRACT_VIOLATION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'NETWORK_STATUS_CONTRACT_VIOLATION',
+);
 
 /**
  * @interface ISyncSentryActions
@@ -66,14 +75,14 @@ export const createSyncSentrySlice: StateCreator<TSyncSentrySlice, [], [], TSync
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'WARNING',
         moduleIdentifierLiteral: CONNECTIVITY_SLICE_MODULE_IDENTIFIER,
-        operationCodeLiteral: 'NETWORK_STATUS_CONTRACT_VIOLATION' as OperationCode,
+        operationCodeLiteral: NETWORK_CONTRACT_VIOLATION_OPERATION_CODE,
         correlationIdentifier: GenerateCorrelationIdentifier(),
         messageContentLiteral:
           'Se recibió un valor no booleano al actualizar el estado de conectividad de red.',
         semanticIntentTag: 'STATE_MUTATION_CONTRACT_WARNING',
-        contextMetadataSnapshot: {
-          validationIssuesCollection: inputValidationResult.error.flatten(),
-        },
+        contextMetadataSnapshot: Object.freeze({
+          validationIssuesCollection: Object.freeze(inputValidationResult.error.flatten()),
+        }),
       });
       return;
     }

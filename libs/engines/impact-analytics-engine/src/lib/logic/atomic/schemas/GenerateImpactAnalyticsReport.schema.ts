@@ -1,34 +1,38 @@
 /**
- * @section Impact Analytics DNA - Report Generation Contract
- * @description Define el contrato de integridad para la creación de reportes
- * multidimensionales. Garantiza que la entidad y sus evaluaciones cumplan
- * con el estándar institucional antes de procesar la analítica.
+ * @file libs/engines/impact-analytics-engine/src/lib/logic/atomic/schemas/GenerateImpactAnalyticsReport.schema.ts
+ * @section Impact Analytics - Report Generation Contract
+ * @description Define el contrato inmutable de entrada para la creación de reportes
+ * multidimensionales de impacto social.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & ReadOnly Integrity.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Confiabilidad).
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
-import { EvaluatedEntityIdentifierSchema } from '../../../schemas/PopularAcceptanceIndicator.schema';
+
 import { EvaluationInputSchema } from '../../../schemas/EvaluationInput.schema';
+import { EvaluatedEntityIdentifierSchema } from '../../../schemas/PopularAcceptanceIndicator.schema';
 
 /**
  * @name GenerateImpactAnalyticsReportSchema
- * @description Aduana de entrada para el orquestador de reportes.
+ * @description Validador de entrada para el orquestador maestro de reportes.
  */
 export const GenerateImpactAnalyticsReportSchema = z
   .object({
-    /** Identificador nominal de la entidad (Branded Type). */
     targetEntityIdentifier: EvaluatedEntityIdentifierSchema,
 
-    /** Colección de pulsos de interacción a procesar. */
     evaluationInputsCollection: z
       .array(EvaluationInputSchema)
-      .min(1, { message: 'EMPTY_EVALUATION_COLLECTION_FOR_REPORT' }),
+      .min(1, { message: 'EMPTY_EVALUATION_COLLECTION_FOR_REPORT' })
+      .readonly()
+      .describe('Colección no vacía de pulsos de evaluación a procesar.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de solicitud de reporte de impacto multidimensional.');
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type IGenerateImpactAnalyticsReportParameters = z.infer<
   typeof GenerateImpactAnalyticsReportSchema
 >;

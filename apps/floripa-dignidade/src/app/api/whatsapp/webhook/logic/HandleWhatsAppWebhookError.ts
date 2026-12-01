@@ -1,12 +1,12 @@
 /**
+ * @file apps/floripa-dignidade/src/app/api/whatsapp/webhook/logic/HandleWhatsAppWebhookError.ts
  * @section WhatsApp Webhook Logic - Forensic Error Handler (Atom)
- * @description Átomo encargado de normalizar excepciones del gateway WhatsApp,
- * reportar evidencia mediante `ReportForensicException`, emitir alerta crítica
- * cuando corresponda (`5xx`) y retornar la respuesta HTTP con el código RFC 9110
- * exacto y la cabecera de correlación forense sin filtrar detalles internos.
+ * @description Normaliza excepciones del gateway WhatsApp evitando doble reporte cuando la
+ * excepción ya fue normalizada por un módulo de dominio (`GlobalBaseException`), conserva el
+ * código HTTP RFC 9110 exacto y adjunta `X-Floripa-Correlation-ID` sin filtrar detalles `5xx`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Node.js Runtime).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Seguridad).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -19,6 +19,7 @@ import {
   type CorrelationIdentifier,
   type ModuleIdentifier,
   type OperationCode,
+  OperationCodeSchema,
   ReportForensicException,
 } from '@floripa-dignidade/telemetry';
 
@@ -34,6 +35,10 @@ export interface IHandleWhatsAppWebhookErrorParameters {
   readonly correlationIdentifier: CorrelationIdentifier;
 }
 
+const GATEWAY_COLLAPSE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'WHATSAPP_WEBHOOK_GATEWAY_COLLAPSE',
+);
+
 const HTTP_ERROR_RESPONSE_BODIES_MAPPING: Readonly<Record<number, string>> = Object.freeze({
   400: 'BAD_REQUEST_SIGNAL',
   401: 'UNAUTHORIZED_SIGNAL',
@@ -41,7 +46,7 @@ const HTTP_ERROR_RESPONSE_BODIES_MAPPING: Readonly<Record<number, string>> = Obj
 });
 
 /**
- * Normaliza la excepción capturada, emite trazabilidad SRE y construye la respuesta HTTP segura.
+ * Normaliza la excepción capturada, emite trazabilidad única y construye la respuesta HTTP segura.
  *
  * @param parametersSnapshot - Error capturado, identificador de módulo y correlación forense.
  * @returns {NextResponse} Respuesta textual con estatus HTTP real y cabecera `X-Floripa-Correlation-ID`.
@@ -52,34 +57,38 @@ export const HandleWhatsAppWebhookError = (
   const { caughtExecutionError, gatewayModuleIdentifier, correlationIdentifier } =
     parametersSnapshot;
 
-  const normalizedException =
-    caughtExecutionError instanceof GlobalBaseException
-      ? caughtExecutionError
-      : MapHttpErrorToException(500, 'UNEXPECTED_WEBHOOK_ORCHESTRATION_FAULT', {
-          originalErrorLiteral:
-            caughtExecutionError instanceof Error
-              ? caughtExecutionError.message
-              : String(caughtExecutionError),
-        });
+  const isAlreadyNormalizedDomainExceptionBoolean =
+    caughtExecutionError instanceof GlobalBaseException;
 
-  ReportForensicException(normalizedException, correlationIdentifier);
+  const normalizedException = isAlreadyNormalizedDomainExceptionBoolean
+    ? caughtExecutionError
+    : MapHttpErrorToException(500, 'UNEXPECTED_WEBHOOK_ORCHESTRATION_FAULT', {
+        originalErrorLiteral:
+          caughtExecutionError instanceof Error
+            ? caughtExecutionError.message
+            : String(caughtExecutionError),
+      });
+
+  if (!isAlreadyNormalizedDomainExceptionBoolean) {
+    ReportForensicException(normalizedException, correlationIdentifier);
+  }
 
   const statusCodeNumeric = normalizedException.httpStatusCodeNumeric;
   const isCriticalServerFaultBoolean = statusCodeNumeric >= 500;
 
-  if (isCriticalServerFaultBoolean) {
+  if (isCriticalServerFaultBoolean && !isAlreadyNormalizedDomainExceptionBoolean) {
     EmitWhatsAppGatewayTelemetry({
       severityLevelLiteral: 'CRITICAL',
       gatewayModuleIdentifier,
-      operationCodeLiteral: 'WHATSAPP_WEBHOOK_GATEWAY_COLLAPSE' as OperationCode,
+      operationCodeLiteral: GATEWAY_COLLAPSE_OPERATION_CODE,
       correlationIdentifier,
       messageContentLiteral:
         'Fallo interno durante el procesamiento de señal en el gateway de WhatsApp.',
       semanticIntentTag: 'API_GATEWAY_CRITICAL_FAULT',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         httpStatusCodeNumeric: statusCodeNumeric,
         operationalErrorCodeLiteral: normalizedException.operationalErrorCodeLiteral,
-      },
+      }),
     });
   }
 
@@ -91,6 +100,7 @@ export const HandleWhatsAppWebhookError = (
     status: statusCodeNumeric,
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
       'X-Floripa-Correlation-ID': correlationIdentifier,
     },
   });

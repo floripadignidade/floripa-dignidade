@@ -1,3 +1,5 @@
+// apps/floripa-dignidade/src/app/[locale]/transparencia/components/SecretariatDeskSection.tsx
+
 'use client';
 
 /**
@@ -5,7 +7,7 @@
  * @section Transparency Gazette UI - Sectoral Secretariat Desks Section (Atom)
  * @description Renderiza los cuadernos periodísticos por secretaría municipal, incluyendo
  * el resumen ejecutivo del período fiscal, el eje prioritario vigilado y las tarjetas de
- * noticias y boletines con insignia documental, fecha, fuente oficial y enlace directo.
+ * noticias y boletines con insignia documental, fecha, fuente oficial y enlace localizado.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0035).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
@@ -39,13 +41,37 @@ const ARTICLE_CLICK_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'SECRETARIAT_ARTICLE_LINK_CLICKED',
 );
 
+const ARTICLE_ACCESS_FALLBACK_BY_LANGUAGE: Readonly<Record<string, string>> = Object.freeze({
+  pt: 'Acessar',
+  es: 'Acceder',
+  en: 'Access',
+});
+
+/**
+ * @interface ISecretariatDeskSectionProperties
+ * @description Contrato inmutable de propiedades para los cuadernos sectoriales.
+ */
 export interface ISecretariatDeskSectionProperties {
   readonly displayedSecretariatsCollection: readonly ISecretariatDeskI18n[];
   readonly summaryHeadingLiteral: string;
   readonly sourcePrefixLiteral: string;
+  readonly articleAccessLabelLiteral?: string | undefined;
   readonly activeLocaleLiteral: string;
   readonly statusLabelsDictionary: Readonly<Record<string, string>>;
 }
+
+const resolveArticleAccessLabelLiteral = (
+  providedLabelLiteral: string | undefined,
+  activeLocaleLiteral: string,
+): string => {
+  const trimmedLabelLiteral = providedLabelLiteral?.trim();
+  if (trimmedLabelLiteral && trimmedLabelLiteral.length > 0) {
+    return trimmedLabelLiteral;
+  }
+
+  const baseLanguageLiteral = activeLocaleLiteral.split('-')[0]?.toLowerCase() ?? 'pt';
+  return ARTICLE_ACCESS_FALLBACK_BY_LANGUAGE[baseLanguageLiteral] ?? 'Acessar';
+};
 
 const resolveLocalizedTargetHref = (
   rawPathLiteral: string,
@@ -68,10 +94,15 @@ export const SecretariatDeskSection: React.FC<ISecretariatDeskSectionProperties>
   displayedSecretariatsCollection,
   summaryHeadingLiteral,
   sourcePrefixLiteral,
+  articleAccessLabelLiteral,
   activeLocaleLiteral,
   statusLabelsDictionary,
 }) => {
   const instanceIdentifier = useId();
+  const resolvedArticleAccessLabelLiteral = resolveArticleAccessLabelLiteral(
+    articleAccessLabelLiteral,
+    activeLocaleLiteral,
+  );
 
   const handleArticleClickAction = useCallback(
     (articleIdentifier: string, destinationPathLiteral: string): void => {
@@ -183,9 +214,10 @@ export const SecretariatDeskSection: React.FC<ISecretariatDeskSectionProperties>
                             localizedTargetHref,
                           )
                         }
+                        aria-label={`${resolvedArticleAccessLabelLiteral}: ${articleSnapshot.headlineLiteral}`}
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider text-navy-900 bg-slate-100 hover:bg-amber-500 hover:text-navy-950 transition-colors flex-shrink-0 touch-target-min"
                       >
-                        <span>Acessar</span>
+                        <span>{resolvedArticleAccessLabelLiteral}</span>
                         <ArrowUpRight size={14} aria-hidden="true" />
                       </Link>
                     </div>

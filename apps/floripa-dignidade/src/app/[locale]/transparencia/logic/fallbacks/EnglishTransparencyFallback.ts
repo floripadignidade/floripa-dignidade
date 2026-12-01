@@ -1,3 +1,5 @@
+// apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/EnglishTransparencyFallback.ts
+
 /**
  * @file apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/EnglishTransparencyFallback.ts
  * @section Transparency Gazette - English In-Memory Fallback (Atom)
@@ -57,6 +59,7 @@ export const ENGLISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
         'Each municipal department compiles an executive summary alongside briefings linked to official records.',
       summaryHeadingLiteral: 'Secretariat Executive Summary',
       sourcePrefixLiteral: 'Source:',
+      articleAccessLabelLiteral: 'Access',
       secretariatsCollection: [
         {
           secretariatIdentifier: 'SOCIAL_ASSISTANCE',

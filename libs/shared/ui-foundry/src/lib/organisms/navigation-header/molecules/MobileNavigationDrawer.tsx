@@ -1,162 +1,166 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Mobile Navigation Drawer (Orchestrator)
- * @description Panel lateral de navegación optimizado para dispositivos táctiles.
- * Orquesta el ensamble de búsqueda, enlaces y acciones de conversión.
- * Implementa telemetría de visibilidad para auditoría de UX (SRE).
+ * @file libs/shared/ui-foundry/src/lib/organisms/navigation-header/molecules/MobileNavigationDrawer.tsx
+ * @section Shared UI Foundry - Mobile Navigation Drawer (Molecule)
+ * @description Cajón lateral móvil animado (120 FPS) con soporte completo WCAG 2.2 AAA:
+ * cierre por `Escape`, backdrop o selección de enlace, `LanguageSwitcher` integrado,
+ * `<div>` semántico sin `<main>` anidado y CTA conectado vía `<Link>`.
  *
- * Protocolo OEDP-V17.0 - High Performance UI & Universal Accessibility.
- * SANEADO Zenith: Erradicación de supresiones obsoletas (Fix TS2578),
- * sincronización de marcas temporales en telemetría y cumplimiento de Prosa ISO.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart } from 'lucide-react';
-import { z } from 'zod';
+import Link from 'next/link';
+import React, { useEffect, useMemo, useRef } from 'react';
 
-/* 1. Infraestructura Core y Utilidades (Sovereign Swarm - Clean Paths) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
+import type { TSupportedLocale } from '@floripa-dignidade/contracts';
+import type { IMainNavigationHeaderI18n } from '@floripa-dignidade/shared-ui-contracts';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
 
-/* 2. Átomos y Moléculas Locales (Internal Swarm - Clean Paths) */
 import { GlobalActionButton } from '../../../atoms/GlobalActionButton';
 import { GlobalSearchWidget } from '../../../molecules/GlobalSearchWidget';
+import { LanguageSwitcher } from '../atoms/LanguageSwitcher';
 import { MobileEmergencyAction } from '../atoms/MobileEmergencyAction';
+import { ResolveLocalizedNavigationPath } from '../logic/ResolveLocalizedNavigationPath';
 import { MobileNavigationLinkList } from './MobileNavigationLinkList';
-
-/* 3. ADN Estructural (Blueprints Layer) */
-import type { IMainNavigationHeaderI18n } from '@floripa-dignidade/shared-ui-contracts';
-
-/**
- * @section Aduana de ADN (Prop Validation)
- */
-const MobileNavigationDrawerPropertiesSchema = z
-  .object({
-    isOpenBoolean: z.boolean(),
-    /** Validación estructural del diccionario de navegación. */
-    translationDictionary: z.custom<IMainNavigationHeaderI18n>(),
-  })
-  .readonly();
 
 export interface IMobileNavigationDrawerProperties {
   readonly isOpenBoolean: boolean;
-  readonly translationDictionary: IMainNavigationHeaderI18n;
+  readonly onCloseMenuAction: () => void;
+  readonly activeLocaleIdentifier: TSupportedLocale;
+  readonly navigationDictionary: IMainNavigationHeaderI18n;
+  readonly onActionTelemetry: (actionIdentifierLiteral: string) => void;
 }
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const MOLECULE_IDENTIFIER = 'MOBILE_NAVIGATION_DRAWER_ORCHESTRATOR';
+const DRAWER_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('MOBILE_NAVIGATION_DRAWER_UI');
+const DRAWER_OPENED_OPERATION_CODE = OperationCodeSchema.parse('MOBILE_DRAWER_VISIBILITY_CHANGED');
 
 /**
- * Aparato encargado de la navegación móvil táctil.
- * Implementa animaciones fluidas y telemetría de exposición de interfaz.
- *
- * @param propertiesSnapshot - Snapshot de configuración y visibilidad.
- * @returns {React.ReactElement} Drawer móvil auditado y atomizado.
+ * Cajón lateral móvil accesible con enlaces localizados, búsqueda, selector de idioma y CTA.
  */
-export const MobileNavigationDrawer: React.FC<IMobileNavigationDrawerProperties> = (
-  propertiesSnapshot,
-) => {
-  // 1. ADUANA DE ADN: Purificación técnica de entrada.
-  const { isOpenBoolean, translationDictionary } =
-    MobileNavigationDrawerPropertiesSchema.parse(propertiesSnapshot);
+export const MobileNavigationDrawer: React.FC<IMobileNavigationDrawerProperties> = ({
+  isOpenBoolean,
+  onCloseMenuAction,
+  activeLocaleIdentifier,
+  navigationDictionary,
+  onActionTelemetry,
+}) => {
+  const previousOpenStateReference = useRef<boolean>(false);
 
-  // 🛡️ SRE SENTRY: Prevención de doble rastro en React 19 Strict Mode.
-  const hasMountedBooleanReference = useRef(false);
-
-  /**
-   * @section Gestión de Telemetría de Visibilidad
-   * 🛡️ LEY ZENITH: El tiempo de exposición es auditado para análisis de impacto.
-   */
   useEffect(() => {
-    if (!isOpenBoolean || hasMountedBooleanReference.current) return;
-    hasMountedBooleanReference.current = true;
+    if (!previousOpenStateReference.current && isOpenBoolean) {
+      void EmitTelemetrySignal({
+        occurrenceTimestampISO: new Date().toISOString(),
+        severityLevelLiteral: 'INFO',
+        moduleIdentifierLiteral: DRAWER_MODULE_IDENTIFIER,
+        operationCodeLiteral: DRAWER_OPENED_OPERATION_CODE,
+        correlationIdentifier: ResolveCorrelationIdentifier(),
+        messageContentLiteral: 'Menú lateral móvil abierto por el ciudadano.',
+        semanticIntentTag: 'UI_MOBILE_DRAWER_OPENED',
+        contextMetadataSnapshot: Object.freeze({
+          activeLocaleIdentifier,
+        }),
+      });
+    }
+    previousOpenStateReference.current = isOpenBoolean;
+  }, [activeLocaleIdentifier, isOpenBoolean]);
 
-    const correlationIdentifier = GenerateCorrelationIdentifier();
+  useEffect(() => {
+    if (!isOpenBoolean) {
+      return;
+    }
 
-    void EmitTelemetrySignal({
-      occurrenceTimestampISO: new Date().toISOString(),
-      severityLevelLiteral: 'INFO',
-      moduleIdentifierLiteral: MOLECULE_IDENTIFIER,
-      operationCodeLiteral: 'MOBILE_DRAWER_DISPLAYED',
-      correlationIdentifier,
-      messageContentLiteral: 'Cajón de navegación móvil desplegado por el ciudadano.',
-      semanticIntentTag: 'UI_VISIBILITY_TRACE',
-      contextMetadataSnapshot: {
-        deviceViewHeightPixelQuantity: globalThis.innerHeight,
-      },
-    });
-  }, [isOpenBoolean]);
+    const handleKeyDownAction = (keyboardEvent: KeyboardEvent): void => {
+      if (keyboardEvent.key === 'Escape') {
+        onCloseMenuAction();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDownAction);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDownAction);
+    };
+  }, [isOpenBoolean, onCloseMenuAction]);
+
+  const localizedDonateHref = useMemo(
+    () => ResolveLocalizedNavigationPath('/denuncia', activeLocaleIdentifier),
+    [activeLocaleIdentifier],
+  );
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence>
       {isOpenBoolean && (
-        <div className="fixed inset-0 z-[110] lg:hidden">
-          {/* 1. FONDO DE CONTRASTE (Backdrop - Hardware Overlay) */}
+        <>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            transition={{ duration: 0.2 }}
+            onClick={onCloseMenuAction}
+            className="fixed inset-0 top-20 z-30 bg-navy-950/60 backdrop-blur-sm lg:hidden"
             aria-hidden="true"
           />
 
-          {/* 2. CONTENEDOR DE NAVEGACIÓN (Sovereign Drawer) */}
           <motion.nav
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="absolute right-0 top-0 bottom-0 w-[85%] max-w-sm bg-white shadow-2xl flex flex-col"
-            role="navigation"
-            aria-label="Menu Lateral Móvel"
+            id="mobile-navigation-drawer"
+            aria-label={navigationDictionary.actions.mobileMenuToggle}
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="fixed inset-x-0 top-20 z-40 max-h-[calc(100vh-5rem)] overflow-y-auto border-b border-slate-200 bg-white px-4 pb-8 pt-6 shadow-2xl lg:hidden"
           >
-            {/* CABECERA INTERNA: Búsqueda Soberana (Molecule Swarm) */}
-            <header className="p-6 border-b border-slate-100 bg-slate-50/50">
+            <div className="container-standard space-y-6">
               <GlobalSearchWidget
-                isPolymorphicBoolean={false}
-                forensicTestIdentifier="DRAWER_SEARCH_WIDGET"
-                labels={{
-                  inputPlaceholderLiteral: translationDictionary.actions.searchPlaceholder,
-                  accessibilityLabelLiteral: translationDictionary.actions.searchPlaceholder,
-                  searchingStatusLiteral: 'EXPLORANDO...',
-                }}
+                placeholderLabelLiteral={navigationDictionary.actions.searchPlaceholder}
+                activeLocaleIdentifier={activeLocaleIdentifier}
               />
-            </header>
 
-            {/* CUERPO: Enlaces e Impacto (Delegación Atómica) */}
-            <main className="flex-grow overflow-y-auto p-6 flex flex-col gap-2">
               <MobileNavigationLinkList
-                translationDictionary={translationDictionary.navigationPaths}
+                translationDictionary={navigationDictionary.navigationPaths}
+                onNavigateAction={onCloseMenuAction}
+                ariaLabelLiteral={navigationDictionary.actions.mobileMenuToggle}
               />
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                <LanguageSwitcher
+                  activeLocaleIdentifier={activeLocaleIdentifier}
+                  onLocaleChangedAction={onCloseMenuAction}
+                />
+
+                <GlobalActionButton
+                  visualIntentConfigurationLiteral="CONVERSION"
+                  isPolymorphicBoolean={true}
+                  onClick={() => {
+                    onActionTelemetry('MOBILE_DRAWER_DONATE_CTA');
+                    onCloseMenuAction();
+                  }}
+                  externalClassName="px-5 py-2.5 text-xs font-bold shadow-sm"
+                >
+                  <Link href={{ pathname: localizedDonateHref }}>
+                    {navigationDictionary.actions.donateCallToAction}
+                  </Link>
+                </GlobalActionButton>
+              </div>
 
               <MobileEmergencyAction
-                labelLiteral={translationDictionary.actions.reportEmergencyLabel}
-                actionIdentifierLiteral="DRAWER_EMERGENCY_TRIGGER"
+                labelLiteral={navigationDictionary.actions.reportEmergencyLabel}
+                hrefLiteral="/denuncia"
+                onNavigateAction={onCloseMenuAction}
               />
-            </main>
-
-            {/* PIE: Conversión Primaria (Donación Call-To-Action) */}
-            <footer className="p-6 border-t border-slate-100">
-              <GlobalActionButton
-                visualIntentConfigurationLiteral="CONVERSION"
-                actionIdentifierLiteral="MOBILE_DRAWER_DONATE_CTA"
-                isPolymorphicBoolean={false}
-                forensicTestIdentifier="DRAWER_DONATE_CTA"
-                accessibilityConfiguration={{
-                  accessibilityLabelLiteral: translationDictionary.actions.donateCallToAction,
-                }}
-                className="w-full py-5 text-lg"
-              >
-                <Heart className="w-5 h-5 fill-current" aria-hidden="true" />
-                <span>{translationDictionary.actions.donateCallToAction}</span>
-              </GlobalActionButton>
-            </footer>
+            </div>
           </motion.nav>
-        </div>
+        </>
       )}
     </AnimatePresence>
   );

@@ -3,8 +3,8 @@
  * @description Orquestador de ejecución de pruebas unitarias y de integración para
  * el módulo de validación espejo (`@floripa-dignidade/qa-mirror`). Aísla la
  * transpilación de `@swc/jest` respecto al `.swcrc` de producción, acota el
- * descubrimiento de suites a `tests/` y sincroniza el `moduleNameMapper` 1:1 con
- * los `paths` Source-First de `tsconfig.base.json`.
+ * descubrimiento de suites a `tests/` y deriva automáticamente `moduleNameMapper`
+ * desde `tsconfig.base.json` (SSOT Source-First, cero duplicación DRY).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Mirror Testing).
  * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Mantenibilidad y Eficiencia).
@@ -12,6 +12,59 @@
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
+
+const path = require('node:path');
+const ts = require('typescript');
+
+const MONOREPO_ROOT_PATH_LITERAL = path.resolve(__dirname, '..');
+
+const registerExactWorkspaceAliasMapping = (
+  dynamicMapper: Record<string, string>,
+  aliasLiteral: string,
+  targetsCollection: unknown,
+): void => {
+  if (aliasLiteral.includes('*') || !Array.isArray(targetsCollection)) {
+    return;
+  }
+
+  const firstTargetLiteral = targetsCollection[0];
+  if (typeof firstTargetLiteral !== 'string') {
+    return;
+  }
+
+  const escapedAliasLiteral = aliasLiteral.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  dynamicMapper[`^${escapedAliasLiteral}$`] = firstTargetLiteral.replace(/^\.\//, '<rootDir>/');
+};
+
+/**
+ * Lee `tsconfig.base.json` con el parser oficial de TypeScript (soporta JSONC) y
+ * traduce todos los alias `@floripa-dignidade/*` al `moduleNameMapper` de Jest.
+ *
+ * @returns {Record<string, string>} Mapa determinista de resolución de módulos para Jest.
+ */
+const buildModuleNameMapperFromTsconfigBase = (): Record<string, string> => {
+  const tsconfigBasePathLiteral = path.join(MONOREPO_ROOT_PATH_LITERAL, 'tsconfig.base.json');
+  const parsedConfigResult = ts.readConfigFile(tsconfigBasePathLiteral, ts.sys.readFile);
+  const rawPathsMapping = parsedConfigResult.config?.compilerOptions?.paths;
+
+  if (parsedConfigResult.error || !rawPathsMapping) {
+    throw new Error(
+      `[QA_MIRROR_JEST_CONFIG]: No se pudieron leer paths desde ${tsconfigBasePathLiteral}`,
+    );
+  }
+
+  const dynamicMapper: Record<string, string> = {};
+
+  for (const [aliasLiteral, targetsCollection] of Object.entries(rawPathsMapping)) {
+    registerExactWorkspaceAliasMapping(dynamicMapper, aliasLiteral, targetsCollection);
+  }
+
+  return {
+    ...dynamicMapper,
+    '^(\\.{1,2}/.*)\\.js$': '$1',
+    '\\.css$': 'identity-obj-proxy',
+  };
+};
 
 /**
  * Configuración inmutable de Jest ejecutada en contexto CommonJS para compatibilidad
@@ -21,9 +74,9 @@
  */
 const jestConfigurationSnapshot = {
   displayName: 'qa-mirror',
-  rootDir: '../',
+  rootDir: MONOREPO_ROOT_PATH_LITERAL,
   roots: ['<rootDir>/tests'],
-  preset: './jest.preset.js',
+  preset: path.join(MONOREPO_ROOT_PATH_LITERAL, 'jest.preset.js'),
 
   transform: {
     '^.+\\.[tj]sx?$': [
@@ -55,7 +108,7 @@ const jestConfigurationSnapshot = {
 
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
 
-  coverageDirectory: './coverage/tests',
+  coverageDirectory: '<rootDir>/coverage/tests',
   collectCoverageFrom: [
     'libs/**/*.ts',
     'libs/**/*.tsx',
@@ -75,52 +128,7 @@ const jestConfigurationSnapshot = {
   },
 
   testEnvironment: 'jsdom',
-
-  moduleNameMapper: {
-    '^@floripa-dignidade/adversarial-simulation-engine$':
-      '<rootDir>/libs/engines/adversarial-simulation-engine/src/index.ts',
-    '^@floripa-dignidade/analytics$': '<rootDir>/libs/core/analytics/src/index.ts',
-    '^@floripa-dignidade/contracts$': '<rootDir>/libs/contracts/src/index.ts',
-    '^@floripa-dignidade/data-ingestion-engine$':
-      '<rootDir>/libs/engines/data-ingestion-engine/src/index.ts',
-    '^@floripa-dignidade/environment-validator$':
-      '<rootDir>/libs/core/environment-validator/src/index.ts',
-    '^@floripa-dignidade/exceptions$': '<rootDir>/libs/core/exceptions/src/index.ts',
-    '^@floripa-dignidade/financial-ingestion-engine$':
-      '<rootDir>/libs/engines/financial-ingestion-engine/src/index.ts',
-    '^@floripa-dignidade/health-analysis-engine$':
-      '<rootDir>/libs/engines/health-analysis/src/index.ts',
-    '^@floripa-dignidade/health-monitor$': '<rootDir>/libs/engines/health-monitor/src/index.ts',
-    '^@floripa-dignidade/identity$': '<rootDir>/libs/modules/identity/src/index.ts',
-    '^@floripa-dignidade/impact-analytics-engine$':
-      '<rootDir>/libs/engines/impact-analytics-engine/src/index.ts',
-    '^@floripa-dignidade/interaction-engine$':
-      '<rootDir>/libs/modules/interaction-engine/src/index.ts',
-    '^@floripa-dignidade/messaging-engine$': '<rootDir>/libs/modules/messaging-engine/src/index.ts',
-    '^@floripa-dignidade/newsletter$': '<rootDir>/libs/modules/newsletter/src/index.ts',
-    '^@floripa-dignidade/pmf-open-data-engine$':
-      '<rootDir>/libs/engines/data-ingestion-engine/src/index.ts',
-    '^@floripa-dignidade/reputation-engine$':
-      '<rootDir>/libs/modules/reputation-engine/src/index.ts',
-    '^@floripa-dignidade/resend-provider$':
-      '<rootDir>/libs/core/communication-providers/resend/src/index.ts',
-    '^@floripa-dignidade/routing$': '<rootDir>/libs/core/routing/src/index.ts',
-    '^@floripa-dignidade/search-engine$': '<rootDir>/libs/engines/search-engine/src/index.ts',
-    '^@floripa-dignidade/shared-design-system$': '<rootDir>/libs/shared/design-system/src/index.ts',
-    '^@floripa-dignidade/shared-state-store$': '<rootDir>/libs/shared/state-store/src/index.ts',
-    '^@floripa-dignidade/shared-ui-contracts$': '<rootDir>/libs/shared/ui-contracts/src/index.ts',
-    '^@floripa-dignidade/shared-ui-foundry$': '<rootDir>/libs/shared/ui-foundry/src/index.ts',
-    '^@floripa-dignidade/shared-utility$': '<rootDir>/libs/shared/utility/src/index.ts',
-    '^@floripa-dignidade/social-media$': '<rootDir>/libs/modules/social-media/src/index.ts',
-    '^@floripa-dignidade/telemetry$': '<rootDir>/libs/core/telemetry/src/index.ts',
-    '^@floripa-dignidade/territorial-engine$':
-      '<rootDir>/libs/modules/territorial-engine/src/index.ts',
-    '^@floripa-dignidade/tools$': '<rootDir>/libs/tools/src/index.ts',
-    '^@floripa-dignidade/whatsapp-communication-service$':
-      '<rootDir>/libs/modules/whatsapp/communication-service/src/index.ts',
-    '^(\\.{1,2}/.*)\\.js$': '$1',
-    '\\.css$': 'identity-obj-proxy',
-  },
+  moduleNameMapper: buildModuleNameMapperFromTsconfigBase(),
 
   passWithNoTests: true,
   cacheDirectory: '<rootDir>/.cache/jest',

@@ -1,50 +1,24 @@
-/**
- * @section Territorial Engine - Compiler Infrastructure
- * @description Manifiesto de verificación de tipos para el búnker de inteligencia territorial y sincronización IBGE.
- * Rige bajo la doctrina Source-First (OEDP-V18.1), consumiendo directamente el código fuente
- * de las librerías del monorepo a través del mapa de rutas unificado de tsconfig.base.json
- * sin sobreingeniería de proyectos compuestos, emisión intermedia, baseUrl ni referencias a dist.
- *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Rendimiento).
- * SANEADO Zenith: Erradicación definitiva de baseUrl (ADR 0018), purga de punteros hacia
- * dist/out-tsc (Fix TS2307) y alineación estricta al estándar noEmit: true (Fix TS6305/TS6310).
- *
- * @author Raz Podestá - MetaShark Tech
- * @license UNLICENSED
- */
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../../../dist/out-tsc/libs/modules/territorial-engine",
-
-    /* --- ESTRATEGIA SOURCE-FIRST: Auditoría de Fuentes Pura --- */
     "composite": false,
     "noEmit": true,
     "declaration": false,
     "declarationMap": false,
-
-    /* --- INTEGRIDAD DE RESOLUCIÓN (Standard Next-Gen) --- */
     "target": "ES2022",
     "module": "Preserve",
     "moduleResolution": "bundler",
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
-
-    /* --- RIGOR DE IDENTIDAD (SRE Compliance) --- */
     "ignoreDeprecations": "5.0",
     "esModuleInterop": true,
     "skipLibCheck": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
-
-    /* --- ADN DEL ENTORNO (Isomorphic Geographic Context) --- */
     "types": ["node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-
   "include": ["src/**/*.ts", "src/**/*.json"],
-
   "exclude": [
     "src/**/*.spec.ts",
     "src/**/*.test.ts",
@@ -55,6 +29,5 @@
     "../../../dist",
     "../../../node_modules"
   ],
-
   "references": []
 }

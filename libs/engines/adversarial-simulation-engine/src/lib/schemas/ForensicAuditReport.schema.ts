@@ -1,47 +1,50 @@
 /**
- * @section Adversarial Engine DNA - Forensic Audit Report Schema
- * @description Define la estructura del documento final de salida que agrupa
- * todas las vulnerabilidades encontradas durante una sesión de simulación.
- * Este es el objeto que consumirán los adaptadores (Shannon/SARIF).
+ * @file libs/engines/adversarial-simulation-engine/src/lib/schemas/ForensicAuditReport.schema.ts
+ * @section Adversarial Engine Contracts - Forensic Audit Report Schema
+ * @description Define la estructura inmutable del reporte consolidado que agrupa
+ * todas las vulnerabilidades detectadas durante una sesión de simulación.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & ReadOnly Integrity.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
+
 import { AdversarialVulnerabilitySchema } from './AdversarialVulnerability.schema';
 
 /**
  * @name ForensicAuditReportSchema
- * @description Contenedor maestro del resultado de la simulación ofensiva.
+ * @description Contenedor maestro inmutable del resultado de la simulación ofensiva.
  */
 export const ForensicAuditReportSchema = z
   .object({
     reportIdentifier: z
       .string()
       .uuid()
-      .describe('Identificador soberano de la sesión de ejecución del Red Team.'),
+      .describe('Identificador UUID único de la sesión de auditoría adversaria.'),
 
     totalSimulationsExecutedQuantity: z
       .number()
       .int()
       .nonnegative()
-      .describe('Volumen total de inyecciones intentadas contra el ecosistema.'),
+      .describe('Volumen total de evaluaciones de inyección ejecutadas.'),
 
     executionDurationInMillisecondsNumeric: z
       .number()
       .nonnegative()
-      .describe('Costo de latencia total de la auditoría.'),
+      .describe('Duración total de la auditoría en milisegundos.'),
 
-    /** Colección de fallas exitosas. Si está vacío, el sistema es nominalmente seguro. */
     detectedVulnerabilitiesCollection: z
       .array(AdversarialVulnerabilitySchema)
-      .describe('Listado integral de brechas de seguridad confirmadas.'),
+      .readonly()
+      .describe('Colección inmutable de brechas de seguridad confirmadas.'),
 
     auditStartTimestampISO: z.string().datetime(),
     auditEndTimestampISO: z.string().datetime(),
   })
   .readonly();
 
-/** 🛡️ ADN Tipado */
 export type IForensicAuditReport = z.infer<typeof ForensicAuditReportSchema>;

@@ -1,58 +1,89 @@
 /**
- * @section Messaging Logic - Single Record Fetcher Atom
+ * @file libs/modules/messaging-engine/src/lib/logic/queries/FetchSingleLedgerRecord.ts
+ * @section Messaging Logic - Single Record Fetcher (Atom)
  * @description Átomo encargado exclusivamente de la extracción física de un único
- * registro desde el Ledger Cloud. Optimizado para consultas de estado puntual.
+ * registro desde PostgREST con `limit=1`, timeout SRE (`8_000 ms`) y correlación HTTP.
  *
- * Protocolo OEDP-V16.0 - High Performance SRE & Stateless I/O.
- * Vision: Fast State Verification with Zero Overhead.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { InternalSystemException } from '@floripa-dignidade/exceptions';
+import {
+  type CorrelationIdentifier,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
+
+import { createMessagingTimeoutSignalAction } from '../atomic/MessagingOrchestrationHelpers';
+
+const SINGLE_RECORD_TIMEOUT_IN_MILLISECONDS_QUANTITY = 8_000;
 
 /**
- * Ejecuta una consulta física para obtener un registro único.
+ * Ejecuta una consulta física para obtener un registro único en PostgREST.
  *
- * @template TRecordType - ADN esperado del objeto de retorno.
- * @param tableName - Tabla del Ledger (ej: 'group_memberships_ledger').
- * @param queryFilterLiteral - Filtro de búsqueda (ej: 'citizen_id=eq.uuid').
+ * @template TRecordType - Contrato esperado del objeto de retorno.
+ * @param tableName - Nombre de la tabla en Supabase.
+ * @param queryFilterLiteral - Filtro de búsqueda codificado.
  * @param cloudUrl - Endpoint REST de Supabase.
- * @param cloudKey - Llave de seguridad institucional.
- * @returns {Promise<TRecordType | null>} El registro hallado o null si no existe.
+ * @param cloudKey - Llave de servicio institucional.
+ * @param correlationIdentifierFallback - UUID v4 opcional de trazabilidad distribuida.
+ * @returns {Promise<TRecordType | null>} El registro hallado o `null` si no existe.
  */
 export const FetchSingleLedgerRecord = async <TRecordType>(
   tableName: string,
   queryFilterLiteral: string,
   cloudUrl: string,
   cloudKey: string,
+  correlationIdentifierFallback?: string,
 ): Promise<TRecordType | null> => {
-  /**
-   * @section Optimización de Red SRE
-   * Forzamos 'limit=1' en la URL para que el motor de base de datos aborte
-   * el escaneo tras el primer hallazgo, ahorrando cómputo en la nube.
-   */
-  const outgoingResponse = await fetch(
-    `${cloudUrl}/rest/v1/${tableName}?${queryFilterLiteral}&limit=1`,
-    {
-      method: 'GET',
-      headers: {
-        apikey: cloudKey,
-        Authorization: `Bearer ${cloudKey}`,
-        Accept: 'application/json',
-      },
-    },
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    correlationIdentifierFallback,
+  );
+  const normalizedBaseUrlLiteral = cloudUrl.trim().replace(/\/+$/, '');
+  const timeoutSignal = createMessagingTimeoutSignalAction(
+    SINGLE_RECORD_TIMEOUT_IN_MILLISECONDS_QUANTITY,
   );
 
-  if (!outgoingResponse.ok) {
-    throw new InternalSystemException('FALLO_LECTURA_PUNTUAL_LEDGER', {
+  try {
+    const outgoingResponse = await fetch(
+      `${normalizedBaseUrlLiteral}/rest/v1/${tableName}?${queryFilterLiteral}&limit=1`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: cloudKey,
+          Authorization: `Bearer ${cloudKey}`,
+          Accept: 'application/json',
+          'X-Floripa-Correlation-ID': correlationIdentifier,
+        },
+        ...(timeoutSignal !== undefined && { signal: timeoutSignal }),
+      },
+    );
+
+    if (!outgoingResponse.ok) {
+      throw new InternalSystemException('FALLO_LECTURA_PUNTUAL_LEDGER', {
+        targetTable: tableName,
+        httpStatus: outgoingResponse.status,
+        correlationIdentifier,
+      });
+    }
+
+    const resultCollection = (await outgoingResponse.json()) as TRecordType[];
+    return resultCollection[0] ?? null;
+  } catch (caughtExecutionError: unknown) {
+    if (caughtExecutionError instanceof InternalSystemException) {
+      throw caughtExecutionError;
+    }
+
+    throw new InternalSystemException('FALLO_RED_LECTURA_PUNTUAL_LEDGER', {
       targetTable: tableName,
-      httpStatus: outgoingResponse.status,
+      originalErrorLiteral:
+        caughtExecutionError instanceof Error
+          ? caughtExecutionError.message
+          : String(caughtExecutionError),
+      correlationIdentifier,
     });
   }
-
-  const resultCollection = (await outgoingResponse.json()) as TRecordType[];
-
-  /**
-   * Garantizamos que el retorno sea atómico: el objeto o la ausencia del mismo.
-   */
-  return resultCollection[0] ?? null;
 };

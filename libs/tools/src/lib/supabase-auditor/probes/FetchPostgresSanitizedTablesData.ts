@@ -17,14 +17,13 @@ import { z } from 'zod';
 import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -60,13 +59,6 @@ const TableDescriptorInputSchema = z
 
 const DiscoveredTablesInputSchema = z.array(TableDescriptorInputSchema).readonly();
 const SanitizedTablesDataCollectionSchema = z.array(SanitizedTableDataDumpSchema).readonly();
-
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
 
 const quotePostgresIdentifier = (identifierLiteral: string): string =>
   `"${identifierLiteral.replace(/"/g, '""')}"`;
@@ -157,7 +149,7 @@ export const FetchPostgresSanitizedTablesData = async (
   discoveredTablesCollection: readonly z.input<typeof TableDescriptorInputSchema>[],
   correlationIdentifierFallback?: string,
 ): Promise<readonly ISanitizedTableDataDump[]> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   if (typeof postgresClientInstance?.query !== 'function') {
     const validationException = new ValidationException('INVALID_POSTGRES_CLIENT_INSTANCE', {

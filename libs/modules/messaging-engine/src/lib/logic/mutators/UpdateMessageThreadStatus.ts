@@ -1,111 +1,120 @@
 /**
+ * @file libs/modules/messaging-engine/src/lib/logic/mutators/UpdateMessageThreadStatus.ts
  * @section Messaging Logic - Thread Status Persistence Atom
- * @description Átomo encargado exclusivamente de la actualización física (PATCH)
- * del estado de un hilo de conversación en el Tier de Datos de Supabase.
- * Implementa seguridad a nivel de fila (RLS) mediante filtros de propiedad de actor.
+ * @description Átomo encargado del `PATCH` anti-IDOR sobre `direct_messages_ledger` filtrando
+ * por `thread_id` y participación del actor (`sender_id` o `recipient_id`), con timeout SRE
+ * (`8_000 ms`) y reporte forense único.
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & ISO Technical Naming.
- * SANEADO Zenith: Inyección de telemetría forense y normalización de parámetros.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
 import { MapHttpErrorToException } from '@floripa-dignidade/exceptions';
-import { EmitTelemetrySignal, TraceExecutionTime } from '@floripa-dignidade/telemetry';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+  TraceExecutionTime,
+} from '@floripa-dignidade/telemetry';
 
-import type { ISovereignHeadersResult } from '../dispatchers/CreateSovereignDatabaseHeaders';
+import {
+  createMessagingTimeoutSignalAction,
+  normalizeAndReportMessagingErrorAction,
+  reportMessagingExceptionOnceAction,
+} from '../atomic/MessagingOrchestrationHelpers';
+import type { IPrimaryDatabaseHeadersResult } from '../dispatchers/CreatePrimaryDatabaseHeaders';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const PERSISTENCE_ATOM_IDENTIFIER = 'MESSAGE_THREAD_STATUS_MUTATOR_ATOM';
+const PERSISTENCE_ATOM_IDENTIFIER = ModuleIdentifierSchema.parse(
+  'MESSAGE_THREAD_STATUS_MUTATOR_ATOM',
+);
+const PATCH_TRACE_OPERATION_CODE = OperationCodeSchema.parse(
+  'EXECUTE_PHYSICAL_THREAD_PATCH_TRANSACTION',
+);
+const PATCH_SUCCESS_OPERATION_CODE = OperationCodeSchema.parse('THREAD_STATUS_MUTATED_IN_CLOUD');
+const PATCH_FAULT_OPERATION_CODE = OperationCodeSchema.parse('PHYSICAL_PATCH_FAULT');
+const PATCH_TIMEOUT_IN_MILLISECONDS_QUANTITY = 8_000;
 
 /**
- * Ejecuta la mutación física de estado sobre un hilo filtrando por autoridad de actor.
- * Garantiza que solo el emisor o el receptor puedan alterar el estatus del hilo.
- *
- * @param cloudProviderEndpointLiteral - URL absoluta del Tier de Datos.
- * @param securityHeadersSnapshot - Cabeceras de seguridad soberanas pre-validadas.
- * @param targetThreadIdentifierLiteral - UUID del hilo de conversación objetivo.
- * @param activeActorIdentifierLiteral - UUID del ciudadano para validación de propiedad.
- * @param targetStatusLiteral - Nuevo estado ontológico (ARCHIVED_BY_USER, TRASHED_DELETED).
- * @param correlationIdentifier - ID de trazabilidad forense del hilo de ejecución.
- * @returns {Promise<void>} Operación resuelta tras el reconocimiento de la nube.
- * @throws {InternalSystemException} Si la infraestructura rechaza la mutación.
+ * Actualiza el estado de un hilo de mensajes verificando pertenencia del actor solicitante.
  */
 export const UpdateMessageThreadStatus = async (
   cloudProviderEndpointLiteral: string,
-  securityHeadersSnapshot: ISovereignHeadersResult,
+  securityHeadersSnapshot: IPrimaryDatabaseHeadersResult,
   targetThreadIdentifierLiteral: string,
   activeActorIdentifierLiteral: string,
   targetStatusLiteral: string,
-  correlationIdentifier: string,
+  correlationIdentifierFallback?: string,
 ): Promise<void> => {
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
+
   return await TraceExecutionTime(
     PERSISTENCE_ATOM_IDENTIFIER,
-    'EXECUTE_PHYSICAL_THREAD_PATCH_TRANSACTION',
+    PATCH_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
-      /**
-       * @section Filtro de Seguridad Perimetral
-       * Aplicamos una cláusula OR en la URL para asegurar que el parche solo
-       * se aplique si el actor es parte legítima de la conversación.
-       */
-      const queryFilterLiteral = `thread_id=eq.${targetThreadIdentifierLiteral}&or=(sender_id.eq.${activeActorIdentifierLiteral},recipient_id.eq.${activeActorIdentifierLiteral})`;
-      const targetRequestUrlLiteral = `${cloudProviderEndpointLiteral}/rest/v1/direct_messages_ledger?${queryFilterLiteral}`;
+    async (): Promise<void> => {
+      const normalizedEndpointLiteral = cloudProviderEndpointLiteral.trim().replace(/\/+$/, '');
+      const encodedThreadIdLiteral = encodeURIComponent(targetThreadIdentifierLiteral.trim());
+      const encodedActorIdLiteral = encodeURIComponent(activeActorIdentifierLiteral.trim());
+      const queryFilterLiteral =
+        `thread_id=eq.${encodedThreadIdLiteral}` +
+        `&or=(sender_id.eq.${encodedActorIdLiteral},recipient_id.eq.${encodedActorIdLiteral})`;
+      const targetRequestUrlLiteral = `${normalizedEndpointLiteral}/rest/v1/direct_messages_ledger?${queryFilterLiteral}`;
+      const timeoutSignal = createMessagingTimeoutSignalAction(
+        PATCH_TIMEOUT_IN_MILLISECONDS_QUANTITY,
+      );
 
       try {
         const networkResponse = await fetch(targetRequestUrlLiteral, {
           method: 'PATCH',
-          headers: { ...securityHeadersSnapshot },
+          headers: {
+            ...securityHeadersSnapshot,
+            'X-Floripa-Correlation-ID': correlationIdentifier,
+          },
           body: JSON.stringify({
             current_status: targetStatusLiteral,
             mutation_correlation_id: correlationIdentifier,
             updated_at: new Date().toISOString(),
           }),
-          /** SRE: Límite de 8 segundos para evitar bloqueos en el hilo principal */
-          signal: AbortSignal.timeout(8000),
+          ...(timeoutSignal !== undefined && { signal: timeoutSignal }),
         });
 
         if (!networkResponse.ok) {
-          throw MapHttpErrorToException(networkResponse.status, 'LEDGER_MUTATION_REJECTED', {
-            targetThread: targetThreadIdentifierLiteral,
-            httpStatusNumeric: networkResponse.status,
-          });
+          throw reportMessagingExceptionOnceAction(
+            MapHttpErrorToException(networkResponse.status, 'LEDGER_MUTATION_REJECTED', {
+              targetThread: targetThreadIdentifierLiteral,
+              httpStatusNumeric: networkResponse.status,
+              correlationIdentifier,
+            }),
+            correlationIdentifier,
+          );
         }
 
-        // REPORTE DE ÉXITO (SRE Visibility)
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: PERSISTENCE_ATOM_IDENTIFIER,
-          operationCodeLiteral: 'THREAD_STATUS_MUTATED_IN_CLOUD',
+          operationCodeLiteral: PATCH_SUCCESS_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral: 'Mutación física de estado de hilo consolidada en el Ledger.',
-          contextMetadataSnapshot: {
-            threadId: targetThreadIdentifierLiteral,
+          semanticIntentTag: 'MESSAGE_THREAD_STATUS_UPDATED',
+          contextMetadataSnapshot: Object.freeze({
+            threadIdentifier: targetThreadIdentifierLiteral,
             newStatusLiteral: targetStatusLiteral,
-          },
+          }),
         });
-      } catch (caughtError: unknown) {
-        /**
-         * @section Gestión Forense de I/O
-         * Re-envolvemos cualquier error de red en la gramática de fallos institucional.
-         */
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : String(caughtError);
-
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'ERROR',
-          moduleIdentifierLiteral: PERSISTENCE_ATOM_IDENTIFIER,
-          operationCodeLiteral: 'PHYSICAL_PATCH_FAULT',
+      } catch (caughtExecutionError: unknown) {
+        throw normalizeAndReportMessagingErrorAction(
+          caughtExecutionError,
+          PERSISTENCE_ATOM_IDENTIFIER,
+          PATCH_FAULT_OPERATION_CODE,
+          'FALLO_FISICO_MUTACION_HILO',
           correlationIdentifier,
-          messageContentLiteral: 'Fallo crítico al intentar impactar el Ledger de mensajería.',
-          contextMetadataSnapshot: { errorTraceLiteral: errorDescriptionLiteral },
-        });
-
-        throw MapHttpErrorToException(500, 'FALLO_FISICO_MUTACION_HILO', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          threadIdentifier: targetThreadIdentifierLiteral,
-        });
+          { threadIdentifier: targetThreadIdentifierLiteral },
+        );
       }
     },
   );

@@ -1,57 +1,50 @@
 /**
+ * @file libs/core/routing/src/lib/logic/atomic/AnalyzeRequestMetadata.ts
  * @section Routing Logic - Request Metadata Analyzer Apparatus
- * @description Extrae e inyecta metadatos técnicos de las cabeceras HTTP en el contexto
- * soberano de ruteo. Implementa detección de IP multi-capa y normalización de User Agent.
+ * @description Extrae e inyecta metadatos técnicos desde las cabeceras HTTP en una copia
+ * inmutable del contexto de enrutamiento, normalizando IP multi-capa y User-Agent.
  *
- * Protocolo OEDP-V16.0 - Forensic Capture & Zero Unused Vars.
- * Saneamiento: Resolución de TS2532 (noUncheckedIndexedAccess) en extracción de IP.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Seguridad y Mantenibilidad).
  *
- * @author Raz  Podestá - MetaShark Tech
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import type { IRoutingContext } from '../../schemas/RoutingContext.schema';
 
+const extractFirstClientIpAddressLiteral = (incomingRequestHeaders: Headers): string => {
+  const rawForwardedForHeaderLiteral = incomingRequestHeaders.get('x-forwarded-for');
+  if (!rawForwardedForHeaderLiteral) {
+    return '127.0.0.1';
+  }
+
+  const firstIpAddressLiteral = rawForwardedForHeaderLiteral.split(',')[0]?.trim();
+  return firstIpAddressLiteral && firstIpAddressLiteral.length > 0
+    ? firstIpAddressLiteral
+    : '127.0.0.1';
+};
+
 /**
- * Analiza las cabeceras de la solicitud entrante y enriquece el contexto de ruteo.
+ * Analiza las cabeceras de la solicitud entrante y retorna un nuevo contexto enriquecido.
  *
  * @param incomingRequestHeaders - Cabeceras nativas de la petición HTTP.
- * @param existingRoutingContext - Contexto previo que será evolucionado.
- * @returns {IRoutingContext} Un nuevo IRoutingContext inmutable con metadatos técnicos inyectados.
+ * @param existingRoutingContext - Contexto previo que será evolucionado de forma inmutable.
+ * @returns {IRoutingContext} Nuevo `IRoutingContext` sellado con metadatos técnicos.
  */
 export const AnalyzeRequestMetadata = (
   incomingRequestHeaders: Headers,
   existingRoutingContext: IRoutingContext,
 ): IRoutingContext => {
-  /**
-   * 1. EXTRACCIÓN DE IDENTIDAD TÉCNICA
-   * Capturamos la IP considerando la cadena de confianza de proxies (x-forwarded-for).
-   */
-  const rawForwardedForHeaderLiteral = incomingRequestHeaders.get('x-forwarded-for');
-  let clientIpAddressLiteral = '127.0.0.1';
-
-  if (rawForwardedForHeaderLiteral) {
-    const ipAddressPartsCollection = rawForwardedForHeaderLiteral.split(',');
-    const firstIpAddressLiteral = ipAddressPartsCollection[0];
-
-    // 🛡️ SANEADO: Validación segura para cumplir con "noUncheckedIndexedAccess"
-    if (firstIpAddressLiteral) {
-      clientIpAddressLiteral = firstIpAddressLiteral.trim();
-    }
-  }
-
+  const clientIpAddressLiteral = extractFirstClientIpAddressLiteral(incomingRequestHeaders);
   const userAgentLiteral = incomingRequestHeaders.get('user-agent') || 'unknown-agent';
 
-  /**
-   * 2. EVOLUCIÓN DE CONTEXTO (Sovereign Inmutability)
-   * Retornamos una nueva instancia del contexto cumpliendo con el ADN
-   * de 'RoutingContextSchema'.
-   */
-  return {
+  return Object.freeze({
     ...existingRoutingContext,
-    clientMetadata: {
+    clientMetadata: Object.freeze({
       ...existingRoutingContext.clientMetadata,
       ipAddressLiteral: clientIpAddressLiteral,
-      userAgentLiteral: userAgentLiteral,
-    },
-  };
+      userAgentLiteral,
+    }),
+  });
 };

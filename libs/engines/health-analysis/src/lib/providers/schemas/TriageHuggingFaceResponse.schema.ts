@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/schemas/TriageHuggingFaceResponse.schema.ts
  * @section Cognitive Analysis Contracts - Hugging Face Response Triage Schema (Atom)
  * @description Contratos Zod inmutables para validar respuestas HTTP de Hugging Face
  * Router en formatos OpenAI Chat Completions, Task API tradicional y cuerpos de error.
@@ -18,15 +19,12 @@ import { HuggingFaceInferenceProtocolSchema } from './HuggingFaceInferenceDriver
 
 export const HUGGING_FACE_DEGRADED_LATENCY_THRESHOLD_MILLISECONDS_QUANTITY = 3_000;
 
-/**
- * @name TriageHuggingFaceResponseOptionsSchema
- * @description Opciones extensibles opcionales para enriquecer el triaje con contexto de idioma y modelo.
- */
 export const TriageHuggingFaceResponseOptionsSchema = z
   .object({
     localeIdentifier: SupportedLocaleSchema.default(DEFAULT_LOCALE_IDENTIFIER),
     modelIdentifierLiteral: z.string().trim().min(1).optional(),
     inferenceProtocolLiteral: HuggingFaceInferenceProtocolSchema.optional(),
+    responseMimeTypeLiteral: z.enum(['text/plain', 'application/json']).optional(),
   })
   .readonly();
 
@@ -34,10 +32,6 @@ export type ITriageHuggingFaceResponseOptionsInput = z.input<
   typeof TriageHuggingFaceResponseOptionsSchema
 >;
 
-/**
- * @name OpenAiChatCompletionResponseSchema
- * @description Validador para respuestas compatibles con `/v1/chat/completions`.
- */
 export const OpenAiChatCompletionResponseSchema = z
   .object({
     id: z.string().optional(),
@@ -69,10 +63,6 @@ export const OpenAiChatCompletionResponseSchema = z
   })
   .readonly();
 
-/**
- * @name HuggingFaceTaskApiItemSchema
- * @description Elemento individual devuelto por `/hf-inference/models/...`.
- */
 export const HuggingFaceTaskApiItemSchema = z
   .object({
     generated_text: z.string().optional(),
@@ -86,10 +76,6 @@ export const HuggingFaceTaskApiResponseSchema = z.union([
   HuggingFaceTaskApiItemSchema,
 ]);
 
-/**
- * @name HuggingFaceRouterErrorBodySchema
- * @description Validador para mensajes de diagnóstico en respuestas HTTP de error.
- */
 export const HuggingFaceRouterErrorBodySchema = z
   .object({
     error: z

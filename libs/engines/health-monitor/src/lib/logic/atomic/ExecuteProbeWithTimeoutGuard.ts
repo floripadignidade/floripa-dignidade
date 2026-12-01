@@ -1,9 +1,9 @@
 /**
+ * @file libs/engines/health-monitor/src/lib/logic/atomic/ExecuteProbeWithTimeoutGuard.ts
  * @section Health Monitor - Probe Timeout Guard Executor (Atom)
- * @description Ejecuta una sonda asíncrona de infraestructura bajo medición de
- * `TraceExecutionTime` con límite estricto de tiempo (`timeoutInMillisecondsQuantity`),
- * normalizando fallos o vencimientos mediante `MapHttpErrorToException` y registrando
- * la traza forense a través de `ReportForensicException`.
+ * @description Ejecuta una sonda asíncrona de infraestructura con límite estricto de
+ * tiempo (`timeoutInMillisecondsQuantity`) y propagación de `AbortSignal` para cancelar
+ * recursos de red expirados, devolviendo disponibilidad, latencia y código HTTP normalizado.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
@@ -12,15 +12,7 @@
  * @license UNLICENSED
  */
 
-import { GlobalBaseException, MapHttpErrorToException } from '@floripa-dignidade/exceptions';
-import {
-  type CorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
-  OperationCodeSchema,
-  ReportForensicException,
-  TraceExecutionTime,
-} from '@floripa-dignidade/telemetry';
+import type { THealthProbeAction } from './schemas/MonitorInfrastructureService.schema';
 
 /**
  * @interface IHealthProbeExecutionResult
@@ -30,32 +22,35 @@ export interface IHealthProbeExecutionResult {
   readonly isServiceAvailableBoolean: boolean;
   readonly executionLatencyInMillisecondsQuantity: number;
   readonly failureDiagnosticLiteral: string | undefined;
+  readonly httpStatusCodeNumeric: 200 | 503 | 504;
 }
 
 const PROBE_TIMEOUT_ERROR_MARKER_LITERAL = 'HEALTH_PROBE_TIMEOUT_EXCEEDED';
 
-const sanitizeServiceOperationSegment = (serviceNameLiteral: string): string =>
-  serviceNameLiteral
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9_]/g, '_')
-    .replace(/_+/g, '_');
-
-const executeActionWithTimeout = async (
-  executeHealthCheckAction: () => Promise<void>,
+const executeActionWithAbortableTimeout = async (
+  executeHealthCheckAction: THealthProbeAction,
   timeoutInMillisecondsQuantity: number,
   timeoutMessageLiteral: string,
 ): Promise<void> => {
+  const abortControllerInstance = new AbortController();
   let timeoutHandleReference: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutErrorInstance = new Error(
+    `${PROBE_TIMEOUT_ERROR_MARKER_LITERAL}:${timeoutMessageLiteral}`,
+  );
 
   const timeoutGuardPromise = new Promise<never>((_resolve, reject) => {
     timeoutHandleReference = setTimeout(() => {
-      reject(new Error(`${PROBE_TIMEOUT_ERROR_MARKER_LITERAL}:${timeoutMessageLiteral}`));
+      abortControllerInstance.abort(timeoutErrorInstance);
+      reject(timeoutErrorInstance);
     }, timeoutInMillisecondsQuantity);
   });
 
   try {
-    await Promise.race([executeHealthCheckAction(), timeoutGuardPromise]);
+    await Promise.race([
+      executeHealthCheckAction(abortControllerInstance.signal),
+      timeoutGuardPromise,
+    ]);
   } finally {
     if (timeoutHandleReference !== undefined) {
       clearTimeout(timeoutHandleReference);
@@ -64,41 +59,26 @@ const executeActionWithTimeout = async (
 };
 
 /**
- * Ejecuta la sonda protegida por timeout y reporta excepciones de disponibilidad.
+ * Ejecuta la sonda protegida por timeout con `AbortSignal` y mide latencia sin emitir
+ * alertas duplicadas (la emisión SRE consolidada ocurre en `EmitHealthProbeOutcomeTelemetry`).
  *
- * @param targetServiceNameLiteral - Nombre técnico del servicio auditado.
  * @param executeHealthCheckAction - Acción asíncrona de verificación física/lógica.
  * @param timeoutInMillisecondsQuantity - Límite máximo de espera en milisegundos.
  * @param timeoutMessageLiteral - Mensaje diagnóstico localizado para vencimiento de tiempo.
- * @param monitorModuleIdentifier - Identificador técnico nominal del módulo monitor.
- * @param correlationIdentifier - Identificador UUID v4 de trazabilidad distribuida.
  * @returns {Promise<IHealthProbeExecutionResult>} Snapshot con disponibilidad, latencia y diagnóstico.
  */
 export const ExecuteProbeWithTimeoutGuard = async (
-  targetServiceNameLiteral: string,
-  executeHealthCheckAction: () => Promise<void>,
+  executeHealthCheckAction: THealthProbeAction,
   timeoutInMillisecondsQuantity: number,
   timeoutMessageLiteral: string,
-  monitorModuleIdentifier: ModuleIdentifier,
-  correlationIdentifier: CorrelationIdentifier,
 ): Promise<IHealthProbeExecutionResult> => {
-  const probeOperationCode: OperationCode = OperationCodeSchema.parse(
-    `HEALTH_PROBE_${sanitizeServiceOperationSegment(targetServiceNameLiteral)}`,
-  );
-
   const executionStartTimestampNumeric = globalThis.performance.now();
 
   try {
-    await TraceExecutionTime(
-      monitorModuleIdentifier,
-      probeOperationCode,
-      correlationIdentifier,
-      () =>
-        executeActionWithTimeout(
-          executeHealthCheckAction,
-          timeoutInMillisecondsQuantity,
-          timeoutMessageLiteral,
-        ),
+    await executeActionWithAbortableTimeout(
+      executeHealthCheckAction,
+      timeoutInMillisecondsQuantity,
+      timeoutMessageLiteral,
     );
 
     const executionLatencyInMillisecondsQuantity = Math.max(
@@ -110,6 +90,7 @@ export const ExecuteProbeWithTimeoutGuard = async (
       isServiceAvailableBoolean: true,
       executionLatencyInMillisecondsQuantity,
       failureDiagnosticLiteral: undefined,
+      httpStatusCodeNumeric: 200,
     });
   } catch (caughtProbeExecutionError: unknown) {
     const executionLatencyInMillisecondsQuantity = Math.max(
@@ -122,30 +103,17 @@ export const ExecuteProbeWithTimeoutGuard = async (
         ? caughtProbeExecutionError.message
         : String(caughtProbeExecutionError);
 
-    const isTimeoutErrorBoolean = errorDescriptionLiteral.startsWith(
-      PROBE_TIMEOUT_ERROR_MARKER_LITERAL,
-    );
-
-    const normalizedException =
-      caughtProbeExecutionError instanceof GlobalBaseException
-        ? caughtProbeExecutionError
-        : MapHttpErrorToException(
-            isTimeoutErrorBoolean ? 504 : 503,
-            `INFRASTRUCTURE_SERVICE_FAULT_${sanitizeServiceOperationSegment(targetServiceNameLiteral)}`,
-            {
-              targetServiceNameLiteral,
-              isTimeoutErrorBoolean,
-              originalErrorMessageLiteral: errorDescriptionLiteral,
-              correlationIdentifier,
-            },
-          );
-
-    ReportForensicException(normalizedException, correlationIdentifier);
+    const isTimeoutErrorBoolean =
+      errorDescriptionLiteral.startsWith(PROBE_TIMEOUT_ERROR_MARKER_LITERAL) ||
+      (caughtProbeExecutionError instanceof Error &&
+        (caughtProbeExecutionError.name === 'AbortError' ||
+          caughtProbeExecutionError.name === 'TimeoutError'));
 
     return Object.freeze({
       isServiceAvailableBoolean: false,
       executionLatencyInMillisecondsQuantity,
       failureDiagnosticLiteral: errorDescriptionLiteral,
+      httpStatusCodeNumeric: isTimeoutErrorBoolean ? 504 : 503,
     });
   }
 };

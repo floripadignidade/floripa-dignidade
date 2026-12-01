@@ -1,8 +1,8 @@
 {
   "name": "@floripa-dignidade/social-media",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Búnker de Orquestração de Redes Sociais. Atua como o núcleo de integração multi-plataforma para a difusão de impactos e escuta de eventos em redes externas (Facebook, Instagram, Threads), garantindo o desacoplamento de APIs proprietárias e a integridade do rastro social.",
+  "description": "Núcleo contractual fundacional para difusión editorial e institucional en redes sociales (Facebook, Instagram y Threads).",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podestá - MetaShark Tech",
@@ -15,7 +15,8 @@
     }
   },
   "dependencies": {
-    "@swc/helpers": "~0.5.18"
+    "@swc/helpers": "~0.5.18",
+    "zod": "^3.25.76"
   },
   "nx": {
     "tags": [

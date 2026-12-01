@@ -1,59 +1,48 @@
 /**
- * @section UI Atom - AI Audit Status Badge
- * @description Indicador visual de la salud de un gasto analizado por el Neural Sentinel.
- * Proporciona feedback inmediato sobre la integridad del registro gubernamental.
+ * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/components/AiAuditBadge.tsx
+ * @section Observatory UI - Risk Analysis Status Badge (Atom)
+ * @description Insignia semántica WCAG 2.2 AAA que exhibe el veredicto localizado de
+ * auditoría algorítmica de riesgo para cada partida pública.
  *
- * Protocolo OEDP-V17.0 - High Performance UI & Atomic Visual DNA.
- * SANEADO Zenith: Resolución de TS2307 (Shared Utility), erradicación de React
- * fantasma y cumplimiento estricto de Prosa ISO (ADR 0002).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/* 1. Infraestructura de Utilidades (Sovereign Boundaries) */
-import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
+import { AlertTriangle, ShieldCheck } from 'lucide-react';
 
-/**
- * @interface IAiAuditBadgeProperties
- * @description Contrato inmutable para la parametrización del indicador visual.
- * Sigue la norma ISO de Objeto + Propiedad + Representación.
- */
 interface IAiAuditBadgeProperties {
-  /** Coeficiente de anomalía detectado por la IA (0.0 a 1.0). */
   readonly anomalyScoreNumeric: number;
+  readonly nominalLabelLiteral: string;
+  readonly auditRequiredLabelLiteral: string;
 }
 
 /**
- * Aparato encargado de la señalética de salud algorítmica.
- *
- * @param propertiesSnapshot - Snapshot inmutable con el coeficiente de anomalía.
- * @returns {React.JSX.Element} Insignia visual auditada.
+ * Insignia de estado de riesgo algorítmico (`< 0.3` nominal vs revisión recomendada).
  */
-export const AiAuditBadge = (propertiesSnapshot: IAiAuditBadgeProperties): React.JSX.Element => {
-  const { anomalyScoreNumeric } = propertiesSnapshot;
-
-  /**
-   * @section Lógica de Triaje Visual
-   * 🛡️ LEY SRE: Un score menor a 0.3 se considera nominal.
-   * Valores superiores indican fricción o anomalía detectada por el Sentinel.
-   */
-  const isHealthyBoolean = anomalyScoreNumeric < 0.3;
-
-  const containerStylesLiteral = GlobalStyleClassMerger(
-    'inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-black uppercase',
-    isHealthyBoolean ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700',
-  );
-
-  const indicatorDotStylesLiteral = GlobalStyleClassMerger(
-    'w-2 h-2 rounded-full',
-    isHealthyBoolean ? 'bg-green-500' : 'bg-red-500 animate-pulse',
-  );
+export const AiAuditBadge = ({
+  anomalyScoreNumeric,
+  nominalLabelLiteral,
+  auditRequiredLabelLiteral,
+}: IAiAuditBadgeProperties) => {
+  const isHealthyRecordBoolean = anomalyScoreNumeric < 0.3;
 
   return (
-    <div className={containerStylesLiteral} aria-live="polite">
-      <div className={indicatorDotStylesLiteral} aria-hidden="true" />
-      <span>{isHealthyBoolean ? 'Nominal' : 'Audit Required'}</span>
-    </div>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+        isHealthyRecordBoolean
+          ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600/20'
+          : 'bg-amber-50 text-amber-800 ring-1 ring-amber-600/20'
+      }`}
+    >
+      {isHealthyRecordBoolean ? (
+        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+      ) : (
+        <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+      )}
+      {isHealthyRecordBoolean ? nominalLabelLiteral : auditRequiredLabelLiteral}
+    </span>
   );
 };

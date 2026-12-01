@@ -1,16 +1,20 @@
 /**
- * @section Messaging Logic - Group Data Mapper
- * @description Átomo puro encargado de transformar el ADN del grupo de comunicación
- * al esquema físico de columnas del Ledger soberano (PostgREST/Supabase).
+ * @file libs/modules/messaging-engine/src/lib/logic/mappers/MapCommunicationGroupToPersistence.ts
+ * @section Messaging Logic - Communication Group Data Mapper (Atom)
+ * @description Átomo puro encargado de mapear el contrato `ICommunicationGroup` hacia las
+ * columnas físicas de `public.communication_groups_ledger` (`database/02_`).
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & Pure Logic.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import type { ICommunicationGroup } from '../../schemas/CommunicationGroup.schema';
 
 /**
- * Representación física en el Ledger (Snake Case Standard).
- * 🛡️ Blindaje técnico para evitar errores de tipografía en columnas de base de datos.
+ * Representación física inmutable para la tabla `public.communication_groups_ledger`.
  */
 export interface ICommunicationGroupPersistence {
   readonly group_id: string;
@@ -29,30 +33,30 @@ export interface ICommunicationGroupPersistence {
 }
 
 /**
- * Mapea una instancia de grupo validada al formato de persistencia físico.
- * ⚡ OPTIMIZACIÓN: Función pura sin efectos secundarios para máxima velocidad de despacho.
+ * Transforma un círculo de comunicación validado al registro físico PostgREST.
  *
- * @param data - ADN purificado del círculo de comunicación.
- * @param creatorId - Identificador de la identidad soberana responsable.
- * @param correlationId - ID de trazabilidad forense.
+ * @param dataSnapshot - Contrato validado del círculo de comunicación.
+ * @param creatorIdentifier - UUID del operador creador.
+ * @param correlationIdentifier - UUID de trazabilidad distribuida.
+ * @returns {ICommunicationGroupPersistence} Registro congelado listo para inserción SQL.
  */
 export const MapCommunicationGroupToPersistence = (
-  data: ICommunicationGroup,
-  creatorId: string,
-  correlationId: string,
-): ICommunicationGroupPersistence => ({
-  group_id: data.groupIdentifier,
-  display_name: data.officialDisplayNameLiteral,
-  slug_identifier: data.technicalSlugLiteral,
-  description_text: data.groupDescriptionLiteral,
-  owner_org_id: data.organizationalOwnerIdentifier,
-  territory_id: data.territorialFocusIdentifier,
-  governance_model: data.governanceModelLiteral,
-  visibility_mode: data.visibilityModeLiteral,
-  operational_status: data.operationalStatusLiteral,
-  // 🛡️ SANEADO: Inyección de metadatos para análisis por el Neural Sentinel.
-  participation_stats_json: data.participationMetadata,
-  creator_id: creatorId,
-  created_at: data.occurrenceTimestampISO,
-  correlation_id: correlationId,
-});
+  dataSnapshot: ICommunicationGroup,
+  creatorIdentifier: string,
+  correlationIdentifier: string,
+): ICommunicationGroupPersistence =>
+  Object.freeze({
+    group_id: dataSnapshot.groupIdentifier,
+    display_name: dataSnapshot.officialDisplayNameLiteral,
+    slug_identifier: dataSnapshot.technicalSlugLiteral,
+    description_text: dataSnapshot.groupDescriptionLiteral,
+    owner_org_id: dataSnapshot.organizationalOwnerIdentifier,
+    territory_id: dataSnapshot.territorialFocusIdentifier,
+    governance_model: dataSnapshot.governanceModelLiteral,
+    visibility_mode: dataSnapshot.visibilityModeLiteral,
+    operational_status: dataSnapshot.operationalStatusLiteral,
+    participation_stats_json: dataSnapshot.participationMetadata,
+    creator_id: creatorIdentifier,
+    created_at: dataSnapshot.occurrenceTimestampISO,
+    correlation_id: correlationIdentifier,
+  });

@@ -1,48 +1,78 @@
 /**
- * @section WhatsApp Service - Package Entry Point
- * @description Orquestador soberano del búnker de comunicación con Meta.
- * Centraliza las capacidades de recepción validada de señales, triaje cognitivo
- * de eventos y transformación de mensajes en evidencia forense para la ONG.
+ * @file libs/modules/whatsapp/communication-service/src/index.ts
+ * @section WhatsApp Service - Master Entry Point (Barrel)
+ * @description Único punto de exportación nominal autorizado para el servicio de
+ * integración con Meta WhatsApp Cloud API, verificación HMAC-SHA256 isomórfica y
+ * triaje concurrente de mensajes y estados.
  *
- * Protocolo OEDP-V16.0 - Single Source Resolution & Clean Paths.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010, ISO/IEC 27001 y LGPD.
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-/**
- * @version 1.2.2
- * Estatus: Sincronizado tras corrección de rutas de ADN estructural.
- */
-export const MODULE_WHATSAPP_SERVICE_VERSION = '1.2.2';
+/** Versión técnica sincronizada con `package.json`. */
+export const MODULE_WHATSAPP_SERVICE_VERSION = '1.3.0';
 
 /**
- * @section ADN Estructural (Schemas & Types)
- * Exportación de contratos Zod para el parseo seguro de señales de Meta.
- * SANEADO: Sincronización de ruta con el archivo '.schema'.
+ * @section 1. Contratos Estructurales Zod
  */
-export type {
-  IWhatsAppMessage,
-  IWhatsAppWebhookPayload,
+export {
+  WhatsAppMessageSchema,
+  WhatsAppMessageTypeSchema,
+  WhatsAppWebhookPayloadSchema,
+  type IWhatsAppMessage,
+  type IWhatsAppWebhookPayload,
+  type TWhatsAppMessageType,
 } from './lib/schemas/WhatsAppWebhook.schema';
 
 export {
-  WhatsAppMessageSchema,
-  WhatsAppWebhookPayloadSchema,
-} from './lib/schemas/WhatsAppWebhook.schema';
+  ValidateMetaSignatureBaseSchema,
+  ValidateMetaSignatureSchema,
+  type IValidatedMetaSignatureData,
+  type IValidateMetaSignatureParameters,
+} from './lib/logic/atomic/schemas/ValidateMetaSignature.schema';
+
+export {
+  WhatsAppMessageClassificationSchema,
+  WhatsAppMessageTargetSubsystemSchema,
+  type IWhatsAppMessageClassification,
+  type TWhatsAppMessageTargetSubsystem,
+} from './lib/logic/atomic/schemas/WhatsAppMessageClassification.schema';
+
+export {
+  MetaDeliveryStatusLiteralSchema,
+  MetaStatusErrorSchema,
+  WhatsAppStatusUpdateSchema,
+  type IMetaStatusError,
+  type IWhatsAppStatusUpdate,
+  type TMetaDeliveryStatusLiteral,
+} from './lib/logic/atomic/schemas/WhatsAppStatusUpdate.schema';
 
 /**
- * @section Almas Lingüísticas (i18n)
- * Expone los esquemas de traducción para la auditoría de diccionarios.
+ * @section 2. Contratos y Resolución Lingüística (i18n)
  */
-export type { IWhatsAppCommunicationI18n } from './lib/i18n/WhatsAppCommunicationI18n.schema';
-export { WhatsAppCommunicationI18nSchema } from './lib/i18n/WhatsAppCommunicationI18n.schema';
+export {
+  WhatsAppCommunicationI18nSchema,
+  type IWhatsAppCommunicationI18n,
+} from './lib/i18n/WhatsAppCommunicationI18n.schema';
+export { ResolveWhatsAppDictionary } from './lib/i18n/ResolveWhatsAppDictionary';
 
 /**
- * @section Escudos Criptográficos (Security Logic)
+ * @section 3. Seguridad Criptográfica, Privacidad y Orquestadores
  */
 export { ValidateMetaSignature } from './lib/logic/atomic/ValidateMetaSignature';
-
-/**
- * @section Orquestadores Cognitivos (Processors)
- * Motores de triaje que coordinan el flujo sanguíneo digital hacia la IA.
- */
+export { MaskSensitivePhoneIdentifier } from './lib/logic/atomic/MaskSensitivePhoneIdentifier';
+export { ClassifyWhatsAppMessagePayload } from './lib/logic/atomic/ClassifyWhatsAppMessagePayload';
+export { HandleIndividualWhatsAppMessage } from './lib/logic/atomic/HandleIndividualWhatsAppMessage';
+export {
+  NormalizeWhatsAppDeliveryStatus,
+  type INormalizedDeliveryStatusSnapshot,
+} from './lib/logic/atomic/NormalizeWhatsAppDeliveryStatus';
+export { UpdateMessageTraceStatus } from './lib/logic/atomic/UpdateMessageTraceStatus';
 export { ProcessIncomingWhatsAppEvent } from './lib/logic/orchestrators/ProcessIncomingWhatsAppEvent';
+export {
+  ProcessWhatsAppChangeValue,
+  type IChangeValueProcessingMetrics,
+} from './lib/logic/orchestrators/ProcessWhatsAppChangeValue';

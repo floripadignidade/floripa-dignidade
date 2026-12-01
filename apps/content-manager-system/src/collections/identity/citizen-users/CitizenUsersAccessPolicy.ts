@@ -17,15 +17,17 @@ import type { CollectionConfig } from 'payload';
 
 import {
   IDENTITY_ACCESS_ROLES_COLLECTION,
-  type UserAccessRole,
+  IdentityAccessRoleSchema,
+  type TIdentityAccessRole,
 } from '@floripa-dignidade/contracts';
 
-const AUTHORIZED_IDENTITY_MANAGEMENT_ROLES_COLLECTION: readonly UserAccessRole[] = Object.freeze([
-  IDENTITY_ACCESS_ROLES_COLLECTION.INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR,
-  IDENTITY_ACCESS_ROLES_COLLECTION.PLATFORM_GLOBAL_MANAGER,
-]);
+const AUTHORIZED_IDENTITY_MANAGEMENT_ROLES_COLLECTION: readonly TIdentityAccessRole[] =
+  Object.freeze([
+    IDENTITY_ACCESS_ROLES_COLLECTION.INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR,
+    IDENTITY_ACCESS_ROLES_COLLECTION.PLATFORM_GLOBAL_MANAGER,
+  ]);
 
-const AUTHORIZED_ADMIN_PANEL_ROLES_COLLECTION: readonly UserAccessRole[] = Object.freeze([
+const AUTHORIZED_ADMIN_PANEL_ROLES_COLLECTION: readonly TIdentityAccessRole[] = Object.freeze([
   IDENTITY_ACCESS_ROLES_COLLECTION.INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR,
   IDENTITY_ACCESS_ROLES_COLLECTION.PLATFORM_GLOBAL_MANAGER,
   IDENTITY_ACCESS_ROLES_COLLECTION.ORGANIZATION_ADMINISTRATOR,
@@ -40,13 +42,21 @@ const AUTHORIZED_ADMIN_PANEL_ROLES_COLLECTION: readonly UserAccessRole[] = Objec
  */
 export const hasIdentityRoleManagementAuthorityBoolean = (
   assignedRoleCandidate: unknown,
-): boolean =>
-  typeof assignedRoleCandidate === 'string' &&
-  AUTHORIZED_IDENTITY_MANAGEMENT_ROLES_COLLECTION.includes(assignedRoleCandidate as UserAccessRole);
+): boolean => {
+  const roleValidationResult = IdentityAccessRoleSchema.safeParse(assignedRoleCandidate);
+  return (
+    roleValidationResult.success &&
+    AUTHORIZED_IDENTITY_MANAGEMENT_ROLES_COLLECTION.includes(roleValidationResult.data)
+  );
+};
 
-const hasAdminPanelAuthorityBoolean = (assignedRoleCandidate: unknown): boolean =>
-  typeof assignedRoleCandidate === 'string' &&
-  AUTHORIZED_ADMIN_PANEL_ROLES_COLLECTION.includes(assignedRoleCandidate as UserAccessRole);
+const hasAdminPanelAuthorityBoolean = (assignedRoleCandidate: unknown): boolean => {
+  const roleValidationResult = IdentityAccessRoleSchema.safeParse(assignedRoleCandidate);
+  return (
+    roleValidationResult.success &&
+    AUTHORIZED_ADMIN_PANEL_ROLES_COLLECTION.includes(roleValidationResult.data)
+  );
+};
 
 const isInfrastructureAdministrativeAuditorBoolean = (assignedRoleCandidate: unknown): boolean =>
   assignedRoleCandidate === IDENTITY_ACCESS_ROLES_COLLECTION.INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR;

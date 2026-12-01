@@ -1,3 +1,5 @@
+// apps/floripa-dignidade/src/app/[locale]/transparencia/i18n/schemas/TransparencyPage.i18n.schema.ts
+
 /**
  * @file apps/floripa-dignidade/src/app/[locale]/transparencia/i18n/schemas/TransparencyPage.i18n.schema.ts
  * @section Transparency Gazette Contracts - Linguistic Integrity Schema (Atom)
@@ -220,6 +222,9 @@ export const TransparencyPageI18nSchema = z
         sectionSubtitleLiteral: createRequiredLiteralSchema('Subtítulo de cuadernos temáticos.'),
         summaryHeadingLiteral: createRequiredLiteralSchema('Etiqueta del resumen de secretaría.'),
         sourcePrefixLiteral: createRequiredLiteralSchema('Prefijo de fuente documental.'),
+        articleAccessLabelLiteral: createRequiredLiteralSchema(
+          'Etiqueta de acción para acceder al boletín o recurso oficial enlazado.',
+        ),
         secretariatsCollection: z.array(SecretariatDeskI18nSchema).min(3).readonly(),
       })
       .readonly(),

@@ -1,22 +1,19 @@
-# 🌐 PROMPT DE CONSTRUCCIÓN: Social Media Multi-Platform Kernel
+# `@floripa-dignidade/social-media`
 
-**Rol:** Orquestador de publicación y escucha social en redes externas. **Estructura Jerárquica:**
-Este workspace es una CARCASA que anida búnkeres independientes.
+Núcleo contractual fundacional (**Stub Contractual Documentado**) para futura difusión editorial en
+redes sociales externas (**Facebook**, **Instagram** y **Threads**) bajo `OEDP-V18.1`.
 
-## 🎯 Objetivo para la IA
+## Estado Arquitectónico Actual
 
-Debes construir adaptadores desacoplados para cada red social siguiendo el
-**SocialMediaProvider.interface** definido en el búnker `kernel`.
+- **Implementado:** Catálogo congelado `SOCIAL_MEDIA_PLATFORMS`, contratos Zod inmutables
+  (`SocialMediaPlatformSchema`, `SocialMediaPublicationStatusSchema`, `SocialMediaPostSchema`) y
+  puerto `ISocialMediaProvider`.
+- **Proyectado (Post-Deploy):** Adaptadores aislados bajo `src/lib/{facebook,instagram,threads}/` y
+  tabla SQL `social_media_campaigns` (`database/04_*.sql`). Los adaptadores de cada plataforma no
+  deben importarse entre sí.
 
-## 🏗️ Instrucciones de Configuración Anidada
+## Comandos de Verificación (`pnpm`)
 
-1. **Aparatos por Plataforma:**
-   - `./facebook/`: Implementación de Graph API.
-   - `./instagram/`: Implementación de Display API.
-2. **Regla de Independencia:** El búnker de Facebook NO puede importar nada del búnker de Instagram.
-3. **Soberanía del Kernel:** Cualquier nueva red social debe ser primero definida como contrato en
-   `social-media/kernel`.
-
-## 🧬 ADN Estructural
-
-Uso estricto de `ISocialMediaPost` para garantizar que el contenido sea agnóstico a la plataforma.
+```bash
+pnpm exec nx run-many -t lint typecheck build --projects=@floripa-dignidade/social-media --parallel=1
+```

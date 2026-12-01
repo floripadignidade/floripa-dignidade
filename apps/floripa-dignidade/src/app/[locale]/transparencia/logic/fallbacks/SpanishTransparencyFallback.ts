@@ -1,3 +1,5 @@
+// apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/SpanishTransparencyFallback.ts
+
 /**
  * @file apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/SpanishTransparencyFallback.ts
  * @section Transparency Gazette - Spanish In-Memory Fallback (Atom)
@@ -57,6 +59,7 @@ export const SPANISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
         'Cada cartera reúne un resumen ejecutivo del período y los boletines vinculados a actos oficiales.',
       summaryHeadingLiteral: 'Resumen Ejecutivo de la Secretaría',
       sourcePrefixLiteral: 'Fuente:',
+      articleAccessLabelLiteral: 'Acceder',
       secretariatsCollection: [
         {
           secretariatIdentifier: 'SOCIAL_ASSISTANCE',

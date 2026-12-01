@@ -1,76 +1,107 @@
-# 📡 Búnker Core: Telemetry & Forensic Trace Manager (Sistema Nervioso Digital)
+# `@floripa-dignidade/telemetry` — Sistema de Telemetría y Trazabilidad SRE
 
-**Estatus:** Zenith Nominal (OEDP-V17.0)  
-**Nivel de Responsabilidad:** Capa 0 (Cimentación Crítica)  
-**Rol:** Sistema Nervioso Central, Cadena de Custodia Criptográfica y Despacho SRE.  
-**Tags:** `scope:core`, `type:core`, `platform:isomorphic`
+**Versión:** `1.6.2` (`OEDP-V18.1` — _Source-First_ & _Clean Paths_)  
+**Capa Arquitectónica:** Capa 0 (`scope:core`, `type:core`, `platform:isomorphic`)  
+**Propósito:** Observabilidad SRE isomórfica, correlación distribuida UUID v4, encadenamiento de
+integridad SHA-256 en cliente y transporte asíncrono servidor/navegador.
 
-## 📖 1. Misión y Finalidad Ontológica
+---
 
-En la infraestructura institucional de **Floripa Dignidade**, la telemetría no es un simple
-registrador de errores; es el **Flujo Sanguíneo Digital**. Su finalidad es erradicar la "Ceguera
-Operativa" y garantizar la **Soberanía de Datos** (ADR 0015).
+## 1. Misión y Principios de Operación
 
-A través de este búnker, el sistema captura, cifra, encadena (Merkle) y despacha cada pulso vital,
-asegurando que la ONG posea la evidencia física e inalterable de cómo, cuándo y con qué latencia
-ocurre cada interacción ciudadana y cada fallo estructural.
+En **Floripa Dignidade**, toda operación crítica emite trazas estructuradas validadas en frontera
+mediante `TelemetrySignalSchema` (`13` campos inmutables alineados `1:1` con la tabla
+`public.system_telemetry_logs` en PostgreSQL 17), garantizando:
 
-## 🏗️ 2. Arquitectura Lógica y Grafo de Ejecución (The Swarm Flow)
+- **No bloqueo del hilo principal (120 FPS):** En navegador, el cálculo SHA-256 de la cadena Merkle
+  se serializa en cola FIFO y se delega a un Web Worker dedicado (`PERFORM_FORENSIC_HASH`).
+- **Transporte asimétrico por entorno:**
+  - **Servidor / Edge:** Despacho directo por PostgREST hacia `public.system_telemetry_logs`
+    (`TransmitTelemetrySignalsToCloud`).
+  - **Navegador:** Respaldo en `localStorage` (`FLORIPA_DIGNIDADE_TELEMETRY_VAULT`, poda por
+    severidad hasta `150` señales y tope físico `5 MiB`) con envío en sub-lotes de hasta `20`
+    señales hacia `POST /api/telemetry/ingest` (`TransmitClientTelemetryBatch`) y limpieza local
+    únicamente tras confirmación HTTP `2xx` (`ClearPrimaryTelemetryVaultAction`).
+- **Aislamiento de secretos:** El cifrado simétrico `AES-256-GCM` con derivación `HKDF-SHA256`
+  (`EncryptTelemetryMetadataSnapshot`) opera exclusivamente en entorno servidor
+  (`DetermineServerRuntime()`).
 
-Este motor opera bajo el patrón de **Ingesta Atómica, Computación en Hilo Sombra y Despacho
-Asimétrico**.
+---
+
+## 2. Flujo de Ejecución
 
 ```mermaid
 graph TD
-    A[Aparato Externo] -->|1. EmitTelemetrySignal| B{Aduana Zod}
-    B -- ADN Corrupto --> C[Alerta Local / Descarte]
-    B -- ADN Íntegro --> D{DetermineServerRuntime}
+    A[Módulo Emisor] -->|1. EmitTelemetrySignal| B{TelemetrySignalSchema.safeParse}
+    B -- Inválido --> C[Descarte en Prod / console.warn en Dev]
+    B -- Válido --> D{DetermineServerRuntime}
 
-    D -- Client/Browser --> E[TelemetryWorkerOrchestrator]
-    E -->|Web Worker| F[AES-GCM Encrypt & SHA-256 Merkle Hash]
-    F --> G[AddTelemetrySignalToBuffer]
-    G --> H[PersistTelemetrySignalsToLocalStorage]
+    D -- Servidor / Edge --> E[AddTelemetrySignalToBuffer]
+    E --> F[SynchronizeTelemetryBufferAction]
+    F -->|POST PostgREST| G[(public.system_telemetry_logs)]
 
-    D -- Server/Edge --> G
-
-    H --> I{LogTransportDriver}
-    I -- Flush on Exit / Timeout / Limit --> J[TransmitTelemetrySignalsToCloud]
-
-    J -- Fetch Stateless --> K[(Supabase Data Lake)]
-    K --> L[ClearSovereignTelemetryVaultAction]
-🧩 3. Catálogo de Aparatos (Funcionalidad y Lógica)
-A. Sensores y Despachadores (Capa de Ingesta)
-EmitTelemetrySignal.ts: Única puerta de entrada. Valida el ADN contra TelemetrySignalSchema.
-TraceExecutionTime.ts: Aparato de SRE. Envuelve promesas, calcula la latencia en microsegundos y emite automáticamente la señal.
-ReportForensicException.ts: Puente con el búnker de excepciones. Traduce colapsos en alertas CRITICAL.
-B. Criptografía y Shadow Threading (Capa de Seguridad)
-TelemetryBackgroundProcessor.worker.ts: Web Worker que absorbe la carga pesada para mantener la UI a 120 FPS.
-EncryptTelemetryMetadataSnapshot.ts: Oculta PII y datos sensibles usando AES-GCM de 256 bits.
-GenerateForensicHash.ts: Crea firmas SHA-256 para cada log.
-GenerateCorrelationIdentifier.ts: Inyecta un UUID v4 para la trazabilidad cross-module.
-C. Estrategia de Persistencia Local (The Shield)
-PersistTelemetrySignalsToLocalStorage.ts: Guarda los logs temporalmente. Incluye un algoritmo de Emergency Pruning para no exceder los 5MB de cuota del cliente.
-RetrieveTelemetryBatchFromLocalStorage.ts: Rehidrata los logs tras una recarga de página.
-PruneTelemetryCacheStrategy.ts: Si hay saturación, sacrifica logs DEBUG/INFO para salvar los CRITICAL/ERROR.
-D. Orquestación y Despacho Cloud
-LogTransportDriver.ts: Evalúa si despachar inmediatamente (Edge) o hacer Batching (Cliente). Implementa el patrón Beacon (Flush on Exit) escuchando el evento visibilitychange.
-TransmitTelemetrySignalsToCloud.ts: Usa fetch nativo con keepalive: true hacia PostgREST (Supabase).
-💾 4. Política de Persistencia y Cadena de Custodia
-La telemetría se guarda en la tabla system_telemetry_logs.
-La Cadena Merkle: Cada señal contiene contentHashFingerprint y previousEventHashFingerprint. Si un atacante muta o elimina un registro en Supabase, la cadena criptográfica se rompe y el Sentinel levanta una bandera de manipulación de evidencia.
-Retención (SRE Policy):
-Hot Storage (30 días): Logs en Supabase para triaje en tiempo real.
-Cold Storage (1 año): Archivos Parquet en S3-Compatible Storage.
-Purga Total: Destrucción física (LGPD Compliance) tras 1 año.
-🤖 5. Simbiosis con Inteligencia Artificial (Neural Sentinel)
-El búnker inyecta la propiedad semanticIntentTag en los logs. Esto no es para humanos, es Ontología para IA.
-Consumo: El health-analysis-engine lee este Ledger. Si el executionLatencyInMillisecondsQuantity sube un 40% histórico, la IA escala automáticamente los pods o alerta de un posible ataque DoS.
-Auto-Sanación: La IA correlaciona el correlationIdentifier para reconstruir la historia del fallo y proponer refactorizaciones (Zod Bypass detection).
-🚀 6. Roadmap de Evolução (Mejoras Futuras de Élite)
-Habiendo alcanzado el nivel Zenith en esta refactorización, el futuro de este workspace apunta hacia las siguientes tecnologías de grado Enterprise:
-Quantum-Resistant Hashing (Fase 5): Transición de SHA-256 a algoritmos post-cuánticos para el encadenamiento de logs, asegurando la inalterabilidad a 20 años vista.
-Predictive Circuit Breaker: Un átomo residente en el Edge que lea el flujo telemétrico en tiempo real y, si detecta >50 excepciones críticas en 1 minuto, active un cortocircuito automático bloqueando el tráfico para prevenir corrupción de base de datos.
-P2P Telemetry Mesh (Resiliencia Offline Extrema): Si un ciudadano en una favela (sin internet) reporta una alerta crítica, el búnker usará WebRTC/Bluetooth API para saltar el log cifrado a los dispositivos de otros ciudadanos cercanos, hasta que uno de ellos encuentre señal y despache todo el lote al servidor.
-Semantic Vectorization: En lugar de guardar messageContentLiteral crudo, el Worker generará Embeedings locales (TensorFlow.js) del error para que la IA realice búsquedas vectoriales sobre el Ledger.
-"No creemos en la tecnología que no puede ser auditada. La telemetría es la memoria inalterable de nuestra dignidad."
+    D -- Navegador --> H[LogTransportDriver: Cola FIFO + Web Worker SHA-256]
+    H --> I[AddTelemetrySignalToBuffer + PersistTelemetrySignalsToLocalStorage]
+    I -->|20 señales / 5000 ms / visibilitychange / online| J[SynchronizeTelemetryBufferAction]
+    J -->|POST /api/telemetry/ingest| K[TransmitClientTelemetryBatch]
+    K -- HTTP 2xx --> L[ClearPrimaryTelemetryVaultAction]
 ```
+
+---
+
+## 3. Catálogo de Aparatos Principales
+
+### A. Contratos y Observabilidad Atómica
+
+- `TelemetrySignalSchema` (`src/lib/schemas/TelemetrySignal.schema.ts`): Contrato `.readonly()` y
+  `4` _Branded Types_ (`CorrelationIdentifier`, `ModuleIdentifier`, `OperationCode`,
+  `ContentFingerprint`).
+- `EmitTelemetrySignal.ts`: Puerta de entrada _Fire-and-Forget_ con validación Zod.
+- `ResolveCorrelationIdentifier.ts` & `GenerateCorrelationIdentifier.ts`: Validación, normalización
+  y generación de UUID v4 nominales (SSOT de correlación del monorepo).
+- `TraceExecutionTime.ts`: Medición de latencia con `globalThis.performance.now()` y emisión
+  automática de señales de éxito/fallo.
+- `ReportForensicException.ts`: Mapeo de `GlobalBaseException` (`>= 500` $\rightarrow$ `CRITICAL`,
+  `< 500` $\rightarrow$ `ERROR`) preservando `occurrenceTimestampISO` y `runtimeContextSnapshot`.
+- `DetermineServerRuntime.ts` & `DetermineDevelopmentEnvironment.ts`: Detección isomórfica segura
+  mediante puentes sobre `globalThis` (reconociendo tanto `window` como `WorkerGlobalScope`).
+- `EncryptTelemetryMetadataSnapshot.ts`: Cifrado servidor `AES-256-GCM` con `HKDF-SHA256` y
+  codificación Base64 por bloques.
+
+### B. Drivers, Persistencia Local y Web Worker
+
+- `LogTransportDriver.ts`: Orquesta el encadenamiento Merkle FIFO en cliente, registro perezoso
+  idempotente (`WeakSet`) de sensores de ciclo de vida (`RegisterClientVisibilityFlushSensor` +
+  `online`), debounce (`5000 ms`) y vaciado inmediato por tamaño (`>= 20` señales).
+- `SynchronizeTelemetryBufferAction.ts`: Consolida y deduplica caché local + buffer en memoria,
+  coordina el despacho por entorno/runtime y dispara `ClearPrimaryTelemetryVaultAction` solo tras
+  entrega confirmada.
+- `PersistTelemetrySignalsToLocalStorage.ts`, `PruneTelemetryCacheStrategy.ts`,
+  `RetrieveTelemetryBatchFromLocalStorage.ts`, `ClearPrimaryTelemetryVaultAction.ts` &
+  `PrimaryStorageConfiguration.ts`: Persistencia validada con poda por severidad (`150` señales) y
+  límite `5 MiB`.
+- `TelemetryBackgroundProcessor.worker.ts` & `RequestBackgroundComputation.ts`: Canal de promesas
+  diferidas (`5000 ms` timeout) hacia el Web Worker puro de hashing (`GenerateForensicHash`).
+- `TransmitClientTelemetryBatch.ts` & `TransmitTelemetrySignalsToCloud.ts`: Clientes HTTP `fetch`
+  con `keepalive` y `AbortSignal.timeout(8000)`.
+
+---
+
+## 4. Verificación (`pnpm`)
+
+```bash
+pnpm exec nx run-many -t lint typecheck --projects=@floripa-dignidade/telemetry,@floripa-dignidade/qa-mirror --parallel=1
+pnpm exec nx test @floripa-dignidade/qa-mirror --testPathPatterns="tests/src/lib/core/telemetry/"
+```
+
+---
+
+## 5. Mejoras Futuras e Implementación Gradual
+
+1. **Ciclo de vida del Web Worker:** Evaluar soporte `{ type: 'module' }` en
+   `InitializeTelemetryWorker.ts` para Turbopack y exponer reinicio explícito de instancia en
+   `TelemetryWorkerInstanceStore.ts` para aislamiento en pruebas.
+2. **Migración lingüística `ADR 0030` e higiene TSDoc:** Convertir `src/lib/i18n/` desde formato
+   plano hacia `i18n/<bcp47>/telemetry.json` y depurar comentarios heredados en átomos previos.
+3. **Política de retención en PostgreSQL:** Definir particionamiento o archivado programado sobre
+   `public.system_telemetry_logs` en futuras migraciones `database/04_*.sql`.

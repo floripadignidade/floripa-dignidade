@@ -1,21 +1,19 @@
 /**
+ * @file libs/core/telemetry/src/lib/logic/drivers/TelemetryBackgroundProcessor.worker.ts
  * @section Telemetry Logic - Background Worker Processor
- * @description Motor de procesamiento asíncrono en segundo plano. Ejecuta ráfagas
- * criptográficas y cálculos de integridad fuera del hilo principal para
- * optimizar el rendimiento del portal (SRE Optimization).
+ * @description Procesador asíncrono en Web Worker dedicado al cálculo determinista de
+ * huellas SHA-256 fuera del hilo principal para sostener 120 FPS en el navegador.
  *
- * Protocolo OEDP-V17.0 - Shadow Threading & High Performance.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Web Worker Threading).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
 import { GenerateForensicHash } from '../atomic/GenerateForensicHash';
-import { EncryptTelemetryMetadataSnapshot } from '../atomic/EncryptTelemetryMetadataSnapshot';
 
-/**
- * @section Contrato de Comunicación del Enjambre
- */
-type TTelemetryWorkerCommand = 'PERFORM_FORENSIC_HASH' | 'PERFORM_METADATA_ENCRYPTION';
+type TTelemetryWorkerCommand = 'PERFORM_FORENSIC_HASH';
 
 interface IWorkerIncomingMessage {
   readonly commandLiteral: TTelemetryWorkerCommand;
@@ -23,52 +21,36 @@ interface IWorkerIncomingMessage {
   readonly dataPayload: Record<string, unknown>;
 }
 
-/**
- * Escuchador soberano de mensajes.
- * Orquesta el triaje de tareas y devuelve los resultados al hilo principal.
- */
-addEventListener('message', async (incomingMessageEvent: MessageEvent<IWorkerIncomingMessage>) => {
-  const { commandLiteral, transactionIdentifier, dataPayload } = incomingMessageEvent.data;
+const executeWorkerCommandAction = async (
+  commandLiteral: TTelemetryWorkerCommand,
+  dataPayload: Record<string, unknown>,
+): Promise<{ readonly hash: string }> => {
+  if (commandLiteral !== 'PERFORM_FORENSIC_HASH') {
+    throw new Error(`UNKNOWN_WORKER_COMMAND: ${String(commandLiteral)}`);
+  }
+
+  const hashResult = await GenerateForensicHash(dataPayload);
+  return { hash: hashResult };
+};
+
+const handleWorkerMessageEventAction = async (
+  incomingMessagePayload: IWorkerIncomingMessage | undefined,
+): Promise<void> => {
+  if (!incomingMessagePayload || typeof incomingMessagePayload.transactionIdentifier !== 'string') {
+    return;
+  }
+
+  const { commandLiteral, transactionIdentifier, dataPayload } = incomingMessagePayload;
 
   try {
-    switch (commandLiteral) {
-      /**
-       * @task: Generación de Huella Digital
-       */
-      case 'PERFORM_FORENSIC_HASH': {
-        const hashResult = await GenerateForensicHash(dataPayload);
+    const resultData = await executeWorkerCommandAction(commandLiteral, dataPayload);
 
-        postMessage({
-          transactionIdentifier,
-          isOperationSuccessfulBoolean: true,
-          resultData: hashResult,
-        });
-        break;
-      }
-
-      /**
-       * @task: Cifrado AES-GCM
-       */
-      case 'PERFORM_METADATA_ENCRYPTION': {
-        const encryptionResult = await EncryptTelemetryMetadataSnapshot(dataPayload);
-
-        postMessage({
-          transactionIdentifier,
-          isOperationSuccessfulBoolean: true,
-          resultData: encryptionResult,
-        });
-        break;
-      }
-
-      default:
-        throw new Error(`UNKNOWN_WORKER_COMMAND: ${commandLiteral}`);
-    }
+    postMessage({
+      transactionIdentifier,
+      isOperationSuccessfulBoolean: true,
+      resultData,
+    });
   } catch (caughtError: unknown) {
-    /**
-     * @section Reporte de Colapso en Segundo Plano
-     * El error se devuelve al hilo principal para que el ReportForensicException
-     * lo procese formalmente.
-     */
     postMessage({
       transactionIdentifier,
       isOperationSuccessfulBoolean: false,
@@ -76,4 +58,8 @@ addEventListener('message', async (incomingMessageEvent: MessageEvent<IWorkerInc
         caughtError instanceof Error ? caughtError.message : String(caughtError),
     });
   }
+};
+
+addEventListener('message', (incomingMessageEvent: MessageEvent<IWorkerIncomingMessage>) => {
+  void handleWorkerMessageEventAction(incomingMessageEvent.data);
 });

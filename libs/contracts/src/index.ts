@@ -1,41 +1,32 @@
 /**
- * @section Global Infrastructure - Enterprise Contracts Entry Point (Master Barrel)
- * @description Única Fuente de Verdad (SSOT) para el ADN estructural del ecosistema.
- * Centraliza exclusivamente la re-exportación declarativa de esquemas Zod, catálogos
- * inmutables y tipos nominales para Identidad, Datos Fiscales e Internacionalización BCP 47.
+ * @file libs/contracts/src/index.ts
+ * @section Enterprise Contracts - Master Domain Barrel (SSOT)
+ * @description Punto de entrada único para los contratos estructurales, esquemas Zod,
+ * identificadores nominales y tipos canónicos del ecosistema Floripa Dignidade.
+ *
+ * Se organiza en 3 dominios canónicos:
+ * 1. Dominio de Gestión e Identidad Institucional (RBAC, Perfiles, Sesiones y Documentos).
+ * 2. Dominio de Datos Financieros y Presupuestarios Municipales.
+ * 3. Dominio de Internacionalización BCP 47 (Catálogos y Registro Congelado).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010 (Mantenibilidad y Seguridad).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Mantenibilidad y Seguridad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/**
- * ============================================================================
- * @domain 1. MANAGEMENT & IDENTITY (Multi-tenant Governance)
- * ============================================================================
- */
+// ============================================================================
+// @domain 1. MANAGEMENT & IDENTITY SSOT
+// ============================================================================
+
 export {
   IDENTITY_ACCESS_ROLES_COLLECTION,
   IdentityAccessRoleSchema,
   USER_ACCESS_ROLES_COLLECTION,
   UserAccessRoleSchema,
 } from './lib/identity/UserAccessRole.schema';
-
 export type { TIdentityAccessRole, UserAccessRole } from './lib/identity/UserAccessRole.schema';
-
-export {
-  IdentityProfileSchema,
-  IdentityProfileSchema as UserIdentitySchema,
-  IdentityTrustLevelEnum,
-} from './lib/identity/schemas/IdentityProfile.schema';
-
-export type {
-  IIdentityProfile,
-  IIdentityProfile as IUserIdentity,
-  TIdentityTrustLevel,
-} from './lib/identity/schemas/IdentityProfile.schema';
 
 export {
   DeviceFingerprintIdentifierSchema,
@@ -43,7 +34,6 @@ export {
   OrganizationIdentifierSchema,
   TerritorialTechnicalIdentifierSchema,
 } from './lib/identity/schemas/IdentityIdentifiers.schema';
-
 export type {
   TDeviceFingerprintIdentifier,
   TIdentityIdentifier,
@@ -54,58 +44,94 @@ export type {
 export {
   CitizenCpfSchema,
   EnterpriseCnpjSchema,
+  validateModulo11CheckDigitAction,
 } from './lib/identity/schemas/IdentityDocument.schema';
-
 export type { TCitizenCpf, TEnterpriseCnpj } from './lib/identity/schemas/IdentityDocument.schema';
 
-export { AnonymizeIdentityNameSchema } from './lib/identity/schemas/AnonymizeIdentityName.schema';
-export type { IAnonymizeIdentityNameParameters } from './lib/identity/schemas/AnonymizeIdentityName.schema';
+export {
+  ContactPointMetadataSchema,
+  IdentityProfileSchema,
+  IdentityTrustLevelEnum,
+  TerritorialAddressSnapshotSchema,
+} from './lib/identity/schemas/IdentityProfile.schema';
+export type {
+  IContactPointMetadata,
+  IIdentityProfile,
+  ITerritorialAddressSnapshot,
+  TIdentityTrustLevel,
+} from './lib/identity/schemas/IdentityProfile.schema';
 
-export { AccessIntegrityRequestSchema } from './lib/identity/schemas/AccessIntegrityRequest.schema';
-export type { IAccessIntegrityRequest } from './lib/identity/schemas/AccessIntegrityRequest.schema';
+export { UserIdentitySchema, type IUserIdentity } from './lib/identity/UserIdentity.schema';
 
 export {
-  EvaluateIdentityAuthoritySchema,
-  SocialIdentityProviderSchema,
-  SynchronizeIdentityAuthoritySchema,
-} from './lib/identity/schemas/IdentityOperations.schema';
+  AccessIntegrityRequestSchema,
+  type IAccessIntegrityRequest,
+} from './lib/identity/schemas/AccessIntegrityRequest.schema';
 
-export type {
-  IEvaluateIdentityAuthorityParameters,
-  ISynchronizeIdentityAuthorityParameters,
-  SocialIdentityProvider,
-} from './lib/identity/schemas/IdentityOperations.schema';
+export {
+  AnonymizeIdentityNameSchema,
+  type IAnonymizeIdentityNameParameters,
+} from './lib/identity/schemas/AnonymizeIdentityName.schema';
 
 export {
   IdentityAuthorityAuditSchema,
   IdentityAuthorityResultSchema,
+  SocialIdentityProviderSchema,
+  type IIdentityAuthorityAuditParameters,
+  type IIdentityAuthorityResult,
+  type SocialIdentityProvider,
 } from './lib/identity/schemas/IdentityAuthorityAudit.schema';
 
-export type {
-  IIdentityAuthorityAuditParameters,
-  IIdentityAuthorityResult,
-} from './lib/identity/schemas/IdentityAuthorityAudit.schema';
+export {
+  EvaluateIdentityAuthoritySchema,
+  SynchronizeIdentityAuthoritySchema,
+  type IEvaluateIdentityAuthorityParameters,
+  type ISynchronizeIdentityAuthorityParameters,
+} from './lib/identity/schemas/IdentityOperations.schema';
 
-export { IdentitySecurityStandardsSchema } from './lib/identity/schemas/IdentitySecurityStandards.schema';
-export type { IIdentitySecurityStandards } from './lib/identity/schemas/IdentitySecurityStandards.schema';
+export {
+  IdentityPhysicalRecordSchema,
+  type IIdentityPhysicalRecord,
+} from './lib/identity/schemas/IdentityPhysicalRecord.schema';
 
-export { IdentitySeniorityResultSchema } from './lib/identity/schemas/IdentitySeniority.schema';
-export type { IIdentitySeniorityResult } from './lib/identity/schemas/IdentitySeniority.schema';
+export {
+  IdentitySecurityStandardsSchema,
+  type IIdentitySecurityStandards,
+} from './lib/identity/schemas/IdentitySecurityStandards.schema';
 
-export { ValidateAdministrativeAuthoritySchema } from './lib/identity/schemas/ValidateAdministrativeAuthority.schema';
-export type { IValidateAdministrativeAuthorityParameters } from './lib/identity/schemas/ValidateAdministrativeAuthority.schema';
+export {
+  IdentitySeniorityResultSchema,
+  type IIdentitySeniorityResult,
+} from './lib/identity/schemas/IdentitySeniority.schema';
 
-export { IdentityPhysicalRecordSchema } from './lib/identity/schemas/IdentityPhysicalRecord.schema';
-export type { IIdentityPhysicalRecord } from './lib/identity/schemas/IdentityPhysicalRecord.schema';
+export {
+  ValidateAdministrativeAuthoritySchema,
+  type IValidateAdministrativeAuthorityParameters,
+} from './lib/identity/schemas/ValidateAdministrativeAuthority.schema';
 
-export { IdentityLinguisticDictionarySchema } from './lib/identity/i18n/IdentityLinguistic.schema';
-export type { IIdentityLinguisticDictionary } from './lib/identity/i18n/IdentityLinguistic.schema';
+export {
+  IdentityLinguisticDictionarySchema,
+  type IIdentityLinguisticDictionary,
+} from './lib/identity/i18n/IdentityLinguistic.schema';
 
-/**
- * ============================================================================
- * @domain 2. FINANCIAL & MUNICIPAL DATA (Fiscal Auditing SSOT)
- * ============================================================================
- */
+export {
+  CITIZEN_SESSION_MAX_AGE_SECONDS_QUANTITY,
+  ORGANIZATION_SESSION_MAX_AGE_SECONDS_QUANTITY,
+  PRIVILEGED_SESSION_MAX_AGE_SECONDS_QUANTITY,
+  PROFILE_SESSION_POLICY_BY_ROLE_MAPPING,
+  PortalSessionClaimsSchema,
+  PortalSessionSnapshotSchema,
+  ProfileSessionPolicyEntrySchema,
+  ProfileSessionPolicyRegistrySchema,
+  type IPortalSessionClaims,
+  type IPortalSessionSnapshot,
+  type IProfileSessionPolicyEntry,
+} from './lib/identity/schemas/ProfileSessionPolicy.schema';
+
+// ============================================================================
+// @domain 2. FINANCIAL & MUNICIPAL DATA SSOT
+// ============================================================================
+
 export {
   ExpenditureAuditMetadataSchema,
   FunctionalCategorySchema,
@@ -114,38 +140,35 @@ export {
   PublicExpenditureIdentifierSchema,
   PublicExpenditureSchema,
 } from './lib/financial/PublicExpenditure.schema';
-
 export type {
   IPublicExpenditure,
   TProviderTaxIdentifier,
   TPublicExpenditureIdentifier,
 } from './lib/financial/PublicExpenditure.schema';
 
-/**
- * ============================================================================
- * @domain 3. INTERNATIONALIZATION (BCP 47 Locales SSOT - ADR 0030)
- * ============================================================================
- */
+// ============================================================================
+// @domain 3. INTERNATIONALIZATION & LOCALES SSOT
+// ============================================================================
+
+export {
+  LocaleRegistryEntrySchema,
+  LocaleTextDirectionSchema,
+  type ILocaleRegistryEntry,
+  type TLocaleTextDirection,
+} from './lib/internationalization/LocaleRegistryContract.schema';
+
+export { LocalesRegistryCollectionSchema } from './lib/internationalization/LocalesRegistryIntegrity.schema';
+
 export {
   ACTIVE_LOCALES_ENTRIES_COLLECTION,
   CATALOGED_LOCALE_CODES_COLLECTION,
   CatalogedLocaleSchema,
   DEFAULT_LOCALE_IDENTIFIER,
-  LocaleRegistryEntrySchema,
-  LocaleTextDirectionSchema,
-  LocalesRegistryCollectionSchema,
-  SUPPORTED_LOCALES_REGISTRY,
   SUPPORTED_LOCALE_CODES_COLLECTION,
+  SUPPORTED_LOCALES_REGISTRY,
   SupportedLocaleSchema,
-} from './lib/internationalization/SupportedLocales.schema';
-
-export type {
-  ICatalogedLocale,
-  ILocaleRegistryEntry,
-  ISupportedLocale,
-  TActiveLocaleCodeLiteral,
-  TCatalogedLocale,
-  TCatalogedLocaleCodeLiteral,
-  TLocaleTextDirection,
-  TSupportedLocale,
+  type ICatalogedLocale,
+  type ISupportedLocale,
+  type TCatalogedLocale,
+  type TSupportedLocale,
 } from './lib/internationalization/SupportedLocales.schema';

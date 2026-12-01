@@ -1,13 +1,13 @@
 {
-  "generationTimestampISO": "2026-11-17T19:52:42.539Z",
-  "correlationIdentifier": "4529278b-dde4-42ee-8954-b381965fe13b",
+  "generationTimestampISO": "2026-11-25T15:25:20.216Z",
+  "correlationIdentifier": "53b07ae2-bcd4-4de5-8028-d51eee0e0bcc",
   "sourceLocaleIdentifier": "pt-BR",
   "activeLocalesCollection": [
     "pt-BR",
     "es-ES",
     "en-US"
   ],
-  "totalModulesProcessedQuantity": 28,
+  "totalModulesProcessedQuantity": 30,
   "isParityVerifiedBoolean": true,
   "parityViolationsCollection": [],
   "auditTrailCollection": [
@@ -252,6 +252,18 @@
       "parityViolationsCountQuantity": 0
     },
     {
+      "moduleIdentifierLiteral": "apps/floripa-dignidade/denuncia",
+      "filesystemPathLiteral": "C:\\Users\\VAIO\\apps\\aaa-proyectos-propios\\floripa-dignidade-container\\floripa-dignidade\\apps\\floripa-dignidade\\src\\app\\[locale]\\denuncia\\i18n",
+      "processedLocalesCollection": [
+        "pt-BR",
+        "es-ES",
+        "en-US"
+      ],
+      "siloFormatLiteral": "FOLDER_PER_LOCALE",
+      "missingLocalesCollection": [],
+      "parityViolationsCountQuantity": 0
+    },
+    {
       "moduleIdentifierLiteral": "apps/floripa-dignidade/error",
       "filesystemPathLiteral": "C:\\Users\\VAIO\\apps\\aaa-proyectos-propios\\floripa-dignidade-container\\floripa-dignidade\\apps\\floripa-dignidade\\src\\app\\[locale]\\error\\i18n",
       "processedLocalesCollection": [
@@ -320,6 +332,18 @@
         "en-US"
       ],
       "siloFormatLiteral": "LEGACY_FLAT_FILE",
+      "missingLocalesCollection": [],
+      "parityViolationsCountQuantity": 0
+    },
+    {
+      "moduleIdentifierLiteral": "apps/floripa-dignidade/prensa",
+      "filesystemPathLiteral": "C:\\Users\\VAIO\\apps\\aaa-proyectos-propios\\floripa-dignidade-container\\floripa-dignidade\\apps\\floripa-dignidade\\src\\app\\[locale]\\prensa\\i18n",
+      "processedLocalesCollection": [
+        "pt-BR",
+        "es-ES",
+        "en-US"
+      ],
+      "siloFormatLiteral": "FOLDER_PER_LOCALE",
       "missingLocalesCollection": [],
       "parityViolationsCountQuantity": 0
     },

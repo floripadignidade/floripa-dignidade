@@ -1,11 +1,11 @@
 {
   "name": "@floripa-dignidade/health-monitor",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
-  "description": "Motor de vigilancia lógica y sondeo de pulso vital de infraestructura para confiabilidad de sistemas (SRE).",
+  "description": "Motor de vigilancia lógica y sondeo de disponibilidad de infraestructura con timeout cancelable y telemetría SRE.",
   "type": "module",
   "sideEffects": false,
-  "author": "Raz Podesta - MetaShark Tech",
+  "author": "Raz Podestá - MetaShark Tech",
   "license": "UNLICENSED",
   "exports": {
     ".": {

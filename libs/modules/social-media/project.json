@@ -7,7 +7,7 @@
   "targets": {
     "build": {
       "executor": "@nx/js:swc",
-      "outputs": ["{workspaceRoot}/dist/libs/modules/social-media"],
+      "outputs": ["{options.outputPath}"],
       "options": {
         "outputPath": "dist/libs/modules/social-media",
         "main": "libs/modules/social-media/src/index.ts",

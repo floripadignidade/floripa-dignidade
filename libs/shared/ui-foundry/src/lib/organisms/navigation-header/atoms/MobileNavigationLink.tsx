@@ -1,6 +1,7 @@
 'use client';
 
 /**
+ * @file libs/shared/ui-foundry/src/lib/organisms/navigation-header/atoms/MobileNavigationLink.tsx
  * @section Shared UI Foundry - Mobile Navigation Link (Atom)
  * @description Elemento de enlace optimizado para la navegación táctil en el menú lateral
  * móvil. Resuelve rutas localizadas BCP 47 mediante `ResolveLocalizedNavigationPath`,
@@ -24,7 +25,9 @@ import {
   EmitTelemetrySignal,
   GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
 import { ResolveLocalizedNavigationPath } from '../logic/ResolveLocalizedNavigationPath';
@@ -48,7 +51,12 @@ export const MobileNavigationLinkPropertiesSchema = z
 
 export type IMobileNavigationLinkProperties = z.infer<typeof MobileNavigationLinkPropertiesSchema>;
 
-const ATOM_MODULE_IDENTIFIER = 'MOBILE_NAVIGATION_LINK_ATOM' as ModuleIdentifier;
+const ATOM_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'MOBILE_NAVIGATION_LINK_ATOM',
+);
+
+const MOBILE_LINK_CLICKED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('MOBILE_LINK_CLICKED');
 
 /**
  * Renderiza un enlace táctil unitario con área mínima de contacto WCAG (44x44px).
@@ -59,14 +67,28 @@ const ATOM_MODULE_IDENTIFIER = 'MOBILE_NAVIGATION_LINK_ATOM' as ModuleIdentifier
 export const MobileNavigationLink: React.FC<IMobileNavigationLinkProperties> = (
   propertiesSnapshot,
 ) => {
-  const { hrefLiteral, labelLiteral, iconNode, onNavigateAction } =
-    MobileNavigationLinkPropertiesSchema.parse(propertiesSnapshot);
+  const { hrefLiteral, labelLiteral, iconNode, onNavigateAction } = propertiesSnapshot;
+
+  const validatedPropertiesSnapshot = useMemo(
+    () =>
+      MobileNavigationLinkPropertiesSchema.parse({
+        hrefLiteral,
+        labelLiteral,
+        iconNode,
+        onNavigateAction,
+      }),
+    [hrefLiteral, labelLiteral, iconNode, onNavigateAction],
+  );
 
   const currentPathnameLiteral = usePathname();
 
   const localizedDestinationPathnameLiteral = useMemo(
-    () => ResolveLocalizedNavigationPath(hrefLiteral, currentPathnameLiteral),
-    [hrefLiteral, currentPathnameLiteral],
+    () =>
+      ResolveLocalizedNavigationPath(
+        validatedPropertiesSnapshot.hrefLiteral,
+        currentPathnameLiteral,
+      ),
+    [validatedPropertiesSnapshot.hrefLiteral, currentPathnameLiteral],
   );
 
   const isLinkActiveBoolean = useMemo(() => {
@@ -82,18 +104,18 @@ export const MobileNavigationLink: React.FC<IMobileNavigationLinkProperties> = (
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'INFO',
       moduleIdentifierLiteral: ATOM_MODULE_IDENTIFIER,
-      operationCodeLiteral: 'MOBILE_LINK_CLICKED' as OperationCode,
+      operationCodeLiteral: MOBILE_LINK_CLICKED_OPERATION_CODE,
       correlationIdentifier: GenerateCorrelationIdentifier(),
       messageContentLiteral: `Navegación móvil hacia: [${localizedDestinationPathnameLiteral}]`,
       semanticIntentTag: 'UI_NAVIGATION_DRAWER_EXIT',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         destinationPathLiteral: localizedDestinationPathnameLiteral,
-        labelLiteral,
-      },
+        labelLiteral: validatedPropertiesSnapshot.labelLiteral,
+      }),
     });
 
-    onNavigateAction?.();
-  }, [localizedDestinationPathnameLiteral, labelLiteral, onNavigateAction]);
+    validatedPropertiesSnapshot.onNavigateAction?.();
+  }, [localizedDestinationPathnameLiteral, validatedPropertiesSnapshot]);
 
   const linkStylesLiteral = useMemo(
     () =>
@@ -120,9 +142,9 @@ export const MobileNavigationLink: React.FC<IMobileNavigationLinkProperties> = (
         )}
         aria-hidden="true"
       >
-        {iconNode}
+        {validatedPropertiesSnapshot.iconNode}
       </div>
-      <span className="font-bold text-base">{labelLiteral}</span>
+      <span className="font-bold text-base">{validatedPropertiesSnapshot.labelLiteral}</span>
     </Link>
   );
 };

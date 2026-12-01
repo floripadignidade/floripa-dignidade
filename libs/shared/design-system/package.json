@@ -1,8 +1,8 @@
 {
   "name": "@floripa-dignidade/shared-design-system",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
-  "description": "ISO-Standard: ADN Visual Soberano. Centraliza tokens cromáticos, tipográficos y contratos de integridad visual sin dependencias de UI.",
+  "description": "ISO/IEC 11179 & 25010: Módulo compartido de identidad visual institucional que centraliza tokens cromáticos, métricas, tipografía y contratos Zod sin dependencias de UI.",
   "type": "module",
   "sideEffects": false,
   "author": "Raz Podestá - MetaShark Tech",

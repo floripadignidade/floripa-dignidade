@@ -1,65 +1,54 @@
-# 📬 Messaging & Notification Engine (The Communication Hub)
+# Messaging & Notification Engine (`@floripa-dignidade/messaging-engine`)
 
-**Estatus:** Zenith (OEDP-V16.0)  
-**Rol:** Núcleo de Comunicación Institucional, Mensajería P2P y Presencia Cognitiva.  
-**Tags:** `scope:modules`, `type:logic`, `platform:isomorphic`
-
-## 🎯 1. Misión Ontológica
-
-El `@floripa-dignidade/messaging-engine` es el orquestador del flujo sanguíneo informativo entre la
-ONG y la ciudadanía. Su responsabilidad es garantizar que ningún mensaje se pierda y que la entrega
-sea inteligente: si el usuario está en la web, recibe un aviso instantáneo; si está en la calle,
-recibe una alerta Push en su móvil (PWA).
-
-## 🧠 2. Arquitectura de Élite (Distributed Intelligence)
-
-Para superar el rendimiento de plataformas propietarias, este búnker implementa:
-
-- **Matriz de Presencia Cognitiva:** Realiza un seguimiento del hardware activo (`DESKTOP`,
-  `MOBILE_ANDROID`, `MOBILE_IOS`) para decidir el canal de entrega más eficiente.
-- **Unified Inbox Matrix:** Utiliza mappers polimórficos para unificar notificaciones del sistema y
-  mensajes directos en una única interfaz cronológica, reduciendo la complejidad del frontend.
-- **Edge-Ready Persistence:** Comunicación pura vía Fetch nativo hacia el Ledger de Supabase,
-  optimizado para latencias menores a 50ms en el Edge Runtime de Vercel.
-- **Web Push Integration:** Implementación del protocolo estándar de notificaciones para PWA,
-  garantizando soberanía sin dependencia de aplicaciones nativas.
-
-## 🏗️ 3. Estructura del Búnker (Atomic Lego Hierarchy)
-
-### 🧬 Capa 1: Aduanas de ADN (`/schemas`)
-
-- `PushPayload.schema.ts`: Contrato para alertas físicas en el sistema operativo.
-- `UserPresence.schema.ts`: ADN del estado de disponibilidad (Online/Away).
-- `DirectMessage.schema.ts`: Contrato para comunicación privada cifrada.
-
-### ⚙️ Capa 2: Motores de Transmisión (`/logic/dispatchers`)
-
-- `DispatchPushNotification.ts`: Orquestador de alertas PWA.
-- `DispatchSystemNotification.ts`: Emisor de avisos institucionales masivos.
-
-### 🔄 Capa 3: Motores de Mutación (`/logic/mutators`)
-
-- `UpdateUserPresence.ts`: Gestiona el Heartbeat de vida del ciudadano.
-- `MarkNotificationAsRead.ts`: Transiciona el estado de la "Campanita".
-
-### 📊 Capa 4: Motores de Descubrimiento (`/logic/queries`)
-
-- `GetUnifiedCitizenInbox.ts`: Recuperación paralela de la bandeja de entrada.
-- `GetUnreadNotificationsCount.ts`: Sensor ligero para el contador de alertas.
-
-## 🌍 4. Soberanía Lingüística (i18n)
-
-Cada estado de presencia (`ONLINE`, `AWAY`, `DO_NOT_DISTURB`) y cada error técnico posee un silo
-lingüístico validado por Zod, asegurando que la IA y el usuario hablen el mismo lenguaje en PT, ES y
-EN.
-
-## 🛡️ 5. Estándares de Seguridad (SRE)
-
-- **IDOR Protection:** Todas las mutaciones validan físicamente la propiedad de la identidad contra
-  el `recipient_id` en la nube.
-- **PII Masking:** Los dispatchers de Push enmascaran automáticamente datos sensibles antes de
-  enviarlos a través de gateways públicos.
+**Código:** OEDP-V18.1 / FD-DOM-03  
+**Estado:** AUDITADO Y NIVELADO A PRODUCCIÓN  
+**Tags:** `scope:modules`, `type:logic`, `platform:isomorphic`  
+**Versión:** `1.8.0`  
+**Ámbito:** Monorepo `floripa-dignidade`
 
 ---
 
-"La comunicación efectiva es la infraestructura de la dignidad."
+## 1. Propósito Arquitectónico y Alcance
+
+El módulo `@floripa-dignidade/messaging-engine` orquesta la infraestructura de comunicación cívica e
+institucional del ecosistema **Floripa Dignidade**, cubriendo 5 subdominios operacionales sobre
+Supabase PostgreSQL 17 (`database/02_ecosystem_operational_ledgers.sql`):
+
+1. **Alertas de Sistema (`public.system_notifications_ledger`):** Avisos dirigidos a identidades
+   ciudadanas o difusión masiva (`GLOBAL_BROADCAST`), con priorización SRE (`ROUTINE_INFO` a
+   `EMERGENCY_BROADCAST`) y ciclo de vida _Soft Delete_.
+2. **Notificaciones Web Push PWA (`public.user_presence_ledger`):** Integración con Service Worker
+   móvil/escritorio mediante payloads estandarizados y deduplicación por etiquetas.
+3. **Mensajería Directa P2P (`public.direct_messages_ledger`):** Conversaciones bilaterales
+   enhebradas (`Threads`) con soporte de adjuntos multimedia custodiados en `media-vault`.
+4. **Bandeja de Entrada Unificada (`Unified Inbox`):** Consolidación cronológica LIFO de alertas y
+   mensajes mediante mappers polimórficos.
+5. **Presencia en Tiempo Real y Círculos de Comunicación (`public.communication_groups_ledger`,
+   `public.group_memberships_ledger`):** Registro de disponibilidad ciudadana con firma determinista
+   y sincronización desacoplada vía `/api/presence/sync`, gobernanza comunitaria y representación
+   delegada de voto.
+
+---
+
+## 2. Diagrama de Flujo y Arquitectura Hexagonal
+
+```mermaid
+graph TD
+    UI[Frontend / Portal Ciudadano] -->|usePresenceTransmissionConnector| PresenceAPI[POST /api/presence/sync]
+    PresenceAPI -->|ExecutePresenceSyncTransaction| UpdatePresence[UpdateUserPresence]
+    UI -->|GetUnifiedCitizenInbox| InboxOrchestrator[Buzón Unificado]
+    UI -->|SendDirectMessage| DMDispatcher[Despachador P2P]
+    UI -->|DispatchSystemNotification| SysNotification[Alertas Sistema]
+
+    subgraph MessagingEngineCore [messaging-engine Core]
+        InboxOrchestrator --> PostgRESTQueries[Queries con AbortSignal 8s]
+        DMDispatcher --> SecurityCheck[Validación Zod + Headers]
+        SysNotification --> NotificationLedger[Mappers SQL]
+        UpdatePresence --> Signature[CalculatePresenceStateSignature]
+    end
+
+    PostgRESTQueries --> Supabase[(Supabase PostgreSQL 17)]
+    SecurityCheck --> Supabase
+    NotificationLedger --> Supabase
+    Signature --> Supabase
+```

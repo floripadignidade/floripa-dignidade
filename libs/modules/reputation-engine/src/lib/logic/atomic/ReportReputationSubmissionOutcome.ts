@@ -1,67 +1,74 @@
 /**
+ * @file libs/modules/reputation-engine/src/lib/logic/atomic/ReportReputationSubmissionOutcome.ts
  * @section Reputation Logic - Submission Outcome Reporter (Atom)
- * @description Átomo encargado de la clasificación telemétrica y reporte de
- * resultados tras la ingesta de reputación. Traduce veredictos cognitivos
- * en señales de visibilidad para el Neural Sentinel.
+ * @description Átomo encargado de emitir la señal telemétrica localizada de resultado
+ * tras la ingesta de reputación conforme a `TelemetrySignalSchema`.
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & ISO Technical Naming.
- * SANEADO Zenith: Solución al error TS2379 (exactOptionalPropertyTypes) mediante
- * la inclusión explícita de 'undefined' en el contrato de unión.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Observabilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { EmitTelemetrySignal } from '@floripa-dignidade/telemetry';
+import {
+  EmitTelemetrySignal,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
+
+import { ResolveReputationDictionary } from '../../i18n/ResolveReputationDictionary';
 import type { IPublicEvaluationPulse } from '../../schemas/PublicEvaluationPulse.schema';
 import type { IVeracityAnalysis } from '../../schemas/VeracityAnalysis.schema';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const ATOM_IDENTIFIER = 'REPUTATION_OUTCOME_REPORTER_ATOM';
+const ATOM_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'REPUTATION_OUTCOME_REPORTER_ATOM',
+);
+const INGESTION_NOMINAL_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EVALUATION_INGESTION_NOMINAL',
+);
 
 /**
- * @interface IReportOutcomeParameters
- * @description Contrato inmutable para la emisión de señales de resultado.
- * 🛡️ LEY ZENITH: Se permite 'undefined' explícitamente para cumplir con
- * las restricciones de tipos opcionales estrictos del compilador.
+ * Contrato inmutable para la emisión de señales de resultado.
  */
 export interface IReportOutcomeParameters {
   readonly validatedPulseSnapshot: IPublicEvaluationPulse;
   readonly veracityAuditMetadata: IVeracityAnalysis | undefined;
   readonly correlationIdentifier: string;
+  readonly localeIdentifier?: string;
 }
 
 /**
- * Clasifica y despacha el reporte final de la transacción de reputación.
- * Implementa el patrón "Fire-and-Forget" para no bloquear el flujo principal.
+ * Clasifica y despacha de forma no bloqueante el reporte final de la transacción de reputación.
  *
- * @param parametersSnapshot - Snapshot conteniendo el pulso y la auditoría de veracidad.
- * @returns {void}
+ * @param parametersSnapshot - Pulso validado, auditoría de veracidad, correlación e idioma.
  */
 export const ReportReputationSubmissionOutcome = (
   parametersSnapshot: IReportOutcomeParameters,
 ): void => {
-  const { validatedPulseSnapshot, veracityAuditMetadata, correlationIdentifier } =
+  const { validatedPulseSnapshot, veracityAuditMetadata, correlationIdentifier, localeIdentifier } =
     parametersSnapshot;
 
-  /**
-   * @section Triaje de Resiliencia
-   * Si la auditoría no existe, asumimos neutralidad informativa.
-   */
+  const resolvedCorrelationIdentifier = ResolveCorrelationIdentifier(correlationIdentifier);
+  const dictionarySnapshot = ResolveReputationDictionary(localeIdentifier);
   const isRejectionRecommendedBoolean =
     veracityAuditMetadata?.moderationActionSuggestion === 'REJECT';
 
   void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
     severityLevelLiteral: isRejectionRecommendedBoolean ? 'WARNING' : 'INFO',
-    moduleIdentifierLiteral: ATOM_IDENTIFIER,
-    operationCodeLiteral: 'EVALUATION_INGESTION_NOMINAL',
-    correlationIdentifier,
-    messageContentLiteral: 'REPUTATION.LOGS.SUBMISSION_NOMINAL',
+    moduleIdentifierLiteral: ATOM_MODULE_IDENTIFIER,
+    operationCodeLiteral: INGESTION_NOMINAL_OPERATION_CODE,
+    correlationIdentifier: resolvedCorrelationIdentifier,
+    messageContentLiteral: dictionarySnapshot.logs.SUBMISSION_NOMINAL,
     semanticIntentTag: 'REPUTATION_TRUST_INGESTION',
-    contextMetadataSnapshot: {
+    contextMetadataSnapshot: Object.freeze({
       targetEntityTypeLiteral: validatedPulseSnapshot.targetEntityType,
       veracityScoreNumeric: veracityAuditMetadata?.veracityConfidenceScoreNumeric ?? 1.0,
       moderationActionLiteral: veracityAuditMetadata?.moderationActionSuggestion ?? 'APPROVE',
-    },
+    }),
   });
 };

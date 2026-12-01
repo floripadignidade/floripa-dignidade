@@ -1,8 +1,8 @@
 /**
+ * @file apps/floripa-dignidade/src/app/api/whatsapp/webhook/route.ts
  * @section API Route Handler - WhatsApp Webhook Gateway
- * @description Puerta de enlace perimetral para la integración con Meta WhatsApp Business.
- * Orquesta exclusivamente el trazado SRE (`TraceExecutionTime`) y la delegación hacia los
- * átomos de verificación (`GET`), recepción autenticada (`POST`) y contención de errores.
+ * @description Puerta de enlace perimetral para la integración con Meta WhatsApp Business,
+ * propagando `X-Floripa-Correlation-ID` y midiendo latencia SRE en GET y POST.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Node.js Runtime).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -13,15 +13,13 @@
 
 import type { NextRequest, NextResponse } from 'next/server';
 
-/* 1. Infraestructura Core de Telemetría */
 import {
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 2. Enjambre Atómico Local (Clean Paths) */
 import { ExecuteWhatsAppVerificationRequest } from './logic/ExecuteWhatsAppVerificationRequest';
 import { HandleWhatsAppWebhookError } from './logic/HandleWhatsAppWebhookError';
 import { ProcessWhatsAppWebhookPostRequest } from './logic/ProcessWhatsAppWebhookPostRequest';
@@ -29,7 +27,9 @@ import { ProcessWhatsAppWebhookPostRequest } from './logic/ProcessWhatsAppWebhoo
 /** Runtime Node.js requerido para comparación HMAC-SHA256 en tiempo constante (`node:crypto`). */
 export const runtime = 'nodejs';
 
-const GATEWAY_MODULE_IDENTIFIER = 'API_WHATSAPP_WEBHOOK_GATEWAY' as ModuleIdentifier;
+const GATEWAY_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('API_WHATSAPP_WEBHOOK_GATEWAY');
+const VERIFICATION_OPERATION_CODE = OperationCodeSchema.parse('WEBHOOK_VERIFICATION_ORCHESTRATION');
+const RECEIVE_OPERATION_CODE = OperationCodeSchema.parse('WEBHOOK_RECEIVE_ORCHESTRATION');
 
 /**
  * Manejador GET: Verificación inicial de suscripción del Webhook con Meta Developers.
@@ -38,12 +38,14 @@ const GATEWAY_MODULE_IDENTIFIER = 'API_WHATSAPP_WEBHOOK_GATEWAY' as ModuleIdenti
  * @returns {Promise<NextResponse>} Desafío `200`, rechazo `403` o error normalizado.
  */
 export const GET = async (incomingRequest: NextRequest): Promise<NextResponse> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    incomingRequest.headers.get('x-floripa-correlation-id'),
+  );
   const { searchParams } = new URL(incomingRequest.url);
 
   return await TraceExecutionTime(
     GATEWAY_MODULE_IDENTIFIER,
-    'WEBHOOK_VERIFICATION_ORCHESTRATION' as OperationCode,
+    VERIFICATION_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<NextResponse> => {
       try {
@@ -70,11 +72,13 @@ export const GET = async (incomingRequest: NextRequest): Promise<NextResponse> =
  * @returns {Promise<NextResponse>} Confirmación `200`, rechazo `400`/`401` o error normalizado.
  */
 export const POST = async (incomingRequest: NextRequest): Promise<NextResponse> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    incomingRequest.headers.get('x-floripa-correlation-id'),
+  );
 
   return await TraceExecutionTime(
     GATEWAY_MODULE_IDENTIFIER,
-    'WEBHOOK_RECEIVE_ORCHESTRATION' as OperationCode,
+    RECEIVE_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<NextResponse> => {
       try {

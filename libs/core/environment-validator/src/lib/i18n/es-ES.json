@@ -1,9 +1,9 @@
 {
   "logs": {
-    "INTEGRITY_VIOLATION": "Violación de integridad detectada en los secretos de infraestructura. El arranque del sistema ha sido bloqueado por el Neural Sentinel.",
-    "VERIFICATION_SUCCESS": "Aduana de hardware superada. Infraestructura soberana validada con éxito."
+    "INTEGRITY_VIOLATION": "Violación de integridad detectada en las variables de infraestructura. El arranque del sistema ha sido bloqueado por el validador perimetral.",
+    "VERIFICATION_SUCCESS": "Validación perimetral de entorno completada. Configuración de infraestructura verificada con éxito."
   },
   "errors": {
-    "ENVIRONMENT_ADN_CORRUPT": "El contrato de ADN de la infraestructura está corrompido o posee campos obligatorios ausentes."
+    "ENVIRONMENT_ADN_CORRUPT": "El contrato de configuración de la infraestructura es inválido o posee campos obligatorios ausentes."
   }
 }

@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * @section UI Atom - Subscription Success State
- * @description Representación visual de conversión exitosa. Informa al ciudadano
- * sobre el siguiente paso del proceso (Double Opt-In) con una interfaz de
- * alta fidelidad y animaciones fluidas.
+ * @file SubscriptionSuccessState.tsx
+ * @section Shared UI Foundry - Subscription Success State
+ * @description Representación visual accesible de conversión exitosa que informa
+ * al ciudadano sobre el siguiente paso de verificación por correo (Double Opt-In).
  *
- * Protocolo OEDP-V17.0 - High Performance UI & Atomic Visual DNA.
- * SANEADO Zenith: Materialización inicial bajo estándares ISO y accesibilidad WAI-ARIA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -22,18 +22,17 @@ import { MailCheck } from 'lucide-react';
  * @description Contrato inmutable para los literales de éxito localizados.
  */
 interface ISubscriptionSuccessStateProperties {
-  /** Título de impacto (ej: "¡Verifica tu correo!"). */
+  /** Título de confirmación tras el registro inicial. */
   readonly headlineLiteral: string;
-  /** Instrucción detallada para el ciudadano. */
+  /** Instrucción detallada para completar la verificación por correo. */
   readonly descriptionLiteral: string;
 }
 
 /**
- * Aparato encargado de mostrar el feedback positivo tras la suscripción.
- * Implementa una secuencia de entrada animada para reducir la carga cognitiva.
+ * Bloque visual de confirmación tras registrar una solicitud de suscripción.
  *
- * @param properties - Literales de texto inyectados por el orquestador.
- * @returns {React.ReactElement} Bloque visual de éxito validado.
+ * @param propertiesSnapshot - Literales localizados inyectados por el orquestador.
+ * @returns {React.ReactElement} Estado visual accesible de éxito.
  */
 export const SubscriptionSuccessState: React.FC<ISubscriptionSuccessStateProperties> = ({
   headlineLiteral,
@@ -48,12 +47,13 @@ export const SubscriptionSuccessState: React.FC<ISubscriptionSuccessStatePropert
       role="status"
       aria-live="polite"
     >
-      {/* 1. ICONOGRAFÍA DE IDENTIDAD (Conversion Amber) */}
-      <div className="w-20 h-20 bg-amber-500 text-white rounded-3xl flex items-center justify-center mb-8 shadow-xl shadow-amber-500/20 rotate-3">
+      <div
+        className="w-20 h-20 bg-amber-500 text-white rounded-3xl flex items-center justify-center mb-8 shadow-xl shadow-amber-500/20 rotate-3"
+        aria-hidden="true"
+      >
         <MailCheck size={40} strokeWidth={2.5} />
       </div>
 
-      {/* 2. MENSAJE DE SOBERANÍA */}
       <h3 className="text-3xl font-black text-slate-900 mb-4 tracking-tighter uppercase">
         {headlineLiteral}
       </h3>
@@ -62,8 +62,7 @@ export const SubscriptionSuccessState: React.FC<ISubscriptionSuccessStatePropert
         {descriptionLiteral}
       </p>
 
-      {/* 3. ELEMENTO DECORATIVO DE PROGRESO */}
-      <div className="mt-8 flex gap-2">
+      <div className="mt-8 flex gap-2" aria-hidden="true">
         <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
         <div className="w-2 h-2 rounded-full bg-amber-200" />
         <div className="w-2 h-2 rounded-full bg-amber-100" />

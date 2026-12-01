@@ -1,12 +1,12 @@
 /**
- * @section Reputation Engine - Veracity Analysis DNA
- * @description Define el contrato de salida inmutable para la auditoría cognitiva
- * de contenidos cualitativos. Permite al sistema clasificar la calidad ética,
- * la veracidad y la intención semántica de un testimonio ciudadano mediante IA.
+ * @file libs/modules/reputation-engine/src/lib/schemas/VeracityAnalysis.schema.ts
+ * @section Reputation Engine - Veracity Analysis Contract (SSOT)
+ * @description Contrato de salida inmutable para la auditoría cognitiva de contenidos
+ * cualitativos. Estructura la clasificación ética, las banderas semánticas y la acción
+ * recomendada sobre un testimonio ciudadano.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & AI Inalytics.
- * SANEADO Zenith: Inyección de descriptores para el Neural Sentinel, cumplimiento
- * de Prosa ISO y sellado de inmutabilidad total (ReadOnly).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO 20488.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -15,70 +15,52 @@
 import { z } from 'zod';
 
 /**
- * @section Catálogo de Señalética Semántica (AI Flags)
- * @description Identificadores técnicos de patrones de comportamiento detectados
- * por los modelos de lenguaje durante el escaneo ético.
+ * Catálogo inmutable de indicadores semánticos detectados durante la auditoría cognitiva.
  */
 export const SemanticFlagSchema = z
   .enum([
-    'HATE_SPEECH_DETECTED', // Detección de discurso de odio o violencia.
-    'SPAM_BOT_PATTERN', // Patrón de repetición o automatización inhumana.
-    'LOGICAL_INCONSISTENCY', // Discrepancia entre hechos conocidos y el relato.
-    'SARCASM_DETECTED', // Uso de ironía que puede sesgar la analítica.
-    'OBJECTIVE_TESTIMONY', // Relato neutral basado en evidencia.
-    'BIASED_REPRESENTATION', // Intento deliberado de inflar o degradar reputación.
+    'HATE_SPEECH_DETECTED',
+    'SPAM_BOT_PATTERN',
+    'LOGICAL_INCONSISTENCY',
+    'SARCASM_DETECTED',
+    'OBJECTIVE_TESTIMONY',
+    'BIASED_REPRESENTATION',
   ])
-  .describe('Etiquetas de clasificación ontológica generadas por la IA.');
+  .describe('Etiquetas de clasificación ontológica generadas por el motor cognitivo.');
 
 export type TSemanticFlag = z.infer<typeof SemanticFlagSchema>;
 
 /**
- * @section Protocolo de Moderación (Action Logic)
+ * Directivas técnicas de moderación sugeridas tras la evaluación cognitiva.
  */
 export const ModerationActionSchema = z
-  .enum([
-    'APPROVE', // Contenido íntegro, listo para impactar el Ledger.
-    'FLAG_FOR_REVIEW', // Requiere auditoría por un interventor humano.
-    'REJECT', // Contenido malicioso o corrupto; bloqueo inmediato.
-  ])
-  .describe('Directiva técnica de acción para el orquestador de persistencia.');
+  .enum(['APPROVE', 'FLAG_FOR_REVIEW', 'REJECT'])
+  .describe('Directiva técnica de acción para el flujo de moderación.');
 
 export type TModerationAction = z.infer<typeof ModerationActionSchema>;
 
 /**
- * @name VeracityAnalysisSchema
- * @description Esquema maestro que estructura los hallazgos de la auditoría cognitiva.
+ * Esquema maestro inmutable que estructura los hallazgos de la auditoría de veracidad.
  */
 export const VeracityAnalysisSchema = z
   .object({
-    /**
-     * COEFICIENTE DE VERACIDAD (0.0 a 1.0)
-     * Determinado por el motor de análisis de salud (Inference Score).
-     */
     veracityConfidenceScoreNumeric: z
       .number()
       .min(0)
       .max(1)
-      .describe('Nivel de certeza probabilística sobre la veracidad del contenido.'),
-
-    /** Colección de banderas detectadas durante el procesamiento. */
+      .describe('Nivel de certeza probabilística sobre la veracidad del contenido (0.0 a 1.0).'),
     semanticFlagsCollection: z
       .array(SemanticFlagSchema)
-      .describe('Listado de anomalías o virtudes semánticas identificadas.'),
-
-    /** Recomendación automática para el flujo de trabajo (Workflow). */
+      .readonly()
+      .describe('Colección inmutable de anomalías o características semánticas identificadas.'),
     moderationActionSuggestion: ModerationActionSchema,
-
-    /**
-     * RAZONAMIENTO COGNITIVO (Inference reasoning)
-     * Justificación técnica de la IA para el veredicto de moderación.
-     */
     inferenceReasoningLiteral: z
       .string()
+      .trim()
       .min(1)
-      .describe('Explicación textual del proceso de razonamiento del Neural Sentinel.'),
+      .describe('Explicación textual del razonamiento emitido por el motor de análisis.'),
   })
-  .readonly(); // Inmutabilidad forzada para proteger la evidencia de auditoría.
+  .readonly()
+  .describe('Contrato maestro inmutable de auditoría cognitiva de veracidad.');
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type IVeracityAnalysis = z.infer<typeof VeracityAnalysisSchema>;

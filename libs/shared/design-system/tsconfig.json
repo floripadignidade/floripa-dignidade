@@ -1,17 +1,3 @@
-/**
- * @section Shared Design System - Configuration Gatekeeper
- * @description Orquestador de la frontera física del ADN Visual institucional.
- * Actúa como pasaporte de visibilidad e índice para el servidor de tipos (Project Service),
- * delegando la resolución de fuentes al manifiesto de biblioteca especializado.
- *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad).
- * SANEADO Zenith: Erradicación definitiva de baseUrl (ADR 0018) y alineación
- * de herencia directa sobre tsconfig.base.json.
- *
- * @author Raz Podestá - MetaShark Tech
- * @license UNLICENSED
- */
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
@@ -19,11 +5,5 @@
     "noEmit": true,
     "ignoreDeprecations": "5.0"
   },
-  "files": [],
-  "include": [],
-  "references": [
-    {
-      "path": "./tsconfig.lib.json"
-    }
-  ]
+  "include": ["src/**/*.ts", "src/**/*.json"]
 }

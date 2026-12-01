@@ -1,0 +1,27 @@
+9e36d7d62b06e6d554a7074e0536fc1c
+/**
+ * @file libs/core/telemetry/src/lib/logic/drivers/internal/IdentifyComputationRuntime.ts
+ * @section Telemetry Logic - Runtime Identity Atom
+ * @description Átomo encargado de identificar el contexto de ejecución actual
+ * (`SERVER` vs `CLIENT`) delegando en `DetermineServerRuntime()` para reconocer
+ * tanto el hilo principal (`window`) como Web Workers (`WorkerGlobalScope`).
+ *
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Portabilidad).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
+ */ "use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+Object.defineProperty(exports, "IdentifyComputationRuntime", {
+    enumerable: true,
+    get: function() {
+        return IdentifyComputationRuntime;
+    }
+});
+const _DetermineServerRuntime = require("../../atomic/DetermineServerRuntime");
+const IdentifyComputationRuntime = ()=>(0, _DetermineServerRuntime.DetermineServerRuntime)() ? 'SERVER' : 'CLIENT';
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcVkFJT1xcYXBwc1xcYWFhLXByb3llY3Rvcy1wcm9waW9zXFxmbG9yaXBhLWRpZ25pZGFkZS1jb250YWluZXJcXGZsb3JpcGEtZGlnbmlkYWRlXFxsaWJzXFxjb3JlXFx0ZWxlbWV0cnlcXHNyY1xcbGliXFxsb2dpY1xcZHJpdmVyc1xcaW50ZXJuYWxcXElkZW50aWZ5Q29tcHV0YXRpb25SdW50aW1lLnRzIl0sInNvdXJjZXNDb250ZW50IjpbIi8qKlxuICogQGZpbGUgbGlicy9jb3JlL3RlbGVtZXRyeS9zcmMvbGliL2xvZ2ljL2RyaXZlcnMvaW50ZXJuYWwvSWRlbnRpZnlDb21wdXRhdGlvblJ1bnRpbWUudHNcbiAqIEBzZWN0aW9uIFRlbGVtZXRyeSBMb2dpYyAtIFJ1bnRpbWUgSWRlbnRpdHkgQXRvbVxuICogQGRlc2NyaXB0aW9uIMOBdG9tbyBlbmNhcmdhZG8gZGUgaWRlbnRpZmljYXIgZWwgY29udGV4dG8gZGUgZWplY3VjacOzbiBhY3R1YWxcbiAqIChgU0VSVkVSYCB2cyBgQ0xJRU5UYCkgZGVsZWdhbmRvIGVuIGBEZXRlcm1pbmVTZXJ2ZXJSdW50aW1lKClgIHBhcmEgcmVjb25vY2VyXG4gKiB0YW50byBlbCBoaWxvIHByaW5jaXBhbCAoYHdpbmRvd2ApIGNvbW8gV2ViIFdvcmtlcnMgKGBXb3JrZXJHbG9iYWxTY29wZWApLlxuICpcbiAqIFByb3RvY29sbyBPRURQLVYxOC4xIC0gUmVmZXJlbmNlIEFyY2hpdGVjdHVyZSAoU291cmNlLUZpcnN0ICYgQ2xlYW4gUGF0aHMpLlxuICogTm9ybWFzOiBJU08vSUVDIDExMTc5IChOb21lbmNsYXR1cmEgUHJvc2EpIGUgSVNPL0lFQyAyNTAxMCAoUG9ydGFiaWxpZGFkKS5cbiAqXG4gKiBAYXV0aG9yIFJheiBQb2Rlc3TDoSAtIE1ldGFTaGFyayBUZWNoXG4gKiBAbGljZW5zZSBVTkxJQ0VOU0VEXG4gKi9cblxuaW1wb3J0IHsgRGV0ZXJtaW5lU2VydmVyUnVudGltZSB9IGZyb20gJy4uLy4uL2F0b21pYy9EZXRlcm1pbmVTZXJ2ZXJSdW50aW1lJztcblxuLyoqXG4gKiBEZXRlcm1pbmEgZWwgbGl0ZXJhbCBkZWwgcnVudGltZSBhY3R1YWwgZGUgZm9ybWEgY29oZXJlbnRlIGNvbiBgRGV0ZXJtaW5lU2VydmVyUnVudGltZWAuXG4gKlxuICogQHJldHVybnMgeydTRVJWRVInIHwgJ0NMSUVOVCd9IElkZW50aWZpY2Fkb3IgdMOpY25pY28gZGVsIGVudG9ybm8gZGUgZWplY3VjacOzbi5cbiAqL1xuZXhwb3J0IGNvbnN0IElkZW50aWZ5Q29tcHV0YXRpb25SdW50aW1lID0gKCk6ICdTRVJWRVInIHwgJ0NMSUVOVCcgPT5cbiAgRGV0ZXJtaW5lU2VydmVyUnVudGltZSgpID8gJ1NFUlZFUicgOiAnQ0xJRU5UJztcbiJdLCJuYW1lcyI6WyJJZGVudGlmeUNvbXB1dGF0aW9uUnVudGltZSIsIkRldGVybWluZVNlcnZlclJ1bnRpbWUiXSwibWFwcGluZ3MiOiJBQUFBOzs7Ozs7Ozs7Ozs7Q0FZQzs7OzsrQkFTWUE7OztlQUFBQTs7O3dDQVAwQjtBQU9oQyxNQUFNQSw2QkFBNkIsSUFDeENDLElBQUFBLDhDQUFzQixNQUFLLFdBQVcifQ==

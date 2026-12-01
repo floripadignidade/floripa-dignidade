@@ -1,79 +1,60 @@
 /**
- * @section UI Molecule - Public Expenditure Table (Orchestrator)
- * @description Orquestador de visualización tabular. Ensambla y coordina los componentes
- * de encabezado, filas de partidas fiscales y pie de página para garantizar el cumplimiento del
- * Principio de Responsabilidad Única (SRP) en la presentación de cuentas públicas.
+ * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/components/ExpenditureTable.tsx
+ * @section Observatory UI - Expenditure Table Container (Organism)
+ * @description Tabla responsiva y accesible con textos y cabeceras localizados
+ * íntegramente mediante `ObservatoryI18nSchema`.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Mantenibilidad).
- * SANEADO: Conexión canónica con @floripa-dignidade/contracts, modernización de firma para React 19
- * y purga de terminología informal.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React from 'react';
+import type { TSupportedLocale } from '@floripa-dignidade/contracts';
 
-/* 1. Contratos Centralizados de Dominio (Single Source of Truth) */
-import type { IPublicExpenditure } from '@floripa-dignidade/contracts';
-
-/* 2. Componentes Visuales Locales */
-import { ExpenditureTableHeader } from './ExpenditureTableHeader';
-import { ExpenditureTableRow } from './ExpenditureTableRow';
+import type { IObservatoryI18n } from '../../i18n/ObservatoryI18n.schema';
 import { ExpenditureTableFooter } from './ExpenditureTableFooter';
+import { ExpenditureTableHeader } from './ExpenditureTableHeader';
+import { ExpenditureTableRow, type IExpenditureRowPresentationItem } from './ExpenditureTableRow';
 
-/**
- * @interface IExpenditureTableProperties
- * @description Contrato inmutable de propiedades para la orquestación visual de la tabla presupuestaria.
- * Sigue la norma ISO 11179 de Objeto + Propiedad + Representación.
- */
-export interface IExpenditureTableProperties {
-  /** Colección de gastos públicos municipales normalizados y validados. */
-  readonly publicExpenditureCollection: readonly IPublicExpenditure[];
-  /** Título localizado para el encabezado de la sección tabular. */
-  readonly tableHeadlineLiteral: string;
+interface IExpenditureTableProperties {
+  readonly rowsCollection: readonly IExpenditureRowPresentationItem[];
+  readonly localeIdentifier: TSupportedLocale;
+  readonly tableLabels: IObservatoryI18n['table'];
 }
 
 /**
- * Molécula encargada de coordinar la composición visual de la tabla presupuestaria.
- *
- * @param propertiesSnapshot - Snapshot inmutable de configuración y datos fiscales.
- * @returns {React.JSX.Element} Interfaz tabular estructurada de alta fidelidad.
+ * Tabla principal de partidas presupuestarias públicas auditadas.
  */
-export const ExpenditureTable = (
-  propertiesSnapshot: IExpenditureTableProperties,
-): React.JSX.Element => {
-  const { publicExpenditureCollection, tableHeadlineLiteral } = propertiesSnapshot;
-
+export const ExpenditureTable = ({
+  rowsCollection,
+  localeIdentifier,
+  tableLabels,
+}: IExpenditureTableProperties) => {
   return (
-    <section
-      className="bg-white rounded-[2.5rem] shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700"
-      aria-label="Tabela de execução orçamentária forense"
-    >
-      <header className="p-8 border-b border-slate-100 bg-slate-900 text-white">
-        <h2 className="text-xl font-black uppercase tracking-tighter">{tableHeadlineLiteral}</h2>
-      </header>
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto">
+        <table
+          className="w-full border-collapse text-left text-sm"
+          aria-label={tableLabels.tableAriaLabelLiteral}
+        >
+          <ExpenditureTableHeader tableLabels={tableLabels} />
 
-      <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-slate-200">
-        <table className="w-full text-left border-collapse min-w-[900px]">
-          {/* COMPONENTE A: Encabezado Técnico */}
-          <ExpenditureTableHeader />
-
-          <tbody className="text-sm">
-            {/* COMPONENTE B: Iteración de Filas de Partidas Fiscales */}
-            {publicExpenditureCollection.map((expenditureSnapshot) => (
+          <tbody className="divide-y divide-slate-200">
+            {rowsCollection.map((rowItemSnapshot) => (
               <ExpenditureTableRow
-                key={expenditureSnapshot.expenditureIdentifier}
-                expenditureSnapshot={expenditureSnapshot}
+                key={rowItemSnapshot.expenditureRecord.expenditureIdentifier}
+                rowItemSnapshot={rowItemSnapshot}
+                localeIdentifier={localeIdentifier}
+                tableLabels={tableLabels}
               />
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* COMPONENTE C: Pie de Trazabilidad */}
-      <ExpenditureTableFooter />
-    </section>
+      <ExpenditureTableFooter footerCaptionLiteral={tableLabels.footerCaptionLiteral} />
+    </div>
   );
 };

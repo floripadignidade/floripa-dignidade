@@ -1,9 +1,10 @@
 /**
+ * @file libs/core/environment-validator/src/lib/schemas/Environment.schema.ts
  * @section Environment Configuration - Infrastructure Contract Schema (Master Orchestrator)
  * @description Única Fuente de Verdad (SSOT) para la auditoría y validación estricta de variables
- * de entorno del ecosistema. Implementa aislamiento de hardware conforme a la doctrina
- * Cloud-Primary (ADR 0015), soporte de canal DDL dedicado para PostgreSQL y soporte elástico
- * para inferencia cognitiva multi-proveedor.
+ * de entorno del ecosistema. Implementa aislamiento conforme a la doctrina Cloud-Primary
+ * (ADR 0015), canal DDL dedicado para PostgreSQL, transición dual segura hacia
+ * `EMERGENCY_SECURITY_TOKEN` y soporte elástico para inferencia cognitiva multi-proveedor.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad) e ISO/IEC 27001.
@@ -14,7 +15,6 @@
 
 import { z } from 'zod';
 
-/* 1. Importación y Re-exportación Simétrica de Tokens de Hardware (Clean Paths) */
 import {
   EmergencySecurityTokenSchema,
   GoogleGeminiApiKeySecretSchema,
@@ -28,23 +28,162 @@ import {
   S3EndpointUniformResourceLocatorSchema,
   S3SecretAccessKeySchema,
   SiteUniformResourceLocatorSchema,
+  SovereignEmergencyTokenSchema,
   SupabaseServiceKeySecretSchema,
   SupabaseUniformResourceLocatorSchema,
+  type TEmergencySecurityToken,
+  type TGoogleGeminiApiKeySecret,
+  type THuggingFaceApiTokenSecret,
+  type THuggingFaceModelUrl,
+  type TNxCloudAccessSecurityToken,
+  type TPayloadSecret,
+  type TPostgresUniformResourceLocator,
+  type TResendApiKeySecret,
+  type TS3AccessKeyIdentifier,
+  type TS3EndpointUniformResourceLocator,
+  type TS3SecretAccessKey,
+  type TSiteUniformResourceLocator,
+  type TSupabaseServiceKeySecret,
+  type TSupabaseUniformResourceLocator,
+  type TWhatsAppSecret,
+  type TWhatsAppVerifyTokenSecret,
   WhatsAppSecretSchema,
   WhatsAppVerifyTokenSecretSchema,
 } from './EnvironmentTokens.schema';
 
-export * from './EnvironmentTokens.schema';
+export {
+  EmergencySecurityTokenSchema,
+  GoogleGeminiApiKeySecretSchema,
+  HuggingFaceApiTokenSecretSchema,
+  HuggingFaceModelUrlSchema,
+  NxCloudAccessSecurityTokenSchema,
+  PayloadSecretSchema,
+  PostgresUniformResourceLocatorSchema,
+  ResendApiKeySecretSchema,
+  S3AccessKeyIdentifierSchema,
+  S3EndpointUniformResourceLocatorSchema,
+  S3SecretAccessKeySchema,
+  SiteUniformResourceLocatorSchema,
+  SovereignEmergencyTokenSchema,
+  SupabaseServiceKeySecretSchema,
+  SupabaseUniformResourceLocatorSchema,
+  WhatsAppSecretSchema,
+  WhatsAppVerifyTokenSecretSchema,
+};
+
+export type {
+  TEmergencySecurityToken,
+  TGoogleGeminiApiKeySecret,
+  THuggingFaceApiTokenSecret,
+  THuggingFaceModelUrl,
+  TNxCloudAccessSecurityToken,
+  TPayloadSecret,
+  TPostgresUniformResourceLocator,
+  TResendApiKeySecret,
+  TS3AccessKeyIdentifier,
+  TS3EndpointUniformResourceLocator,
+  TS3SecretAccessKey,
+  TSiteUniformResourceLocator,
+  TSupabaseServiceKeySecret,
+  TSupabaseUniformResourceLocator,
+  TWhatsAppSecret,
+  TWhatsAppVerifyTokenSecret,
+};
+
+interface IEnvironmentCrossConstraintInput {
+  readonly GOOGLE_GEMINI_API_KEY?: string | undefined;
+  readonly HUGGING_FACE_API_TOKEN?: string | undefined;
+  readonly HUGGING_FACE_MODEL_URL?: string | undefined;
+  readonly EMERGENCY_SECURITY_TOKEN?: string | undefined;
+  readonly SOVEREIGN_EMERGENCY_TOKEN?: string | undefined;
+}
+
+const isNonEmptyConfiguredStringBoolean = (candidateValue: string | undefined): boolean =>
+  typeof candidateValue === 'string' && candidateValue.trim() !== '';
+
+const validateEmergencyTokenPresenceAction = (
+  environmentDataSnapshot: IEnvironmentCrossConstraintInput,
+  refinementContext: z.RefinementCtx,
+): void => {
+  const isEmergencyTokenConfiguredBoolean = isNonEmptyConfiguredStringBoolean(
+    environmentDataSnapshot.EMERGENCY_SECURITY_TOKEN,
+  );
+  const isLegacyEmergencyTokenConfiguredBoolean = isNonEmptyConfiguredStringBoolean(
+    environmentDataSnapshot.SOVEREIGN_EMERGENCY_TOKEN,
+  );
+
+  if (!isEmergencyTokenConfiguredBoolean && !isLegacyEmergencyTokenConfiguredBoolean) {
+    refinementContext.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'DEBE_CONFIGURAR_EMERGENCY_SECURITY_TOKEN_O_SOVEREIGN_EMERGENCY_TOKEN',
+      path: ['EMERGENCY_SECURITY_TOKEN'],
+    });
+  }
+};
+
+const validateCognitiveProvidersPresenceAction = (
+  environmentDataSnapshot: IEnvironmentCrossConstraintInput,
+  refinementContext: z.RefinementCtx,
+): void => {
+  const isGeminiConfiguredBoolean = isNonEmptyConfiguredStringBoolean(
+    environmentDataSnapshot.GOOGLE_GEMINI_API_KEY,
+  );
+  const isHuggingFaceConfiguredBoolean =
+    isNonEmptyConfiguredStringBoolean(environmentDataSnapshot.HUGGING_FACE_API_TOKEN) &&
+    isNonEmptyConfiguredStringBoolean(environmentDataSnapshot.HUGGING_FACE_MODEL_URL);
+
+  if (!isGeminiConfiguredBoolean && !isHuggingFaceConfiguredBoolean) {
+    refinementContext.addIssue({
+      code: z.ZodIssueCode.custom,
+      message:
+        'DEBE_CONFIGURAR_AL_MENOS_UN_PROVEEDOR_COGNITIVO_VALIDO_GOOGLE_GEMINI_O_HUGGING_FACE',
+      path: ['GOOGLE_GEMINI_API_KEY'],
+    });
+  }
+};
+
+const validateEnvironmentCrossConstraintsAction = (
+  environmentDataSnapshot: IEnvironmentCrossConstraintInput,
+  refinementContext: z.RefinementCtx,
+): void => {
+  validateEmergencyTokenPresenceAction(environmentDataSnapshot, refinementContext);
+  validateCognitiveProvidersPresenceAction(environmentDataSnapshot, refinementContext);
+};
+
+const resolveEmergencySecurityTokenTransitionAction = <
+  TEnvironmentInput extends {
+    readonly EMERGENCY_SECURITY_TOKEN?: TEmergencySecurityToken | undefined;
+    readonly SOVEREIGN_EMERGENCY_TOKEN?: TEmergencySecurityToken | undefined;
+  },
+>(
+  environmentDataSnapshot: TEnvironmentInput,
+): Readonly<
+  Omit<TEnvironmentInput, 'EMERGENCY_SECURITY_TOKEN' | 'SOVEREIGN_EMERGENCY_TOKEN'> & {
+    readonly EMERGENCY_SECURITY_TOKEN: TEmergencySecurityToken;
+    readonly SOVEREIGN_EMERGENCY_TOKEN: TEmergencySecurityToken;
+  }
+> => {
+  const resolvedEmergencySecurityToken =
+    environmentDataSnapshot.EMERGENCY_SECURITY_TOKEN ??
+    environmentDataSnapshot.SOVEREIGN_EMERGENCY_TOKEN;
+
+  if (resolvedEmergencySecurityToken === undefined) {
+    throw new Error('EMERGENCY_SECURITY_TOKEN_MISSING_AFTER_VALIDATION');
+  }
+
+  return Object.freeze({
+    ...environmentDataSnapshot,
+    EMERGENCY_SECURITY_TOKEN: resolvedEmergencySecurityToken,
+    SOVEREIGN_EMERGENCY_TOKEN: resolvedEmergencySecurityToken,
+  });
+};
 
 /**
  * @name EnvironmentSchema
  * @description Esquema inmutable de validación perimetral para el entorno de ejecución.
- * Aplica el principio Fail-Fast impidiendo el arranque si las variables requeridas están ausentes,
- * y verifica mediante una regla de refinamiento que al menos un motor de IA esté habilitado.
  */
 export const EnvironmentSchema = z
   .object({
-    // --- 1. COMUNICACIÓN TRANSACCIONAL (Resend) ---
     RESEND_API_KEY: ResendApiKeySecretSchema.describe(
       'Clave de API oficial para correos transaccionales.',
     ),
@@ -52,8 +191,6 @@ export const EnvironmentSchema = z
       .string()
       .email({ message: 'RESEND_FROM_EMAIL_DEBE_SER_UN_CORREO_VALIDO' })
       .describe('Dirección de correo remitente verificada en el DNS.'),
-
-    // --- 2. PERSISTENCIA RELACIONAL Y DATA LAKE (Supabase / Postgres) ---
     SUPABASE_URL: SupabaseUniformResourceLocatorSchema.describe(
       'Punto de enlace REST de Supabase.',
     ),
@@ -73,8 +210,6 @@ export const EnvironmentSchema = z
       .describe(
         'Certificado raíz PEM opcional de Supabase para verificación TLS estricta en PostgreSQL.',
       ),
-
-    // --- 3. ALMACENAMIENTO MULTIMEDIA (Pasarela S3 Compatible) ---
     S3_ENDPOINT: S3EndpointUniformResourceLocatorSchema.describe(
       'Endpoint S3 de Supabase Storage.',
     ),
@@ -86,16 +221,18 @@ export const EnvironmentSchema = z
       .min(3, { message: 'EL_NOMBRE_DEL_BUCKET_DEBE_CONTENER_AL_MENOS_3_CARACTERES' })
       .default('media-vault')
       .describe('Contenedor de evidencias y multimedia.'),
-
-    // --- 4. GESTIÓN DE CONTENIDOS Y SEGURIDAD INTERNA ---
     PAYLOAD_SECRET: PayloadSecretSchema.describe(
       'Secreto criptográfico para sesiones en Payload CMS.',
     ),
-    SOVEREIGN_EMERGENCY_TOKEN: EmergencySecurityTokenSchema.describe(
-      'Token para bypass de contingencias.',
+    EMERGENCY_SECURITY_TOKEN: EmergencySecurityTokenSchema.optional().describe(
+      'Token criptográfico canónico para verificación administrativa de contingencias.',
     ),
-
-    // --- 5. INFERENCIA COGNITIVA MULTI-PROVEEDOR (AI Engine) ---
+    /**
+     * @deprecated Utilizar `EMERGENCY_SECURITY_TOKEN`. Soportado temporalmente para transición sin regresiones.
+     */
+    SOVEREIGN_EMERGENCY_TOKEN: EmergencySecurityTokenSchema.optional().describe(
+      'Alias legado transicional de EMERGENCY_SECURITY_TOKEN.',
+    ),
     GOOGLE_GEMINI_API_KEY: GoogleGeminiApiKeySecretSchema.optional().describe(
       'Clave de Google AI Studio.',
     ),
@@ -105,14 +242,10 @@ export const EnvironmentSchema = z
     HUGGING_FACE_MODEL_URL: HuggingFaceModelUrlSchema.optional().describe(
       'URL del modelo SLM en Hugging Face.',
     ),
-
-    // --- 6. COMUNICACIÓN CIUDADANA Y WEBHOOKS (Meta / WhatsApp) ---
     WHATSAPP_VERIFY_TOKEN: WhatsAppVerifyTokenSecretSchema.describe(
       'Token para handshake del webhook.',
     ),
     WHATSAPP_APP_SECRET: WhatsAppSecretSchema.describe('Secreto para verificación de firmas HMAC.'),
-
-    // --- 7. INFRAESTRUCTURA Y TOPOLOGÍA DE RED ---
     NEXT_PUBLIC_SITE_URL: SiteUniformResourceLocatorSchema.describe(
       'URL canónica del portal para SEO.',
     ),
@@ -124,26 +257,11 @@ export const EnvironmentSchema = z
       'Token de aceleración Nx Cloud.',
     ),
   })
-  .refine(
-    (environmentDataSnapshot) => {
-      const isGeminiConfiguredBoolean =
-        !!environmentDataSnapshot.GOOGLE_GEMINI_API_KEY &&
-        environmentDataSnapshot.GOOGLE_GEMINI_API_KEY.trim() !== '';
-
-      const isHuggingFaceConfiguredBoolean =
-        !!environmentDataSnapshot.HUGGING_FACE_API_TOKEN &&
-        !!environmentDataSnapshot.HUGGING_FACE_MODEL_URL &&
-        environmentDataSnapshot.HUGGING_FACE_API_TOKEN.trim() !== '' &&
-        environmentDataSnapshot.HUGGING_FACE_MODEL_URL.trim() !== '';
-
-      return isGeminiConfiguredBoolean || isHuggingFaceConfiguredBoolean;
-    },
-    {
-      message:
-        'DEBE_CONFIGURAR_AL_MENOS_UN_PROVEEDOR_COGNITIVO_VALIDO_GOOGLE_GEMINI_O_HUGGING_FACE',
-      path: ['GOOGLE_GEMINI_API_KEY'],
-    },
-  )
+  .superRefine(validateEnvironmentCrossConstraintsAction)
+  .transform(resolveEmergencySecurityTokenTransitionAction)
   .readonly();
 
+/**
+ * Tipo inmutable inferido del entorno validado por `EnvironmentSchema`.
+ */
 export type IEnvironmentVariables = z.infer<typeof EnvironmentSchema>;

@@ -1,100 +1,47 @@
 /**
  * @file apps/floripa-dignidade/src/app/[locale]/identidad/logic/LoadIdentityPageDictionary.ts
- * @section Institutional Identity - Resilient Dictionary Loader (Orchestrator)
- * @description Orquesta la carga y certificación del diccionario de identidad institucional
- * siguiendo la cascada ADR 0030 (`unificado compilado -> silo local -> idioma base -> pt-BR ->
- * respaldo en memoria`), delegando resolución de cascada, lectura de fuentes y telemetría
- * SRE en átomos puros bajo medición de `TraceExecutionTime`.
+ * @section Institutional Identity - Resilient Dictionary Loader
+ * @description Cargador resiliente de diccionarios para `/[locale]/identidad` sobre
+ * `LoadResilientNamespace` con imports estáticos compatibles con Turbopack.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
- * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010 (Disponibilidad y Mantenibilidad).
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { SupportedLocaleSchema } from '@floripa-dignidade/contracts';
-import { ValidationException } from '@floripa-dignidade/exceptions';
+import { LoadResilientNamespace } from '../../logic/CreateResilientDictionaryLoader';
 import {
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  ModuleIdentifierSchema,
-  type OperationCode,
-  OperationCodeSchema,
-  ReportForensicException,
-  TraceExecutionTime,
-} from '@floripa-dignidade/telemetry';
-
-import type { IIdentityPageI18n } from '../i18n/schemas/IdentityPage.i18n.schema';
-import { EmitIdentityDictionaryFallbackTelemetry } from './atoms/EmitIdentityDictionaryFallbackTelemetry';
-import { ResolveIdentityDictionarySource } from './atoms/ResolveIdentityDictionarySource';
-import { ResolveIdentityLocaleCascade } from './atoms/ResolveIdentityLocaleCascade';
+  IdentityPageI18nSchema,
+  type IIdentityPageI18n,
+} from '../i18n/schemas/IdentityPage.i18n.schema';
 import { ResolveIdentityPageInMemoryFallback } from './IdentityPageFallbackDictionaries';
 
-const LOADER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
-  'IDENTITY_PAGE_DICTIONARY_LOADER',
-);
-
-const LOAD_DICTIONARY_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'LOAD_IDENTITY_PAGE_DICTIONARY',
-);
+const loadLocalIdentitySiloAction = async (localeIdentifier: string): Promise<unknown> => {
+  switch (localeIdentifier) {
+    case 'es-ES':
+      return await import('../i18n/es-ES/identity.json');
+    case 'en-US':
+      return await import('../i18n/en-US/identity.json');
+    case 'pt-BR':
+    default:
+      return await import('../i18n/pt-BR/identity.json');
+  }
+};
 
 /**
- * Carga y valida el diccionario de identidad institucional aplicando cascada resiliente.
- *
- * @param validatedLocaleIdentifier - Código BCP 47 validado por el segmento `[locale]`.
- * @returns {Promise<IIdentityPageI18n>} Diccionario certificado e inmutable.
- * @throws {ValidationException} Si el idioma solicitado no pertenece a `SupportedLocaleSchema`.
+ * Carga y valida el diccionario localizado para `/[locale]/identidad`.
  */
 export const LoadIdentityPageDictionary = async (
-  validatedLocaleIdentifier: string,
-): Promise<IIdentityPageI18n> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
-  const localeValidation = SupportedLocaleSchema.safeParse(validatedLocaleIdentifier);
-
-  if (!localeValidation.success) {
-    const validationException = new ValidationException('IDENTIFICADOR_IDIOMA_IDENTIDAD_INVALIDO', {
-      attemptedLocaleLiteral: validatedLocaleIdentifier,
-      correlationIdentifier,
-    });
-    ReportForensicException(validationException, correlationIdentifier);
-    throw validationException;
-  }
-
-  const verifiedLocaleLiteral = localeValidation.data;
-
-  return await TraceExecutionTime(
-    LOADER_MODULE_IDENTIFIER,
-    LOAD_DICTIONARY_OPERATION_CODE,
-    correlationIdentifier,
-    async (): Promise<IIdentityPageI18n> => {
-      const cascadeLocalesCollection = ResolveIdentityLocaleCascade(verifiedLocaleLiteral);
-
-      for (const candidateLocaleLiteral of cascadeLocalesCollection) {
-        const resolvedDictionary = await ResolveIdentityDictionarySource(candidateLocaleLiteral);
-
-        if (resolvedDictionary !== null) {
-          if (candidateLocaleLiteral !== verifiedLocaleLiteral) {
-            EmitIdentityDictionaryFallbackTelemetry({
-              moduleIdentifierLiteral: LOADER_MODULE_IDENTIFIER,
-              requestedLocaleLiteral: verifiedLocaleLiteral,
-              resolvedSourceLiteral: candidateLocaleLiteral,
-              correlationIdentifier,
-            });
-          }
-
-          return resolvedDictionary;
-        }
-      }
-
-      EmitIdentityDictionaryFallbackTelemetry({
-        moduleIdentifierLiteral: LOADER_MODULE_IDENTIFIER,
-        requestedLocaleLiteral: verifiedLocaleLiteral,
-        resolvedSourceLiteral: 'IN_MEMORY_INSTITUTIONAL_FALLBACK',
-        correlationIdentifier,
-      });
-
-      return ResolveIdentityPageInMemoryFallback(verifiedLocaleLiteral);
-    },
-  );
-};
+  localeIdentifier: string,
+): Promise<IIdentityPageI18n> =>
+  await LoadResilientNamespace({
+    requestedLocaleLiteral: localeIdentifier,
+    moduleIdentifierLiteral: 'IDENTITY_DICTIONARY_LOADER',
+    weaverModuleKeyLiteral: 'apps/floripa-dignidade/identidad',
+    namespaceKeyLiteral: 'identity',
+    schema: IdentityPageI18nSchema,
+    loadLocalSiloAction: loadLocalIdentitySiloAction,
+    resolveInMemoryFallbackAction: ResolveIdentityPageInMemoryFallback,
+  });

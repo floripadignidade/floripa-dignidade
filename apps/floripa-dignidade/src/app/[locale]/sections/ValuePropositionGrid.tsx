@@ -1,165 +1,113 @@
 'use client';
 
 /**
- * @section Frontpage Section - Value Proposition Grid Organism
- * @description Orquestador visual encargado de renderizar los pilares estratégicos
- * institucionales. Distribuye una colección de tarjetas de impacto y gestiona
- * el rastro telemétrico de exposición de la propuesta de valor en el viewport del ciudadano.
+ * @file apps/floripa-dignidade/src/app/[locale]/sections/ValuePropositionGrid.tsx
+ * @section Frontpage Section - Value Proposition Grid
+ * @description Grilla responsiva con los 3 pilares estratégicos de la portada, etiqueta
+ * ARIA localizada (`sectionAriaLabelLiteral`) y telemetría deduplicada en Strict Mode.
  *
- * Protocolo OEDP-V18.1 - High Performance UI & SRE Resilience.
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Calidad y Mantenibilidad).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { useEffect, useMemo } from 'react';
-import { Heart, Newspaper, ShieldCheck } from 'lucide-react';
-import { z } from 'zod';
+import { BellRing, HandHeart, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 
-/* 1. Infraestructura Core y Utilidades Transversales */
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
+import {
+  FeatureActionCard,
+  type TFeatureActionVisualVariant,
+} from '../components/FeatureActionCard';
+import type { TFeatureActionCardIdentifier } from '../schemas/FrontpageI18n.schema';
 
-/* 2. Átomos Visuales Locales */
-import { FeatureActionCard } from '../components/FeatureActionCard';
-
-/* 3. Contratos de ADN Estructural de Dominio */
-import type { IFrontpageI18n } from '../schemas/FrontpageI18n.schema';
-
-/**
- * @interface IValuePropositionGridProperties
- * @description Contrato inmutable para la sección de pilares estratégicos.
- * Preserva compatibilidad absoluta con el orquestador Frontpage (page.tsx).
- */
-interface IValuePropositionGridProperties {
-  /** Colección inmutable de pilares estratégicos extraídos del diccionario institucional. */
-  readonly pilarStrategyFeatureCollectionSnapshot: IFrontpageI18n['features'];
+export interface IFeatureItemSpecification {
+  readonly identifier: TFeatureActionCardIdentifier;
+  readonly titleLiteral: string;
+  readonly descriptionLiteral: string;
 }
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ORGANISM_IDENTIFIER = 'VALUE_PROPOSITION_GRID_ORGANISM' as ModuleIdentifier;
+export interface IValuePropositionGridProperties {
+  readonly sectionAriaLabelLiteral: string;
+  readonly featuresCollection: readonly IFeatureItemSpecification[];
+}
+
+const GRID_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('VALUE_PROPOSITION_GRID_SECTION');
+const GRID_RENDERED_OPERATION_CODE = OperationCodeSchema.parse('VALUE_PROPOSITION_GRID_RENDERED');
+
+const ICON_BY_FEATURE_IDENTIFIER_MAP: ReadonlyMap<TFeatureActionCardIdentifier, React.ReactNode> =
+  new Map<TFeatureActionCardIdentifier, React.ReactNode>([
+    ['TRANSPARENCY', <ShieldCheck key="transparency" className="h-6 w-6" />],
+    ['ALERTS', <BellRing key="alerts" className="h-6 w-6" />],
+    ['ACTION', <HandHeart key="action" className="h-6 w-6" />],
+  ]);
+
+const VARIANT_BY_FEATURE_IDENTIFIER_MAP: ReadonlyMap<
+  TFeatureActionCardIdentifier,
+  TFeatureActionVisualVariant
+> = new Map<TFeatureActionCardIdentifier, TFeatureActionVisualVariant>([
+  ['TRANSPARENCY', 'BLUE'],
+  ['ALERTS', 'AMBER'],
+  ['ACTION', 'RED'],
+]);
 
 /**
- * @name PillarVisualConfigurationSchema
- * @description Contrato Zod interno para el mapeo de iconografía y variantes cromáticas.
- * Certifica que la configuración visual sea conforme al diseño institucional.
- */
-const PillarVisualConfigurationSchema = z
-  .object({
-    graphicIconNode: z.custom<React.ReactNode>(),
-    visualVariantLiteral: z.enum(['RED', 'BLUE', 'AMBER']),
-  })
-  .readonly();
-
-type IPillarVisualConfiguration = z.infer<typeof PillarVisualConfigurationSchema>;
-
-/**
- * Organismo encargado de la comunicación visual de los pilares estratégicos.
- * Implementa el patrón de composición atómica delegando la presentación en FeatureActionCard.
- *
- * @param propertiesSnapshot - Snapshot inmutable de datos inyectado por el orquestador.
- * @returns {React.ReactElement} Grilla de pilares validada, auditada y responsiva.
+ * Renderiza la matriz de pilares estratégicos de portada con iconos Lucide y tarjetas accesibles.
  */
 export const ValuePropositionGrid: React.FC<IValuePropositionGridProperties> = ({
-  pilarStrategyFeatureCollectionSnapshot,
+  sectionAriaLabelLiteral,
+  featuresCollection,
 }) => {
-  /**
-   * @section Telemetría de Exposición (Audit Trail)
-   * Registra el impacto visual de los pilares cívicos en el hardware del ciudadano.
-   */
+  const hasEmittedMountSignalReference = useRef<boolean>(false);
+
   useEffect(() => {
-    const correlationIdentifier = GenerateCorrelationIdentifier();
+    if (hasEmittedMountSignalReference.current) {
+      return;
+    }
+    hasEmittedMountSignalReference.current = true;
 
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
-      severityLevelLiteral: 'INFO',
-      moduleIdentifierLiteral: ORGANISM_IDENTIFIER,
-      operationCodeLiteral: 'PROPOSITION_GRID_EXPOSED' as OperationCode,
-      correlationIdentifier,
-      messageContentLiteral:
-        'La grilla de pilares estratégicos ha entrado en el viewport del ciudadano.',
-      semanticIntentTag: 'UI_VISIBILITY_TRACE',
-      contextMetadataSnapshot: {
-        pilarCountQuantity: pilarStrategyFeatureCollectionSnapshot.length,
-        renderTimestampISO: new Date().toISOString(),
-      },
+      severityLevelLiteral: 'DEBUG',
+      moduleIdentifierLiteral: GRID_MODULE_IDENTIFIER,
+      operationCodeLiteral: GRID_RENDERED_OPERATION_CODE,
+      correlationIdentifier: ResolveCorrelationIdentifier(),
+      messageContentLiteral: 'Matriz de pilares estratégicos montada en portada.',
+      semanticIntentTag: 'UI_GRID_MOUNT',
+      contextMetadataSnapshot: Object.freeze({
+        featuresQuantity: featuresCollection.length,
+      }),
     });
-  }, [pilarStrategyFeatureCollectionSnapshot.length]);
-
-  /**
-   * @section Mapeo de Configuración Visual Memoizado (Rendimiento 120 FPS)
-   * Valida estructuralmente la iconografía y variantes para evitar re-cálculos en el render loop.
-   */
-  const strategyVisualMappingCollection = useMemo(() => {
-    const rawMapping: Record<string, IPillarVisualConfiguration> = {
-      TRANSPARENCY: {
-        graphicIconNode: <ShieldCheck size={32} aria-hidden="true" />,
-        visualVariantLiteral: 'RED',
-      },
-      ALERTS: {
-        graphicIconNode: <Newspaper size={32} aria-hidden="true" />,
-        visualVariantLiteral: 'BLUE',
-      },
-      ACTION: {
-        graphicIconNode: <Heart size={32} aria-hidden="true" />,
-        visualVariantLiteral: 'AMBER',
-      },
-    };
-
-    const validatedMapping: Record<string, IPillarVisualConfiguration> = {};
-
-    Object.entries(rawMapping).forEach(([key, config]) => {
-      validatedMapping[key] = PillarVisualConfigurationSchema.parse(config);
-    });
-
-    return validatedMapping;
-  }, []);
-
-  /**
-   * @section Arquitectura de Estilos Físicos
-   * Centraliza la composición de clases para la sección de grilla.
-   */
-  const gridContainerStylesLiteral = GlobalStyleClassMerger(
-    'py-24 bg-white border-y border-slate-100',
-  );
+  }, [featuresCollection.length]);
 
   return (
-    <section
-      className={gridContainerStylesLiteral}
-      aria-label="Pilares estratégicos e impacto social"
-    >
-      <div className="container px-4 mx-auto">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:gap-12">
-          {pilarStrategyFeatureCollectionSnapshot.map((pilarSnapshot) => {
-            /**
-             * @section Fallback Resiliente
-             * Si una clave lingüística nueva carece de variante explícita, se asigna el estado seguro.
-             */
-            const visualConfigurationSnapshot = strategyVisualMappingCollection[
-              pilarSnapshot.identifier
-            ] ?? {
-              graphicIconNode: <ShieldCheck size={32} aria-hidden="true" />,
-              visualVariantLiteral: 'BLUE',
-            };
-
-            return (
-              <FeatureActionCard
-                key={pilarSnapshot.identifier}
-                featureIdentifierLiteral={pilarSnapshot.identifier}
-                graphicIconNode={visualConfigurationSnapshot.graphicIconNode}
-                headlineTitleLiteral={pilarSnapshot.titleLiteral}
-                contentDescriptionLiteral={pilarSnapshot.descriptionLiteral}
-                visualVariantLiteral={visualConfigurationSnapshot.visualVariantLiteral}
-              />
-            );
-          })}
+    <section aria-label={sectionAriaLabelLiteral} className="py-16 lg:py-24">
+      <div className="container-standard">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+          {featuresCollection.map((featureItem) => (
+            <FeatureActionCard
+              key={featureItem.identifier}
+              featureIdentifierLiteral={featureItem.identifier}
+              headlineTitleLiteral={featureItem.titleLiteral}
+              contentDescriptionLiteral={featureItem.descriptionLiteral}
+              visualVariantLiteral={
+                VARIANT_BY_FEATURE_IDENTIFIER_MAP.get(featureItem.identifier) ?? 'BLUE'
+              }
+              graphicIconNode={
+                ICON_BY_FEATURE_IDENTIFIER_MAP.get(featureItem.identifier) ?? (
+                  <ShieldCheck className="h-6 w-6" />
+                )
+              }
+            />
+          ))}
         </div>
       </div>
     </section>

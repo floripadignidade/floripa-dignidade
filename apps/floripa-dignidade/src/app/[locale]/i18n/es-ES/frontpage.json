@@ -7,6 +7,7 @@
     "primaryActionLabelLiteral": "Apoyar Causa",
     "secondaryActionLabelLiteral": "Ver Transparencia"
   },
+  "featuresSectionAriaLabelLiteral": "Pilares estratégicos e impacto social",
   "features": [
     {
       "identifier": "TRANSPARENCY",
@@ -25,6 +26,7 @@
     }
   ],
   "newsletter": {
+    "badgeLabelLiteral": "Transparencia en tiempo real",
     "sectionHeadlineLiteral": "Recibe alertas de transparencia",
     "sectionDescriptionLiteral": "Únete a la red ciudadana y recibe reportes auditados directamente en tu correo."
   }

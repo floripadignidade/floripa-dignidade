@@ -1,158 +1,121 @@
 /**
- * @section Application Shell - Localized Frontpage Orchestrator
- * @description Punto de ensamblaje maestro para la página principal localizada del portal.
- * Valida la legitimidad BCP 47 del segmento `[locale]` contra el SSOT (`@floripa-dignidade/contracts`),
- * mide latencia mediante `TraceExecutionTime`, carga diccionarios con cascada resiliente de
- * ADR 0030 (cero 404 por ausencia secundaria de traducciones) y delega metadatos SEO dinámicos.
+ * @file apps/floripa-dignidade/src/app/[locale]/page.tsx
+ * @section Frontpage Page - Localized Main Entry Orchestrator
+ * @description Orquestador Server-Side de la página principal localizada `/[locale]`.
+ * Resuelve diccionarios en paralelo bajo cascada resiliente de 5 niveles y ensambla
+ * `FrontpageHero`, `ValuePropositionGrid` y `NewsletterConversionZone`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
- * Normas: BCP 47 (RFC 5646), ISO/IEC 11179, ISO/IEC 25010 y W3C WCAG 2.2.
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React from 'react';
-import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
-import { SupportedLocaleSchema } from '@floripa-dignidade/contracts';
-import { GlobalBaseException, InternalSystemException } from '@floripa-dignidade/exceptions';
+import { DEFAULT_LOCALE_IDENTIFIER, SupportedLocaleSchema } from '@floripa-dignidade/contracts';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
-  ReportForensicException,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { FrontpageHero } from './sections/FrontpageHero';
-import { NewsletterConversionZone } from './sections/NewsletterConversionZone';
-import { ValuePropositionGrid } from './sections/ValuePropositionGrid';
 import { BuildFrontpageMetadata } from './logic/BuildFrontpageMetadata';
 import { ResolveFrontpageInMemoryFallback } from './logic/FrontpageFallbackDictionaries';
 import { LoadFrontpageDictionaries } from './logic/LoadFrontpageDictionaries';
+import { FrontpageHero } from './sections/FrontpageHero';
+import { NewsletterConversionZone } from './sections/NewsletterConversionZone';
+import { ValuePropositionGrid } from './sections/ValuePropositionGrid';
 
-const ORCHESTRATOR_IDENTIFIER = 'FRONTPAGE_SHELL_ORCHESTRATOR' as ModuleIdentifier;
-
-interface IFrontpageProperties {
+interface ILocalizedFrontpageProperties {
   readonly params: Promise<{ readonly locale: string }>;
 }
 
-/**
- * Generador dinámico de metadatos SEO y `hreflang` para cada idioma activo del catálogo SSOT.
- *
- * @param propertiesSnapshot - Parámetros dinámicos inyectados por Next.js App Router.
- * @returns {Promise<Metadata>} Metadatos localizados para SEO institucional.
- */
-export async function generateMetadata(
-  propertiesSnapshot: IFrontpageProperties,
-): Promise<Metadata> {
-  const { locale: rawLocaleIdentifierLiteral } = await propertiesSnapshot.params;
-  return await BuildFrontpageMetadata(rawLocaleIdentifierLiteral);
-}
+const FRONTPAGE_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('FRONTPAGE_PAGE_ORCHESTRATOR');
+const FRONTPAGE_TRACE_OPERATION_CODE = OperationCodeSchema.parse('RENDER_LOCALIZED_FRONTPAGE');
+const FRONTPAGE_RECOVERY_OPERATION_CODE = OperationCodeSchema.parse('FRONTPAGE_EMERGENCY_RECOVERY');
+
+export const generateMetadata = async ({
+  params,
+}: ILocalizedFrontpageProperties): Promise<Metadata> => {
+  const { locale: requestedLocaleCandidate } = await params;
+  return await BuildFrontpageMetadata(requestedLocaleCandidate);
+};
 
 /**
- * Componente de Servidor encargado del montaje de la Frontpage localizada (RSC).
- *
- * @param propertiesSnapshot - Parámetros de ruta inyectados por Next.js App Router.
- * @returns {Promise<React.JSX.Element>} Interfaz de impacto social ensamblada con inmunidad ante 404.
+ * Orquestador RSC de la portada principal localizada con inmunidad ante fallos de diccionario.
  */
-export default async function Frontpage(
-  propertiesSnapshot: IFrontpageProperties,
-): Promise<React.JSX.Element> {
-  const { locale: rawLocaleIdentifierLiteral } = await propertiesSnapshot.params;
-  const localeValidationResult = SupportedLocaleSchema.safeParse(rawLocaleIdentifierLiteral);
+export default async function LocalizedFrontpage({ params }: ILocalizedFrontpageProperties) {
+  const correlationIdentifier = ResolveCorrelationIdentifier();
+  const { locale: requestedLocaleCandidate } = await params;
 
-  if (!localeValidationResult.success) {
-    notFound();
-  }
-
-  const validatedLocaleLiteral = localeValidationResult.data;
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const localeValidationResult = SupportedLocaleSchema.safeParse(requestedLocaleCandidate);
+  const validatedLocaleLiteral = localeValidationResult.success
+    ? localeValidationResult.data
+    : DEFAULT_LOCALE_IDENTIFIER;
 
   return await TraceExecutionTime(
-    ORCHESTRATOR_IDENTIFIER,
-    'ASSEMBLE_LOCALIZED_FRONTPAGE' as OperationCode,
+    FRONTPAGE_MODULE_IDENTIFIER,
+    FRONTPAGE_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async (): Promise<React.JSX.Element> => {
+    async () => {
+      let dictionaryBundle;
+
       try {
-        const { localizedContent, newsletterUi } =
-          await LoadFrontpageDictionaries(validatedLocaleLiteral);
-
-        void EmitTelemetrySignal({
-          occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'INFO',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'FRONTPAGE_ASSEMBLY_SUCCESS' as OperationCode,
-          correlationIdentifier,
-          messageContentLiteral: `Ensamble de Frontpage finalizado para [${validatedLocaleLiteral}].`,
-          semanticIntentTag: 'UI_ASSEMBLY_NOMINAL',
-          contextMetadataSnapshot: {
-            localeCodeLiteral: validatedLocaleLiteral,
-          },
-        });
-
-        return (
-          <main className="flex flex-col flex-grow overflow-x-hidden">
-            <FrontpageHero contentDictionarySnapshot={localizedContent.hero} />
-            <ValuePropositionGrid
-              pilarStrategyFeatureCollectionSnapshot={localizedContent.features}
-            />
-            <NewsletterConversionZone
-              contentLinguisticDictionarySnapshot={localizedContent.newsletter}
-              formTranslationDictionarySnapshot={newsletterUi}
-            />
-          </main>
-        );
-      } catch (caughtError: unknown) {
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : 'UNKNOWN_ORCHESTRATION_FAULT';
-
-        const normalizedException =
-          caughtError instanceof GlobalBaseException
-            ? caughtError
-            : new InternalSystemException('FRONTPAGE_ORCHESTRATION_COLLAPSE', {
-                originalErrorLiteral: errorDescriptionLiteral,
-                correlationIdentifier,
-              });
-
+        dictionaryBundle = await LoadFrontpageDictionaries(validatedLocaleLiteral);
+      } catch (caughtLoadError: unknown) {
         void EmitTelemetrySignal({
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'FRONTPAGE_MOUNT_FAULT' as OperationCode,
+          moduleIdentifierLiteral: FRONTPAGE_MODULE_IDENTIFIER,
+          operationCodeLiteral: FRONTPAGE_RECOVERY_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral:
-            'Fallo imprevisto al cargar diccionarios de Frontpage; activando respaldo institucional en memoria.',
-          semanticIntentTag: 'UI_FRONTPAGE_CONTINGENCY_ENGAGED',
-          contextMetadataSnapshot: { ...normalizedException.runtimeContextSnapshot },
+            'Fallo inesperado cargando diccionarios de portada; activado respaldo en memoria.',
+          semanticIntentTag: 'FRONTPAGE_RESILIENT_RECOVERY',
+          contextMetadataSnapshot: Object.freeze({
+            validatedLocaleLiteral,
+            errorTraceLiteral:
+              caughtLoadError instanceof Error ? caughtLoadError.message : String(caughtLoadError),
+          }),
         });
 
-        ReportForensicException(normalizedException, correlationIdentifier);
-
-        const emergencyFallbackBundle = ResolveFrontpageInMemoryFallback(validatedLocaleLiteral);
-
-        return (
-          <main className="flex flex-col flex-grow overflow-x-hidden">
-            <FrontpageHero
-              contentDictionarySnapshot={emergencyFallbackBundle.localizedContent.hero}
-            />
-            <ValuePropositionGrid
-              pilarStrategyFeatureCollectionSnapshot={
-                emergencyFallbackBundle.localizedContent.features
-              }
-            />
-            <NewsletterConversionZone
-              contentLinguisticDictionarySnapshot={
-                emergencyFallbackBundle.localizedContent.newsletter
-              }
-              formTranslationDictionarySnapshot={emergencyFallbackBundle.newsletterUi}
-            />
-          </main>
-        );
+        dictionaryBundle = ResolveFrontpageInMemoryFallback(validatedLocaleLiteral);
       }
+
+      const { localizedContent, newsletterUi } = dictionaryBundle;
+
+      return (
+        <div className="flex flex-col">
+          <FrontpageHero
+            activeLocaleIdentifier={validatedLocaleLiteral}
+            badgeLabelLiteral={localizedContent.hero.badgeLabelLiteral}
+            headlineMainLiteral={localizedContent.hero.headlineMainLiteral}
+            headlineAccentLiteral={localizedContent.hero.headlineAccentLiteral}
+            descriptionLiteral={localizedContent.hero.descriptionLiteral}
+            primaryActionLabelLiteral={localizedContent.hero.primaryActionLabelLiteral}
+            secondaryActionLabelLiteral={localizedContent.hero.secondaryActionLabelLiteral}
+          />
+
+          <ValuePropositionGrid
+            sectionAriaLabelLiteral={localizedContent.featuresSectionAriaLabelLiteral}
+            featuresCollection={localizedContent.features}
+          />
+
+          <NewsletterConversionZone
+            activeLocaleIdentifier={validatedLocaleLiteral}
+            badgeLabelLiteral={localizedContent.newsletter.badgeLabelLiteral}
+            sectionHeadlineLiteral={localizedContent.newsletter.sectionHeadlineLiteral}
+            sectionDescriptionLiteral={localizedContent.newsletter.sectionDescriptionLiteral}
+            newsletterFormLabels={newsletterUi.labels}
+            newsletterFormMessages={newsletterUi.messages}
+            newsletterFormValidation={newsletterUi.validation}
+          />
+        </div>
+      );
     },
   );
 }

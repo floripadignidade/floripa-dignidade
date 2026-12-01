@@ -1,5 +1,6 @@
 /**
- * @section Shared State Store - Rehydrated State Snapshot Validator (Atom)
+ * @file libs/shared/state-store/src/lib/logic/hydration/atoms/ValidateRehydratedStateSnapshot.ts
+ * @section Shared State Store - Rehydrated State Snapshot Validator
  * @description Átomo de lógica pura encargado de validar estructuralmente el snapshot
  * recuperado del almacenamiento local contra `PersistedStateSnapshotSchema` (ADR 0025),
  * distinguiendo arranque en frío nominal de corrupción estructural sin lanzar excepciones.
@@ -11,7 +12,7 @@
  * @license UNLICENSED
  */
 
-import type { IGlobalSovereignStore } from '../../../GlobalInfrastructureStateStore';
+import type { IGlobalInfrastructureStore } from '../../../GlobalInfrastructureStateStore';
 import { PersistedStateSnapshotSchema } from '../schemas/PersistedStateSnapshot.schema';
 
 /**
@@ -33,7 +34,7 @@ export interface IRehydratedStateAuditVerdict {
  * @returns {IRehydratedStateAuditVerdict} Veredicto sellado e inmutable para auditoría telemétrica.
  */
 export const ValidateRehydratedStateSnapshot = (
-  rehydratedStateSnapshot: IGlobalSovereignStore | undefined,
+  rehydratedStateSnapshot: IGlobalInfrastructureStore | undefined,
 ): IRehydratedStateAuditVerdict => {
   if (rehydratedStateSnapshot === undefined) {
     return Object.freeze({
@@ -53,7 +54,7 @@ export const ValidateRehydratedStateSnapshot = (
       hasPersistedSnapshotBoolean: true,
       hasActiveMandataryBoolean: Boolean(rehydratedStateSnapshot.activeMandataryIdentifier),
       isNetworkOnlineBoolean: Boolean(rehydratedStateSnapshot.isNetworkOnlineBoolean),
-      validationIssuesCollection: schemaValidationResult.error.flatten().fieldErrors,
+      validationIssuesCollection: Object.freeze(schemaValidationResult.error.flatten().fieldErrors),
     });
   }
 
@@ -63,7 +64,7 @@ export const ValidateRehydratedStateSnapshot = (
     isValidationSuccessfulBoolean: true,
     hasPersistedSnapshotBoolean: true,
     hasActiveMandataryBoolean: validatedSnapshot.activeMandataryIdentifier !== null,
-    isNetworkOnlineBoolean: validatedSnapshot.isNetworkOnlineBoolean,
+    isNetworkOnlineBoolean: Boolean(rehydratedStateSnapshot.isNetworkOnlineBoolean),
     validationIssuesCollection: undefined,
   });
 };

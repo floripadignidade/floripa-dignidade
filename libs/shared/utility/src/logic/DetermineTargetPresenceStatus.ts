@@ -1,76 +1,50 @@
 /**
- * @section Utility Logic - Presence Determination Atom
- * @description Átomo de lógica pura encargado de resolver el estado ontológico
- * de presencia ciudadana basándose en señales físicas de conectividad y visibilidad.
- * Isola la matriz de decisión de la infraestructura reactiva, permitiendo una
- * evaluación determinista y testable.
+ * @file libs/shared/utility/src/logic/DetermineTargetPresenceStatus.ts
+ * @section Shared Utility - Presence Determination Atom
+ * @description Función hoja pura encargada de resolver el estado de disponibilidad
+ * ciudadana en cliente a partir de señales físicas de red y visibilidad del documento,
+ * sin dependencias externas ni efectos secundarios.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & Pure Logic.
- * 🛡️ LEY SRE: Este aparato es una "Leaf Function". No posee dependencias externas
- * ni efectos secundarios. Es invocado por los sensores de 'shared-state-store'.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
 /**
- * @section ADN de Estados de Disponibilidad
- * Definición local para evitar dependencias circulares con el 'state-store'.
+ * @name TPresenceStatusLiteral
+ * @description Estados ontológicos de disponibilidad ciudadana evaluados en cliente.
  */
-export type TPresenceStatusLiteral =
-  | 'ONLINE' // Ciudadano presente e interactuando.
-  | 'AWAY' // Aplicación en segundo plano o pestaña oculta.
-  | 'DO_NOT_DISTURB' // Estado forzado (Reservado para evolución futura).
-  | 'OFFLINE'; // Interrupción física de la conexión de red.
+export type TPresenceStatusLiteral = 'ONLINE' | 'AWAY' | 'DO_NOT_DISTURB' | 'OFFLINE';
 
 /**
  * @interface IPresenceHardwareSignals
- * @description Snapshot inmutable de las señales capturadas del entorno del navegador.
+ * @description Snapshot inmutable de señales físicas capturadas del navegador.
  */
 interface IPresenceHardwareSignals {
-  /** Estado de conectividad física reportado por 'navigator.onLine'. */
+  /** Estado de conectividad de red reportado por `navigator.onLine`. */
   readonly isNavigatorOnlineBoolean: boolean;
-
-  /**
-   * Estado de visibilidad de la ventana reportado por 'document.visibilityState'.
-   * Se utiliza un literal de string para asegurar compatibilidad isomórfica.
-   */
+  /** Estado de visibilidad del documento reportado por `document.visibilityState`. */
   readonly documentVisibilityStateLiteral: 'visible' | 'hidden' | string;
 }
 
 /**
- * Resuelve el estado de presencia basado en la combinación de señales de hardware.
- * Implementa el patrón "Priority Triage": la red siempre precede a la visibilidad.
+ * Resuelve el estado de presencia priorizando integridad de red sobre visibilidad.
  *
- * @param signalsSnapshot - Colección de señales físicas detectadas por el sensor.
- * @returns {TPresenceStatusLiteral} El estado resultante para la sincronización de memoria.
+ * @param signalsSnapshot - Señales físicas actuales de conectividad y visibilidad.
+ * @returns {TPresenceStatusLiteral} Estado ontológico resultante.
  */
 export const DetermineTargetPresenceStatus = (
   signalsSnapshot: IPresenceHardwareSignals,
 ): TPresenceStatusLiteral => {
-  /**
-   * @section Matriz de Decisión Soberana
-   *
-   * Prioridad 1: Integridad de Red.
-   * Si no hay señal física, el ciudadano se considera desconectado
-   * independientemente de si la pestaña está abierta.
-   */
   if (!signalsSnapshot.isNavigatorOnlineBoolean) {
     return 'OFFLINE';
   }
 
-  /**
-   * Prioridad 2: Interacción en Segundo Plano (Visibility API).
-   * Si el ciudadano minimiza la aplicación o cambia de pestaña,
-   * transicionamos a un estado de inactividad pasiva.
-   */
   if (signalsSnapshot.documentVisibilityStateLiteral === 'hidden') {
     return 'AWAY';
   }
 
-  /**
-   * Prioridad 3: Estado Nominal.
-   * Conexión activa y ventana en foco.
-   */
   return 'ONLINE';
 };

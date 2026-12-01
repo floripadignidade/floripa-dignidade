@@ -1,10 +1,11 @@
 /**
- * @section User Management & Identity - Operational Contracts (Atom)
- * @description Consolida los contratos Zod inmutables para proveedores de identidad
- * federada, evaluación jerárquica de autoridad RBAC y sincronización en el Ledger.
+ * @file libs/contracts/src/lib/identity/schemas/IdentityOperations.schema.ts
+ * @section User Management & Identity - Identity Operations Contracts (SSOT)
+ * @description Define los esquemas Zod inmutables para la evaluación jerárquica de roles
+ * y la sincronización de autoridad institucional hacia el ledger de identidades.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Seguridad y Mantenibilidad).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Confiabilidad y Seguridad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -12,63 +13,60 @@
 
 import { z } from 'zod';
 
-import { UserAccessRoleSchema } from '../UserAccessRole.schema';
-import { IdentityAuthorityResultSchema } from './IdentityAuthorityAudit.schema';
+import { IdentityAccessRoleSchema } from '../UserAccessRole.schema';
+import {
+  IdentityAuthorityResultSchema,
+  type SocialIdentityProvider,
+  SocialIdentityProviderSchema,
+} from './IdentityAuthorityAudit.schema';
 import {
   IdentityIdentifierSchema,
   OrganizationIdentifierSchema,
 } from './IdentityIdentifiers.schema';
 
-/**
- * @name SocialIdentityProviderSchema
- * @description Proveedores de autenticación federada o interna autorizados en la plataforma.
- */
-export const SocialIdentityProviderSchema = z
-  .enum(['GOOGLE_IDENTITY', 'APPLE_ID', 'INTERNAL_INFRASTRUCTURE'])
-  .describe('Identificador técnico de proveedor de autenticación federada o interna.');
-
-export type SocialIdentityProvider = z.infer<typeof SocialIdentityProviderSchema>;
+export { SocialIdentityProviderSchema };
+export type { SocialIdentityProvider };
 
 /**
  * @name EvaluateIdentityAuthoritySchema
- * @description Contrato de entrada para la evaluación de jerarquía de autoridad institucional (RBAC).
+ * @description Esquema de validación para la comparación jerárquica entre el rol activo y el requerido.
  */
 export const EvaluateIdentityAuthoritySchema = z
   .object({
-    activeRoleLiteral: UserAccessRoleSchema.describe(
-      'Rol institucional asignado actualmente al actor solicitante.',
+    activeRoleLiteral: IdentityAccessRoleSchema.describe(
+      'Rol de autoridad institucional actualmente asignado a la identidad solicitante.',
     ),
-    requiredRoleLiteral: UserAccessRoleSchema.describe(
-      'Rol mínimo exigido para ejecutar la operación protegida.',
+    requiredRoleLiteral: IdentityAccessRoleSchema.describe(
+      'Nivel de autoridad mínimo exigido por la operación o recurso.',
     ),
   })
   .readonly()
-  .describe('Contrato para la evaluación de jerarquía de autoridad institucional.');
+  .describe('Contrato de entrada para la evaluación jerárquica de autoridad institucional.');
 
 export type IEvaluateIdentityAuthorityParameters = z.infer<typeof EvaluateIdentityAuthoritySchema>;
 
 /**
  * @name SynchronizeIdentityAuthoritySchema
- * @description Contrato de entrada para persistir la sincronización de autoridad en el Ledger relacional.
+ * @description Esquema de validación para sincronizar el resultado de autoridad hacia la persistencia.
  */
 export const SynchronizeIdentityAuthoritySchema = z
   .object({
     identityIdentifier: IdentityIdentifierSchema.describe(
-      'Identificador nominal UUID del ciudadano sujeto a sincronización.',
+      'Identificador único nominal de la identidad ciudadana.',
     ),
     organizationIdentifier: OrganizationIdentifierSchema.describe(
-      'Identificador nominal UUID de la organización propietaria (tenant).',
+      'Identificador nominal de la organización o jurisdicción multi-tenant.',
     ),
     authorityResultSnapshot: IdentityAuthorityResultSchema.describe(
-      'Resultado calculado de autoridad y verificación humana a persistir.',
+      'Resultado consolidado del cálculo de autoridad.',
     ),
     correlationIdentifier: z
       .string()
-      .uuid({ message: 'CORRELATION_IDENTIFIER_MUST_BE_UUID_V4' })
-      .describe('Identificador único de correlación para trazabilidad forense.'),
+      .uuid()
+      .describe('Identificador UUID v4 de correlación distribuida de la transacción.'),
   })
   .readonly()
-  .describe('Contrato para la sincronización de autoridad institucional en el Ledger.');
+  .describe('Contrato de sincronización de autoridad hacia el ledger de identidades.');
 
 export type ISynchronizeIdentityAuthorityParameters = z.infer<
   typeof SynchronizeIdentityAuthoritySchema

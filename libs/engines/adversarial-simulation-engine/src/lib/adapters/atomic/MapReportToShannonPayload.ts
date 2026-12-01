@@ -1,9 +1,12 @@
 /**
+ * @file libs/engines/adversarial-simulation-engine/src/lib/adapters/atomic/MapReportToShannonPayload.ts
  * @section Adversarial Adapters - Shannon Payload Mapper
  * @description Átomo de lógica pura encargado de enriquecer el reporte forense
- * con directivas semánticas específicas para la IA Shannon.
+ * con directivas semánticas específicas para análisis automatizado de Pull Requests.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & Pure Logic.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad).
+ *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
@@ -13,7 +16,7 @@ import type { IForensicAuditReport } from '../../schemas/ForensicAuditReport.sch
 /**
  * Transforma un reporte de auditoría en un objeto compatible con Shannon AI.
  *
- * @param forensicReportSnapshot - Datos de la simulación.
+ * @param forensicReportSnapshot - Datos consolidados e inmutables de la simulación.
  * @returns {Record<string, unknown>} Payload enriquecido semánticamente.
  */
 export const MapReportToShannonPayload = (
@@ -22,10 +25,6 @@ export const MapReportToShannonPayload = (
   const hasDetectedVulnerabilitiesBoolean =
     forensicReportSnapshot.detectedVulnerabilitiesCollection.length > 0;
 
-  /**
-   * @section Inyección de Directivas Shannon
-   * Estas claves le indican a la IA en GitHub cómo debe reaccionar en la PR.
-   */
   return {
     _shannonDirectives: {
       analyzeForPullRequestBoolean: true,

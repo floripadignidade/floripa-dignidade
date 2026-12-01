@@ -1,5 +1,6 @@
 /**
- * @section Shared State Store - Network Connectivity Telemetry Dispatcher (Atom)
+ * @file libs/shared/state-store/src/lib/logic/connectivity/atoms/EmitNetworkConnectivitySignal.ts
+ * @section Shared State Store - Network Connectivity Telemetry Dispatcher
  * @description Átomo encargado exclusivamente de emitir señales telemétricas conformes a
  * `TelemetrySignalSchema` cuando ocurre una transición real de conectividad de red.
  *
@@ -14,10 +15,19 @@ import {
   EmitTelemetrySignal,
   GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
-const CONNECTIVITY_SYNC_MODULE_IDENTIFIER = 'STATE_CONNECTIVITY_SYNC_SLICE' as ModuleIdentifier;
+const CONNECTIVITY_SYNC_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'STATE_CONNECTIVITY_SYNC_SLICE',
+);
+
+const NETWORK_RESTORED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('NETWORK_RESTORED_SIGNAL');
+
+const NETWORK_LOST_OPERATION_CODE: OperationCode = OperationCodeSchema.parse('NETWORK_LOST_SIGNAL');
 
 /**
  * @interface IEmitNetworkConnectivitySignalParameters
@@ -43,20 +53,20 @@ export const EmitNetworkConnectivitySignal = (
     occurrenceTimestampISO,
     severityLevelLiteral: isOnlineBoolean ? 'INFO' : 'WARNING',
     moduleIdentifierLiteral: CONNECTIVITY_SYNC_MODULE_IDENTIFIER,
-    operationCodeLiteral: (isOnlineBoolean
-      ? 'NETWORK_RESTORED_SIGNAL'
-      : 'NETWORK_LOST_SIGNAL') as OperationCode,
+    operationCodeLiteral: isOnlineBoolean
+      ? NETWORK_RESTORED_OPERATION_CODE
+      : NETWORK_LOST_OPERATION_CODE,
     correlationIdentifier: GenerateCorrelationIdentifier(),
     messageContentLiteral: isOnlineBoolean
-      ? 'STATE_STORE.CONNECTIVITY.NETWORK_RESTORED_SIGNAL'
-      : 'STATE_STORE.CONNECTIVITY.NETWORK_LOST_SIGNAL',
+      ? 'STATE_STORE.TELEMETRY.NETWORK_RESTORED_SIGNAL'
+      : 'STATE_STORE.TELEMETRY.NETWORK_LOST_SIGNAL',
     semanticIntentTag: isOnlineBoolean
       ? 'NETWORK_CONNECTIVITY_RESTORED'
       : 'NETWORK_CONNECTIVITY_INTERRUPTED',
-    contextMetadataSnapshot: {
+    contextMetadataSnapshot: Object.freeze({
       isNetworkOnlineBoolean: isOnlineBoolean,
       pendingActionsQueueQuantity,
       transitionTimestampISO: occurrenceTimestampISO,
-    },
+    }),
   });
 };

@@ -1,54 +1,53 @@
 /**
- * @section Impact Analytics DNA - Social Anomaly Verdict
- * @description Define el contrato de salida inmutable para el detector de anomalías.
- * Estructura el razonamiento del Sentinel sobre la salud de la inversión pública.
+ * @file libs/engines/impact-analytics-engine/src/lib/schemas/SocialAnomalyVerdict.schema.ts
+ * @section Impact Analytics - Social Anomaly Verdict Schema
+ * @description Contrato de salida inmutable para el detector multidimensional
+ * de anomalías entre inversión pública, confianza y consenso comunitario.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & ReadOnly Integrity.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Confiabilidad).
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
-/**
- * Niveles de Severidad para el triaje del Neural Sentinel.
- */
+/** Niveles de severidad para clasificación de anomalías sociales. */
 export const AnomalySeveritySchema = z
-  .enum([
-    'CRITICAL_DISCREPANCY', // Gasto masivo con rechazo total.
-    'HIGH_POLARIZATION', // Consenso fracturado.
-    'LOW_PARTICIPATION', // Volumen de datos insuficiente para auditoría.
-    'NOMINAL_HEALTH', // Sin anomalías detectadas.
-  ])
+  .enum(['CRITICAL_DISCREPANCY', 'HIGH_POLARIZATION', 'LOW_PARTICIPATION', 'NOMINAL_HEALTH'])
   .describe('Severidad técnica de la anomalía social detectada.');
 
 export type TAnomalySeverity = z.infer<typeof AnomalySeveritySchema>;
 
 /**
  * @name SocialAnomalyVerdictSchema
- * @description ADN del veredicto generado por el motor de impacto.
+ * @description Contrato inmutable del dictamen generado por el detector de anomalías.
  */
 export const SocialAnomalyVerdictSchema = z
   .object({
-    /** Indica si el sistema recomienda una auditoría forense manual. */
-    isAnomalyDetectedBoolean: z.boolean(),
+    isAnomalyDetectedBoolean: z
+      .boolean()
+      .describe('Indica si el sistema recomienda auditoría manual prioritaria.'),
 
-    /** Clasificación del riesgo. */
     anomalySeverityLiteral: AnomalySeveritySchema,
 
-    /**
-     * Coeficiente de Probabilidad (0.0 a 1.0).
-     * Representa la certeza de la IA sobre la existencia de una irregularidad social.
-     */
-    anomalyProbabilityNumeric: z.number().min(0).max(1),
+    anomalyProbabilityNumeric: z
+      .number()
+      .min(0)
+      .max(1)
+      .describe('Coeficiente de probabilidad de anomalía entre 0.0 y 1.0.'),
 
-    /** Explicación técnica para el log de transparencia. */
     inferenceReasoningLiteral: z
       .string()
-      .describe('Razonamiento algorítmico detrás del veredicto.'),
+      .describe('Clave o literal de justificación detrás del veredicto emitido.'),
 
-    /** Identificador de la versión del algoritmo (Trazabilidad). */
-    algorithmVersionLiteral: z.string().default('HOLISTIC_SRE_V1.0'),
+    algorithmVersionLiteral: z
+      .string()
+      .default('HOLISTIC_SRE_V1.0')
+      .describe('Identificador de versión del modelo heurístico aplicado.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de veredicto de anomalía social.');
 
 export type ISocialAnomalyVerdict = z.infer<typeof SocialAnomalyVerdictSchema>;

@@ -2,9 +2,7 @@
  * @file apps/content-manager-system/src/infrastructure/PostgresDatabaseAdapter.ts
  * @section CMS Infrastructure - Postgres Database Adapter
  * @description Configura el adaptador de persistencia PostgreSQL para Payload CMS 3.84+
- * optimizado para Vercel Serverless y Supabase Pooler (ADR 0015 / ADR 0031). Normaliza
- * parámetros `sslmode` conflictivos de `pg-connection-string`, aplica TLS con verificación
- * estricta cuando se provee certificado CA raíz (`SUPABASE_DB_ROOT_CERT_PEM`), desactiva
+ * optimizado para Vercel Serverless y Supabase Pooler (ADR 0015 / ADR 0031). Desactiva
  * `push` automático en todos los entornos (`push: false`) y excluye de Drizzle los ledgers
  * operacionales gestionados por `database/*.sql`.
  *
@@ -27,13 +25,19 @@ import {
 import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
+
+import {
+  normalizePostgresConnectionString,
+  resolveSslVerificationModeLiteral,
+  resolveTlsSocketConfiguration,
+} from './PostgresConnectionHelpers';
 
 const ADAPTER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'CMS_POSTGRES_DATABASE_ADAPTER',
@@ -42,14 +46,6 @@ const ADAPTER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse
 const ADAPTER_INITIALIZED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'CMS_POSTGRES_ADAPTER_CONFIGURED',
 );
-
-const SSL_QUERY_PARAMETERS_TO_STRIP_COLLECTION: readonly string[] = Object.freeze([
-  'sslmode',
-  'sslrootcert',
-  'sslcert',
-  'sslkey',
-  'uselibpqcompat',
-]);
 
 const EXCLUDED_OPERATIONAL_TABLES_FILTER_COLLECTION: readonly string[] = Object.freeze([
   '!ecosystem_schema_migrations',
@@ -70,67 +66,6 @@ const MIGRATIONS_DIRECTORY_PATH_LITERAL = resolve(
   '../migrations',
 );
 
-interface ITlsSocketConfiguration {
-  readonly rejectUnauthorized: boolean;
-  readonly ca?: string;
-}
-
-interface INormalizedConnectionDescriptor {
-  readonly sanitizedConnectionStringLiteral: string;
-  readonly targetHostLiteral: string;
-  readonly targetPortLiteral: string;
-  readonly isSslDisabledBoolean: boolean;
-}
-
-const normalizePostgresConnectionString = (
-  databaseUrlLiteral: string,
-): INormalizedConnectionDescriptor => {
-  const parsedDatabaseUrl = new URL(databaseUrlLiteral);
-  const requestedSslModeLiteral = parsedDatabaseUrl.searchParams.get('sslmode')?.toLowerCase();
-  const isSslDisabledBoolean = requestedSslModeLiteral === 'disable';
-
-  for (const parameterKeyLiteral of SSL_QUERY_PARAMETERS_TO_STRIP_COLLECTION) {
-    parsedDatabaseUrl.searchParams.delete(parameterKeyLiteral);
-  }
-
-  return Object.freeze({
-    sanitizedConnectionStringLiteral: parsedDatabaseUrl.toString(),
-    targetHostLiteral: parsedDatabaseUrl.hostname || 'UNKNOWN_HOST',
-    targetPortLiteral: parsedDatabaseUrl.port || '5432',
-    isSslDisabledBoolean,
-  });
-};
-
-const resolveTlsSocketConfiguration = (
-  rawRootCertificatePemLiteral: string | undefined,
-): ITlsSocketConfiguration => {
-  const normalizedCertificatePemLiteral = rawRootCertificatePemLiteral
-    ?.replace(/\\n/g, '\n')
-    .trim();
-
-  if (normalizedCertificatePemLiteral && normalizedCertificatePemLiteral.length > 0) {
-    return Object.freeze({
-      rejectUnauthorized: true,
-      ca: normalizedCertificatePemLiteral,
-    });
-  }
-
-  return Object.freeze({
-    rejectUnauthorized: false,
-  });
-};
-
-const resolveSslVerificationModeLiteral = (
-  isSslDisabledBoolean: boolean,
-  isStrictCertificateVerifiedBoolean: boolean,
-): 'DISABLED' | 'STRICT_CA_VERIFIED' | 'ENCRYPTED_POOLER_COMPATIBLE' => {
-  if (isSslDisabledBoolean) {
-    return 'DISABLED';
-  }
-
-  return isStrictCertificateVerifiedBoolean ? 'STRICT_CA_VERIFIED' : 'ENCRYPTED_POOLER_COMPATIBLE';
-};
-
 /**
  * Genera la instancia del adaptador PostgreSQL validada para Payload CMS en Vercel y Supabase.
  * Desactiva `push` automático en todo entorno para preservar los ledgers operacionales en `public`.
@@ -140,7 +75,7 @@ const resolveSslVerificationModeLiteral = (
  * @throws {ValidationException} Si la cadena de conexión incumple el contrato PostgreSQL.
  */
 export const CreatePostgresDatabaseAdapter = (databaseUrlLiteral: string) => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier();
   const urlValidationResult = PostgresUniformResourceLocatorSchema.safeParse(databaseUrlLiteral);
 
   if (!urlValidationResult.success) {
@@ -153,7 +88,7 @@ export const CreatePostgresDatabaseAdapter = (databaseUrlLiteral: string) => {
     throw validationException;
   }
 
-  const environmentMetadataSnapshot = GatherEnvironmentMetadata();
+  const environmentMetadataSnapshot = GatherEnvironmentMetadata(correlationIdentifier);
   const normalizedConnection = normalizePostgresConnectionString(urlValidationResult.data);
   const tlsSocketConfiguration = resolveTlsSocketConfiguration(
     environmentMetadataSnapshot['SUPABASE_DB_ROOT_CERT_PEM'],

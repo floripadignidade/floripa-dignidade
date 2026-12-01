@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/engines/impact-analytics-engine"],
       "options": {
-        "command": "tsc -p libs/engines/impact-analytics-engine/tsconfig.lib.json"
+        "command": "tsc -p libs/engines/impact-analytics-engine/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

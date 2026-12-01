@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 570" fill="none" role="img" aria-label="Floripa Dignidade — Logotipo Vertical">
+  <defs>
+    <linearGradient id="fdEmblemGradient" x1="12%" y1="92%" x2="78%" y2="18%">
+      <stop offset="0%" stop-color="#002244"/>
+      <stop offset="48%" stop-color="#003366"/>
+      <stop offset="100%" stop-color="#146EB4"/>
+    </linearGradient>
+    <linearGradient id="fdBridgeCenterGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#003366"/>
+      <stop offset="55%" stop-color="#005C99"/>
+      <stop offset="100%" stop-color="#1F78B4"/>
+    </linearGradient>
+    <linearGradient id="fdFadeSupportGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#146EB4" stop-opacity="0.15"/>
+      <stop offset="55%" stop-color="#146EB4" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#003366" stop-opacity="1"/>
+    </linearGradient>
+    <clipPath id="fdCircleInteriorClip">
+      <circle cx="256" cy="236" r="196"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#fdCircleInteriorClip)">
+    <!-- Fondo blanco puro interior -->
+    <circle cx="256" cy="236" r="196" fill="#FFFFFF"/>
+
+    <!-- Ponte Hercílio Luz: arco inferior de soporte -->
+    <path d="M168 242 C192 204 226 190 258 184 L258 197 C225 204 198 220 182 246 Z" fill="url(#fdFadeSupportGradient)"/>
+
+    <!-- Ponte Hercílio Luz: cables catenarios izquierdo y derecho -->
+    <path d="M188 64 Q124 148 64 202" stroke="url(#fdBridgeCenterGradient)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M214 66 Q330 144 452 158" stroke="url(#fdBridgeCenterGradient)" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- Ponte Hercílio Luz: tirantes verticales -->
+    <g stroke="#004C8C" stroke-width="3" stroke-linecap="round">
+      <line x1="88" y1="184" x2="88" y2="212"/>
+      <line x1="106" y1="167" x2="106" y2="209"/>
+      <line x1="124" y1="148" x2="124" y2="206"/>
+      <line x1="142" y1="128" x2="142" y2="203"/>
+      <line x1="160" y1="104" x2="160" y2="200"/>
+
+      <line x1="236" y1="88" x2="236" y2="187"/>
+      <line x1="258" y1="106" x2="258" y2="184"/>
+      <line x1="280" y1="120" x2="280" y2="180"/>
+      <line x1="302" y1="131" x2="302" y2="177"/>
+      <line x1="324" y1="140" x2="324" y2="174"/>
+      <line x1="346" y1="146" x2="346" y2="171"/>
+      <line x1="368" y1="151" x2="368" y2="167"/>
+      <line x1="390" y1="154" x2="390" y2="164"/>
+      <line x1="412" y1="156" x2="412" y2="161"/>
+    </g>
+
+    <!-- Ponte Hercílio Luz: torre principal y 3 cruces en X -->
+    <path d="M182 54 Q199 64 218 58 L215 69 Q199 74 185 65 Z" fill="url(#fdBridgeCenterGradient)"/>
+    <path d="M185 62 L175 218 L185 218 L193 64 Z" fill="url(#fdBridgeCenterGradient)"/>
+    <path d="M209 64 L214 212 L224 210 L217 61 Z" fill="url(#fdBridgeCenterGradient)"/>
+    <g stroke="#005293" stroke-width="3.2" stroke-linecap="round">
+      <!-- Nivel 1 X -->
+      <line x1="189" y1="82" x2="212" y2="82"/>
+      <line x1="189" y1="84" x2="213" y2="112"/>
+      <line x1="212" y1="84" x2="187" y2="112"/>
+      <!-- Nivel 2 X -->
+      <line x1="186" y1="115" x2="214" y2="115"/>
+      <line x1="186" y1="117" x2="215" y2="148"/>
+      <line x1="214" y1="117" x2="184" y2="148"/>
+      <!-- Nivel 3 X -->
+      <line x1="183" y1="150" x2="216" y2="150"/>
+      <line x1="183" y1="152" x2="217" y2="186"/>
+      <line x1="216" y1="152" x2="181" y2="186"/>
+    </g>
+
+    <!-- Ponte Hercílio Luz: tablero diagonal y cercha/baranda -->
+    <path d="M56 216 L454 156 L455 164 L57 224 Z" fill="url(#fdBridgeCenterGradient)"/>
+    <path d="M58 230 L455 170 L456 178 L59 238 Z" fill="url(#fdEmblemGradient)"/>
+    <g stroke="#004C8C" stroke-width="2.6">
+      <line x1="76" y1="220" x2="76" y2="234"/>
+      <line x1="94" y1="217" x2="94" y2="231"/>
+      <line x1="112" y1="215" x2="112" y2="229"/>
+      <line x1="130" y1="212" x2="130" y2="226"/>
+      <line x1="148" y1="209" x2="148" y2="223"/>
+      <line x1="166" y1="207" x2="166" y2="221"/>
+      <line x1="234" y1="196" x2="234" y2="210"/>
+      <line x1="252" y1="193" x2="252" y2="207"/>
+      <line x1="270" y1="191" x2="270" y2="205"/>
+      <line x1="288" y1="188" x2="288" y2="202"/>
+      <line x1="306" y1="185" x2="306" y2="199"/>
+      <line x1="324" y1="182" x2="324" y2="196"/>
+      <line x1="342" y1="180" x2="342" y2="194"/>
+      <line x1="360" y1="177" x2="360" y2="191"/>
+      <line x1="378" y1="174" x2="378" y2="188"/>
+      <line x1="396" y1="172" x2="396" y2="186"/>
+      <line x1="414" y1="169" x2="414" y2="183"/>
+      <line x1="432" y1="166" x2="432" y2="180"/>
+    </g>
+
+    <!-- 7 Siluetas ciudadanas en formación de arco (atrás -> adelante) -->
+    <!-- Par exterior (1 izq / 7 der) -->
+    <g stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round">
+      <circle cx="102" cy="248" r="15"/>
+      <path d="M68 332 C72 282 132 282 136 332 Z"/>
+      <circle cx="410" cy="232" r="15"/>
+      <path d="M376 316 C380 266 440 266 444 316 Z"/>
+    </g>
+    <g fill="url(#fdEmblemGradient)">
+      <circle cx="102" cy="248" r="15"/>
+      <path d="M68 332 C72 282 132 282 136 332 Z"/>
+      <circle cx="410" cy="232" r="15"/>
+      <path d="M376 316 C380 266 440 266 444 316 Z"/>
+    </g>
+
+    <!-- Par intermedio exterior (2 izq / 6 der) -->
+    <g stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round">
+      <circle cx="144" cy="260" r="17"/>
+      <path d="M104 348 C110 294 178 294 184 348 Z"/>
+      <circle cx="368" cy="248" r="17"/>
+      <path d="M328 336 C334 282 402 282 408 336 Z"/>
+    </g>
+    <g fill="url(#fdEmblemGradient)">
+      <circle cx="144" cy="260" r="17"/>
+      <path d="M104 348 C110 294 178 294 184 348 Z"/>
+      <circle cx="368" cy="248" r="17"/>
+      <path d="M328 336 C334 282 402 282 408 336 Z"/>
+    </g>
+
+    <!-- Par intermedio interior (3 izq / 5 der) -->
+    <g stroke="#FFFFFF" stroke-width="6.5" stroke-linejoin="round">
+      <circle cx="196" cy="272" r="19"/>
+      <path d="M148 364 C156 306 236 306 244 364 Z"/>
+      <circle cx="320" cy="266" r="19"/>
+      <path d="M272 358 C280 300 360 300 368 358 Z"/>
+    </g>
+    <g fill="url(#fdBridgeCenterGradient)">
+      <circle cx="196" cy="272" r="19"/>
+      <path d="M148 364 C156 306 236 306 244 364 Z"/>
+      <circle cx="320" cy="266" r="19"/>
+      <path d="M272 358 C280 300 360 300 368 358 Z"/>
+    </g>
+
+    <!-- Silueta central en primer plano (4) -->
+    <g stroke="#FFFFFF" stroke-width="7.5" stroke-linejoin="round">
+      <circle cx="256" cy="284" r="22"/>
+      <path d="M196 382 C208 320 304 320 316 382 Z"/>
+    </g>
+    <g fill="url(#fdBridgeCenterGradient)">
+      <circle cx="256" cy="284" r="22"/>
+      <path d="M196 382 C208 320 304 320 316 382 Z"/>
+    </g>
+
+    <!-- Aura blanca separadora bajo las manos -->
+    <path d="M56 266 C70 338 140 374 226 378 L256 384 L286 378 C372 374 442 326 456 246 L460 442 L52 442 Z" fill="#FFFFFF"/>
+
+    <!-- Mano protectora izquierda (palma + 4 dedos estilizados) -->
+    <path d="M56 276 C68 334 114 366 176 378 C202 383 226 385 236 390 C238 394 226 395 204 391 C222 397 238 402 240 406 C240 410 220 407 196 401 C216 409 234 415 236 419 C236 423 216 419 194 412 C210 420 224 426 226 430 C225 434 198 430 166 418 C114 398 76 364 56 306 Z" fill="url(#fdEmblemGradient)"/>
+    <path d="M52 292 C78 398 158 438 242 438 L242 446 L52 446 Z" fill="url(#fdEmblemGradient)"/>
+
+    <!-- Mano protectora derecha (palma + 4 dedos estilizados) -->
+    <path d="M456 254 C446 318 400 362 336 376 C310 382 286 385 276 390 C274 394 286 395 308 391 C290 397 274 402 272 406 C272 410 292 407 316 401 C296 409 278 415 276 419 C276 423 296 419 318 412 C302 420 288 426 286 430 C287 434 314 430 346 418 C398 398 436 356 456 288 Z" fill="url(#fdEmblemGradient)"/>
+    <path d="M460 276 C434 394 354 438 270 438 L270 446 L460 446 Z" fill="url(#fdEmblemGradient)"/>
+
+    <!-- Constelación central de 5 semillas entre las manos -->
+    <g fill="#003366">
+      <circle cx="250" cy="396" r="3.4"/>
+      <circle cx="246" cy="408" r="3.4"/>
+      <circle cx="254" cy="408" r="3.4"/>
+      <circle cx="264" cy="397" r="3.4"/>
+      <circle cx="264" cy="409" r="3.4"/>
+    </g>
+  </g>
+
+  <!-- Anillo exterior sólido -->
+  <circle cx="256" cy="236" r="198" stroke="url(#fdEmblemGradient)" stroke-width="11" fill="none"/>
+
+  <!-- Tipografía institucional inferior + arco dinámico -->
+  <text x="108" y="492" fill="#003366" font-family="Georgia, 'Times New Roman', serif" font-size="48" font-weight="700" letter-spacing="-0.5">Floripa</text>
+  <path d="M196 494 C264 474 344 476 412 494 C344 482 264 481 196 497 Z" fill="#004C8C"/>
+  <text x="166" y="542" fill="#003366" font-family="Inter, Arial, Helvetica, sans-serif" font-size="47" font-weight="700" letter-spacing="-0.6">Dignidade</text>
+</svg>

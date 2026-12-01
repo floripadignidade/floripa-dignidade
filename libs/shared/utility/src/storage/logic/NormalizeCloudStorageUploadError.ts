@@ -1,9 +1,9 @@
 /**
- * @section Storage Logic - Upload Error Normalizer (Atom)
+ * @file libs/shared/utility/src/storage/logic/NormalizeCloudStorageUploadError.ts
+ * @section Storage Logic - Upload Error Normalizer
  * @description Átomo encargado de traducir fallos ocurridos durante la carga binaria
  * hacia excepciones tipadas de dominio (`GlobalBaseException`), preservando instancias
- * existentes, clasificando cancelaciones por timeout como HTTP 504 y sanitizando URLs
- * para impedir filtración de parámetros sensibles.
+ * existentes, clasificando cancelaciones por timeout como HTTP 504 y sanitizando URLs.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.

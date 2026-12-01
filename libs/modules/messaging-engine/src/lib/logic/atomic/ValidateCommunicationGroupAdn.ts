@@ -1,34 +1,37 @@
 /**
- * @section Messaging Logic - Communication Group DNA Validator
- * @description Átomo encargado de verificar la integridad estructural del grupo.
- * Implementa el patrón Safe Parsing para asegurar el cumplimiento del contrato.
+ * @file libs/modules/messaging-engine/src/lib/logic/atomic/ValidateCommunicationGroupAdn.ts
+ * @section Messaging Logic - Communication Group Validator (Atom)
+ * @description Átomo encargado de validar la integridad estructural de un círculo de
+ * comunicación contra `CommunicationGroupSchema` mediante `safeParse`.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & High Performance.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { ValidationException } from '@floripa-dignidade/exceptions';
-import { CommunicationGroupSchema } from '../../schemas/CommunicationGroup.schema';
-import type { ICommunicationGroup } from '../../schemas/CommunicationGroup.schema';
+
+import {
+  CommunicationGroupSchema,
+  type ICommunicationGroup,
+} from '../../schemas/CommunicationGroup.schema';
 
 /**
- * Valida los datos propuestos para un grupo contra su esquema de ADN.
+ * Valida la carga útil de un círculo de comunicación contra `CommunicationGroupSchema`.
  *
- * @param unvalidatedPayload - Datos crudos a validar.
- * @returns {ICommunicationGroup} Datos validados y tipados.
- * @throws {ValidationException} Si el payload viola el contrato estructural.
+ * @param unvalidatedPayload - Datos crudos de entrada a validar.
+ * @returns {ICommunicationGroup} Objeto validado e inmutable.
+ * @throws {ValidationException} Si la carga útil incumple el contrato Zod.
  */
 export const ValidateCommunicationGroupAdn = (unvalidatedPayload: unknown): ICommunicationGroup => {
   const validationResult = CommunicationGroupSchema.safeParse(unvalidatedPayload);
 
   if (!validationResult.success) {
-    /**
-     * Transformamos los errores de Zod en una ValidationException con
-     * contexto forense para el Neural Sentinel.
-     */
-    throw new ValidationException('COMMUNICATION_GROUP_DNA_VIOLATION', {
-      intent: 'VALIDATE_GROUP_INTEGRITY',
-      validationDetails: validationResult.error.format(),
-      message: 'Los datos proporcionados no cumplen con el estándar del Action Hub.',
+    throw new ValidationException('COMMUNICATION_GROUP_CONTRACT_VIOLATION', {
+      intentLiteral: 'VALIDATE_GROUP_INTEGRITY',
+      validationIssuesCollection: validationResult.error.flatten(),
     });
   }
 

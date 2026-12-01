@@ -1,4 +1,5 @@
 /**
+ * @file libs/modules/newsletter/src/lib/schemas/NewsletterSubscriptionRequest.schema.ts
  * @section Newsletter Contracts - Subscription Request Schema
  * @description Define la estructura inmutable para la solicitud inicial de suscripción
  * ciudadana. Soporta múltiples canales de verificación Double Opt-In y consume el catálogo
@@ -15,8 +16,7 @@ import { DEFAULT_LOCALE_IDENTIFIER, SupportedLocaleSchema } from '@floripa-digni
 import { z } from 'zod';
 
 /**
- * @name SubscriptionVerificationChannelSchema
- * @description Canales físicos admitidos para despachar el código de confirmación Double Opt-In.
+ * Canales físicos admitidos para despachar el desafío de confirmación Double Opt-In.
  */
 export const SubscriptionVerificationChannelSchema = z
   .enum(['ELECTRONIC_MAIL', 'WHATSAPP_MESSAGE', 'SHORT_MESSAGE_SERVICE'])
@@ -27,14 +27,10 @@ export type ISubscriptionVerificationChannel = z.infer<
 >;
 
 /**
- * @name NewsletterSubscriptionRequestSchema
- * @description Validador perimetral para la solicitud de entrada al ecosistema informativo.
+ * Validador perimetral para la solicitud entrante de entrada al boletín ciudadano.
  */
 export const NewsletterSubscriptionRequestSchema = z
   .object({
-    /**
-     * Identificador de contacto (correo electrónico o teléfono en formato internacional E.164).
-     */
     communicationIdentifierLiteral: z
       .string()
       .trim()
@@ -53,6 +49,7 @@ export const NewsletterSubscriptionRequestSchema = z
       })
       .describe('Confirmación explícita de consentimiento para tratamiento de datos (LGPD).'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato inmutable de solicitud inicial de suscripción.');
 
 export type INewsletterSubscriptionRequest = z.infer<typeof NewsletterSubscriptionRequestSchema>;

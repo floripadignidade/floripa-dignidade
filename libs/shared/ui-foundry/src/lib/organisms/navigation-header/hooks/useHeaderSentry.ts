@@ -1,6 +1,7 @@
 'use client';
 
 /**
+ * @file libs/shared/ui-foundry/src/lib/organisms/navigation-header/hooks/useHeaderSentry.ts
  * @section Shared UI Foundry - Header Hardware Sentry Hook (Atom)
  * @description Hook sensorial encargado de monitorear el desplazamiento vertical (scroll)
  * mediante oyentes pasivos y administrar el estado de apertura del menú móvil.
@@ -22,6 +23,7 @@ import {
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
 /**
@@ -41,7 +43,14 @@ export interface IUseHeaderSentryResult {
 
 /** Umbral técnico en píxeles (40px) para activar el modo compacto del encabezado. */
 const SCROLL_ACTIVATION_THRESHOLD_PIXELS_QUANTITY = 40;
-const FALLBACK_SENSOR_MODULE_IDENTIFIER = 'HEADER_HARDWARE_SENTRY_HOOK' as ModuleIdentifier;
+
+const FALLBACK_SENSOR_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'HEADER_HARDWARE_SENTRY_HOOK',
+);
+
+const SENSORS_ACTIVATED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'HEADER_HARDWARE_SENSORS_ACTIVATED',
+);
 
 /**
  * Monitorea el scroll del navegador con listeners pasivos y gestiona el menú móvil.
@@ -81,7 +90,7 @@ export const useHeaderSentry = (moduleIdentifierLiteral: string): IUseHeaderSent
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'INFO',
         moduleIdentifierLiteral: validatedModuleIdentifier,
-        operationCodeLiteral: 'HEADER_HARDWARE_SENSORS_ACTIVATED' as OperationCode,
+        operationCodeLiteral: SENSORS_ACTIVATED_OPERATION_CODE,
         correlationIdentifier: GenerateCorrelationIdentifier(),
         messageContentLiteral: 'Vigilancia de scroll e interfaz móvil inicializada con éxito.',
         semanticIntentTag: 'UI_SENSOR_VINCULATION',

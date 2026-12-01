@@ -1,39 +1,38 @@
 /**
+ * @file libs/engines/health-monitor/src/lib/logic/atomic/ClassifyInfrastructureHealth.ts
  * @section Health Monitor - Health Classification Atom
  * @description Átomo de lógica pura encargado de determinar el estado categórico
- * de un servicio basándose en su disponibilidad y latencia observada.
+ * de un servicio basándose en su disponibilidad física y umbral configurable de latencia.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & Pure Logic.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import type { HealthStatus } from '../../schemas/HealthStatus.schema';
+import { DEFAULT_DEGRADED_LATENCY_THRESHOLD_IN_MILLISECONDS_QUANTITY } from './schemas/MonitorInfrastructureService.schema';
 
 /**
- * @constant MAXIMUM_NOMINAL_LATENCY_MILLISECONDS_QUANTITY
- * Umbral técnico para considerar un servicio como degradado (SRE Standard).
- */
-const MAXIMUM_NOMINAL_LATENCY_MILLISECONDS_QUANTITY = 500;
-
-/**
- * Resuelve el estado de salud del hardware o servicio externo.
+ * Resuelve el estado ontológico de salud de un servicio interno o externo.
  *
- * @param isServiceAvailableBoolean - Indica si la acción finalizó sin colapso.
- * @param latencyInMillisecondsQuantity - Tiempo de respuesta capturado.
- * @returns {HealthStatus} UP | DEGRADED | DOWN.
+ * @param isServiceAvailableBoolean - Indica si la sonda finalizó sin errores ni timeout.
+ * @param latencyInMillisecondsQuantity - Tiempo de respuesta medido en milisegundos.
+ * @param degradedLatencyThresholdInMillisecondsQuantity - Umbral máximo nominal (por defecto `500 ms`).
+ * @returns {HealthStatus} `'UP' | 'DEGRADED' | 'DOWN'`.
  */
 export const ClassifyInfrastructureHealth = (
   isServiceAvailableBoolean: boolean,
   latencyInMillisecondsQuantity: number,
+  degradedLatencyThresholdInMillisecondsQuantity: number = DEFAULT_DEGRADED_LATENCY_THRESHOLD_IN_MILLISECONDS_QUANTITY,
 ): HealthStatus => {
-  // 1. Prioridad: Disponibilidad física
   if (!isServiceAvailableBoolean) {
     return 'DOWN';
   }
 
-  // 2. Evaluación de rendimiento (SRE Performance Gate)
   const isDegradedBoolean =
-    latencyInMillisecondsQuantity > MAXIMUM_NOMINAL_LATENCY_MILLISECONDS_QUANTITY;
+    latencyInMillisecondsQuantity > degradedLatencyThresholdInMillisecondsQuantity;
 
   return isDegradedBoolean ? 'DEGRADED' : 'UP';
 };

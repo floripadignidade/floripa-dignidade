@@ -1,14 +1,15 @@
 /**
- * @section CMS Infrastructure - Sovereign Path Resolver
+ * @file apps/content-manager-system/src/utility/pathUtility.ts
+ * @section CMS Infrastructure - Path Resolver
  * @description Proporciona capacidades de resolución de rutas absolutas para el
- * ecosistema de gestión de contenidos. Garantiza la interoperabilidad total
- * entre sistemas de archivos (Windows/Linux), permitiendo que Payload CMS
- * genere artefactos (tipos, schemas) de forma segura en Vercel.
+ * ecosistema de gestión de contenidos, garantizando interoperabilidad multiplataforma
+ * (Windows/Linux) en la generación de tipos y artefactos de Payload CMS.
  *
- * Protocolo OEDP-V16.0 - High Performance & Cross-Platform Stability.
- * Saneamiento: Alineación léxica con 'path.resolve' y blindaje de CWD.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Portabilidad).
  *
- * @author Super AI Orchestrator - Floripa Dignidade
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import path from 'node:path';
@@ -18,14 +19,7 @@ import path from 'node:path';
  * normalizada para el sistema operativo anfitrión.
  *
  * @param pathSegmentsCollection - Lista de directorios, subdirectorios o archivos.
- * @returns {string} Ruta absoluta purificada y validada.
+ * @returns {string} Ruta absoluta normalizada.
  */
-export const ResolveAbsoluteSovereignPath = (...pathSegmentsCollection: string[]): string => {
-  /**
-   * @section Lógica de Resolución
-   * Se utiliza 'path.resolve' para garantizar que la salida sea siempre
-   * una ruta completa desde la raíz del sistema de archivos, esencial
-   * para la emisión de tipos de Payload CMS.
-   */
-  return path.resolve(...pathSegmentsCollection);
-};
+export const ResolveAbsolutePath = (...pathSegmentsCollection: string[]): string =>
+  path.resolve(...pathSegmentsCollection);

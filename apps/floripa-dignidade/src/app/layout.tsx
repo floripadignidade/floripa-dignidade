@@ -1,79 +1,98 @@
 /**
- * @section Application Shell - Root Structural Layout
- * @description Carcasa HTML5 raíz del portal ciudadano Floripa Dignidade.
- * Inyecta estilos globales, variables tipográficas institucionales (`Inter` / `Lexend`),
- * metadatos PWA/SEO y el guardián de conectividad de cliente (`PersistenceGuardian`),
- * delegando la navegación localizada en `[locale]/layout.tsx` para evitar cabeceras duplicadas.
+ * @file apps/floripa-dignidade/src/app/layout.tsx
+ * @section Application Shell - Root Layout
+ * @description Carcasa raíz global del portal Floripa Dignidade. Resuelve dinámicamente
+ * `lang` y dirección `dir` (`ltr`/`rtl`) a partir de `x-floripa-active-locale` y del
+ * catálogo SSOT (`SUPPORTED_LOCALES_REGISTRY`), inyecta fuentes `Inter`/`Lexend` y
+ * envuelve el árbol en `PersistenceGuardian` sin bloquear el hilo principal.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0025 / ADR 0029 / ADR 0030).
- * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010 (Rendimiento y Disponibilidad).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React from 'react';
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
+import type { ReactNode } from 'react';
 
 import {
-  ACTIVE_LOCALES_ENTRIES_COLLECTION,
   DEFAULT_LOCALE_IDENTIFIER,
+  SUPPORTED_LOCALES_REGISTRY,
+  SupportedLocaleSchema,
 } from '@floripa-dignidade/contracts';
 import { PersistenceGuardian } from '@floripa-dignidade/shared-state-store';
 
-import './global.css';
 import { institutionalDisplayFontInstance, institutionalSansFontInstance } from './fonts';
-
-export const metadata: Metadata = {
-  title: {
-    template: '%s | Floripa Dignidade',
-    default: 'Floripa Dignidade | Defesa dos Direitos Humanos e Cidadania',
-  },
-  description:
-    'Plataforma cidadã de transparência orçamentária e direitos humanos em Florianópolis.',
-  icons: {
-    icon: '/brand/favicon.ico',
-    apple: '/brand/pwa/apple-touch-icon.png',
-  },
-  manifest: '/manifest.webmanifest',
-};
+import './global.css';
 
 export const viewport: Viewport = {
   themeColor: '#003366',
   width: 'device-width',
   initialScale: 1,
+  maximumScale: 5,
 };
 
-interface IRootLayoutProperties {
-  readonly children: React.ReactNode;
-}
+export const metadata: Metadata = {
+  title: {
+    template: '%s | Floripa Dignidade',
+    default: 'Floripa Dignidade — Transparência e Direitos Humanos',
+  },
+  description:
+    'Plataforma cívica de defesa dos direitos humanos, fiscalização do orçamento público e transparência ativa em Florianópolis.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: [
+      { url: '/brand/favicon.ico' },
+      { url: '/brand/favicon/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/brand/favicon/favicon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [{ url: '/brand/pwa/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'Floripa Dignidade',
+    images: [{ url: '/meta/opengraph-image.png', width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: ['/meta/twitter-image.png'],
+  },
+};
 
-const defaultLocaleMetadataEntry = ACTIVE_LOCALES_ENTRIES_COLLECTION.find(
-  (localeEntrySnapshot) => localeEntrySnapshot.localeCodeLiteral === DEFAULT_LOCALE_IDENTIFIER,
+const TEXT_DIRECTION_BY_LOCALE_MAP: ReadonlyMap<string, 'ltr' | 'rtl'> = new Map<
+  string,
+  'ltr' | 'rtl'
+>(
+  SUPPORTED_LOCALES_REGISTRY.map((localeEntry) => [
+    localeEntry.localeCodeLiteral,
+    localeEntry.textDirectionLiteral,
+  ]),
 );
 
-const defaultTextDirectionLiteral = defaultLocaleMetadataEntry?.textDirectionLiteral ?? 'ltr';
-
 /**
- * Envuelve el árbol completo del portal con la estructura HTML5 base e hidratación resiliente.
- *
- * @param propertiesSnapshot - Nodos hijos inyectados por Next.js App Router.
- * @returns {React.JSX.Element} Documento HTML5 raíz libre de bloqueos y duplicidad de header.
+ * Shell HTML raíz dinámico con atributos `lang` y `dir` sincronizados con el idioma activo.
  */
-export default function RootLayout(propertiesSnapshot: IRootLayoutProperties): React.JSX.Element {
-  const { children } = propertiesSnapshot;
+export default async function RootLayout({ children }: { readonly children: ReactNode }) {
+  const requestHeadersSnapshot = await headers();
+  const localeHeaderCandidate = requestHeadersSnapshot.get('x-floripa-active-locale');
+  const localeValidation = SupportedLocaleSchema.safeParse(localeHeaderCandidate);
+  const resolvedLocaleIdentifier = localeValidation.success
+    ? localeValidation.data
+    : DEFAULT_LOCALE_IDENTIFIER;
+
+  const resolvedTextDirectionLiteral =
+    TEXT_DIRECTION_BY_LOCALE_MAP.get(resolvedLocaleIdentifier) ?? 'ltr';
 
   return (
     <html
-      lang={DEFAULT_LOCALE_IDENTIFIER}
-      dir={defaultTextDirectionLiteral}
-      suppressHydrationWarning
-      className={`${institutionalSansFontInstance.variable} ${institutionalDisplayFontInstance.variable}`}
+      lang={resolvedLocaleIdentifier}
+      dir={resolvedTextDirectionLiteral}
+      className={`${institutionalSansFontInstance.variable} ${institutionalDisplayFontInstance.variable} scroll-smooth antialiased`}
     >
-      <body className="antialiased min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-        <PersistenceGuardian>
-          <div className="flex-grow flex flex-col">{children}</div>
-        </PersistenceGuardian>
+      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-amber-500 selection:text-white">
+        <PersistenceGuardian>{children}</PersistenceGuardian>
       </body>
     </html>
   );

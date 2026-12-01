@@ -1,122 +1,151 @@
 /**
+ * @file libs/modules/territorial-engine/src/lib/logic/SyncFlorianopolisTerritorialData.ts
  * @section Territorial Logic - Florianópolis Synchronization Orchestrator (Master)
- * @description Orquestador supremo encargado de la actualización de la base maestra
- * de territorios. Coordina el enjambre de átomos para la captura (IBGE),
- * normalización resiliente y persistencia cloud (Supabase).
+ * @description Orquestador principal encargado de actualizar la base maestra territorial
+ * (`public.territorial_master_data`), coordinando captura IBGE, normalización por lotes,
+ * persistencia idempotente y preservación de `GlobalBaseException` sin reportes duplicados.
  *
- * Protocolo OEDP-V17.0 - Swarm Intelligence & High Performance SRE.
- * SANEADO Zenith: Reducción drástica de complejidad ciclomática (< 5),
- * cumplimiento de Prosa ISO (Zero Abbreviations) y Rutas Limpias.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad y Resiliencia).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import { GlobalBaseException, InternalSystemException } from '@floripa-dignidade/exceptions';
 import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { InternalSystemException } from '@floripa-dignidade/exceptions';
-
-/* 1. ADN Estructural y Tipos Nominales (Verbatim Module Syntax) */
-import type { TTerritorialTechnicalIdentifier } from '../schemas/TerritorialEntity.schema';
-
-/* 2. Enjambre Atómico de Ejecución (Internal Swarm - Clean Paths) */
+import { ResolveTerritorialDictionary } from '../i18n/ResolveTerritorialDictionary';
+import {
+  TerritorialTechnicalIdentifierSchema,
+  type TTerritorialTechnicalIdentifier,
+} from '../schemas/TerritorialEntity.schema';
 import { FetchIbgeDistricts } from './atomic/FetchIbgeDistricts';
-import { ProcessTerritorialBatch } from './atomic/ProcessTerritorialBatch';
 import { PersistTerritorialEntitiesToCloud } from './atomic/PersistTerritorialEntitiesToCloud';
+import { ProcessTerritorialBatch } from './atomic/ProcessTerritorialBatch';
 
-/** Identificador técnico del orquestador para el Neural Sentinel. */
-const ORCHESTRATOR_IDENTIFIER = 'TERRITORIAL_SYNC_ORCHESTRATOR';
+const ORCHESTRATOR_IDENTIFIER = ModuleIdentifierSchema.parse('TERRITORIAL_SYNC_ORCHESTRATOR');
+const SYNC_TRACE_OPERATION_CODE = OperationCodeSchema.parse(
+  'EXECUTE_FULL_TERRITORIAL_SYNC_PIPELINE',
+);
+const SYNC_NOMINAL_OPERATION_CODE = OperationCodeSchema.parse('SYNC_NOMINAL_SUCCESS');
+const SYNC_PARTIAL_OPERATION_CODE = OperationCodeSchema.parse('SYNC_PARTIALLY_COMPLETED');
+const SYNC_COLLAPSE_OPERATION_CODE = OperationCodeSchema.parse(
+  'TERRITORIAL_SYNC_PIPELINE_COLLAPSE',
+);
+
+const FLORIANOPOLIS_MUNICIPALITY_ID: TTerritorialTechnicalIdentifier =
+  TerritorialTechnicalIdentifierSchema.parse('4205407');
+
+const handleTerritorialSyncFailureAction = (
+  caughtExecutionError: unknown,
+  correlationIdentifier: CorrelationIdentifier,
+): GlobalBaseException => {
+  if (caughtExecutionError instanceof GlobalBaseException) {
+    return caughtExecutionError;
+  }
+
+  const originalErrorLiteral =
+    caughtExecutionError instanceof Error
+      ? caughtExecutionError.message
+      : 'UNKNOWN_ORCHESTRATION_FAULT';
+
+  const systemException = new InternalSystemException(
+    'COLAPSO_EN_PIPELINE_DE_SINCRONIZACION_TERRITORIAL',
+    {
+      originalErrorLiteral,
+      correlationIdentifier,
+    },
+  );
+
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'CRITICAL',
+    moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
+    operationCodeLiteral: SYNC_COLLAPSE_OPERATION_CODE,
+    correlationIdentifier,
+    messageContentLiteral: 'Fallo no controlado en la orquestación de sincronización territorial.',
+    semanticIntentTag: 'INFRASTRUCTURE_PIPELINE_FAULT',
+    contextMetadataSnapshot: Object.freeze({
+      originalErrorLiteral,
+      operationalErrorCodeLiteral: systemException.operationalErrorCodeLiteral,
+    }),
+  });
+
+  ReportForensicException(systemException, correlationIdentifier);
+  return systemException;
+};
 
 /**
- * Identificador físico del Municipio de Florianópolis según el IBGE.
- * 🛡️ SANEADO Zenith: Sellado de marca nominal para integridad del Grafo.
- */
-const FLORIANOPOLIS_MUNICIPALITY_ID = '4205407' as TTerritorialTechnicalIdentifier;
-
-/**
- * Ejecuta el ciclo completo de sincronización territorial de la capital.
- * Implementa una estrategia de despacho coordinado: Fetch -> Swarm Process -> Persist.
+ * Ejecuta el ciclo completo de sincronización territorial para el municipio de Florianópolis.
  *
- * @returns {Promise<void>} Operación resuelta tras el volcado exitoso en la nube.
- * @throws {InternalSystemException} Si ocurre un colapso catastrófico en el pipeline.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional de trazabilidad.
+ * @param localeIdentifier - Código BCP 47 opcional para mensajes localizados.
  */
-export const SyncFlorianopolisTerritorialData = async (): Promise<void> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+export const SyncFlorianopolisTerritorialData = async (
+  correlationIdentifierFallback?: string,
+  localeIdentifier?: string,
+): Promise<void> => {
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
+  const dictionarySnapshot = ResolveTerritorialDictionary(localeIdentifier);
 
   return await TraceExecutionTime(
     ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_FULL_TERRITORIAL_SYNC_PIPELINE',
+    SYNC_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
+    async (): Promise<void> => {
       try {
-        // --- FASE 1: CAPTURA (I/O Externo) ---
-        const rawIbgeDistrictsCollection = await FetchIbgeDistricts(correlationIdentifier);
+        const rawIbgeDistrictsCollection = await FetchIbgeDistricts(
+          correlationIdentifier,
+          localeIdentifier,
+        );
 
-        // --- FASE 2: PROCESAMIENTO EN ENJAMBRE (Delegación Atómica) ---
-        /**
-         * Delegamos la iteración y el control de errores individuales al átomo
-         * 'ProcessTerritorialBatch', manteniendo este orquestador libre de ramificaciones.
-         */
         const { normalizedEntitiesCollection, failedRecordsCountQuantity } =
           ProcessTerritorialBatch(
             rawIbgeDistrictsCollection,
             FLORIANOPOLIS_MUNICIPALITY_ID,
             correlationIdentifier,
+            localeIdentifier,
           );
 
-        // --- FASE 3: PERSISTENCIA (Cloud Ledger Write) ---
         const hasDataToSyncBoolean = normalizedEntitiesCollection.length > 0;
-
         if (hasDataToSyncBoolean) {
           await PersistTerritorialEntitiesToCloud(
             normalizedEntitiesCollection,
             correlationIdentifier,
+            localeIdentifier,
           );
         }
 
-        // --- FASE 4: REPORTE DE CIERRE Y MÉTRICAS SRE (Visibility) ---
         const isPartiallySuccessfulBoolean = failedRecordsCountQuantity > 0;
 
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: isPartiallySuccessfulBoolean ? 'WARNING' : 'INFO',
           moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
           operationCodeLiteral: isPartiallySuccessfulBoolean
-            ? 'SYNC_PARTIALLY_COMPLETED'
-            : 'SYNC_NOMINAL_SUCCESS',
+            ? SYNC_PARTIAL_OPERATION_CODE
+            : SYNC_NOMINAL_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral: 'TERRITORIAL.LOGS.SYNC_NOMINAL',
+          messageContentLiteral: dictionarySnapshot.logs.SYNC_NOMINAL,
           semanticIntentTag: 'TERRITORIAL_DATA_SYNC_COMPLETE',
-          contextMetadataSnapshot: {
+          contextMetadataSnapshot: Object.freeze({
             totalAttemptedQuantity: rawIbgeDistrictsCollection.length,
             successfulRecordsQuantity: normalizedEntitiesCollection.length,
             failedRecordsQuantity: failedRecordsCountQuantity,
             isPersistenceExecutedBoolean: hasDataToSyncBoolean,
-          },
+          }),
         });
-      } catch (caughtError: unknown) {
-        // --- FASE 5: GESTIÓN FORENSE DE COLAPSO (Resilience Layer) ---
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : 'UNKNOWN_ORCHESTRATION_FAULT';
-
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'TERRITORIAL_SYNC_PIPELINE_COLLAPSE',
-          correlationIdentifier,
-          messageContentLiteral:
-            'Fallo catastrófico en la orquestación de sincronización territorial.',
-          semanticIntentTag: 'INFRASTRUCTURE_PIPELINE_FAULT',
-          contextMetadataSnapshot: { errorTraceLiteral: errorDescriptionLiteral },
-        });
-
-        throw new InternalSystemException('COLAPSO_EN_PIPELINE_DE_SINCRONIZACION_TERRITORIAL', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier,
-        });
+      } catch (caughtExecutionError: unknown) {
+        throw handleTerritorialSyncFailureAction(caughtExecutionError, correlationIdentifier);
       }
     },
   );

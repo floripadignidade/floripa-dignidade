@@ -1,6 +1,7 @@
 /**
- * @section Shared State Store - Governance, Cache and Resilience Schemas (Atom)
- * @description Define los contratos Zod inmutables para democracia líquida, caché de
+ * @file libs/shared/state-store/src/lib/schemas/atoms/GovernanceAndResilienceState.schema.ts
+ * @section Shared State Store - Governance, Cache and Resilience Schemas
+ * @description Define los contratos Zod inmutables para delegación de voto, caché de
  * indicadores de impacto (anti-CLS), sincronización offline y recuperación de borradores (ADR 0025).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).

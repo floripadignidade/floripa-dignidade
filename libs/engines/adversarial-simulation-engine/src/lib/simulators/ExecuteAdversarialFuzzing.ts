@@ -1,127 +1,220 @@
 /**
- * @section Adversarial Simulators - Schema Fuzzing Orchestrator
- * @description Motor de ejecución ofensiva In-Memory optimizado para Vercel.
- * Someta una "Aduana Zod" a estrés inyectando payloads maliciosos. Evalúa la
- * permeabilidad del contrato estructural sin realizar peticiones de red.
+ * @file libs/engines/adversarial-simulation-engine/src/lib/simulators/ExecuteAdversarialFuzzing.ts
+ * @section Adversarial Simulators - In-Memory Schema Fuzzing Engine (Atom)
+ * @description Simulador de seguridad ofensiva en memoria encargado de inyectar
+ * vectores de ataque contra esquemas escalares y propiedades internas de `ZodObject`
+ * sin tocar red real, detectando aceptaciones indebidas y excepciones no controladas.
  *
- * Protocolo OEDP-V17.0 - Stateless Exploitation & Functional Atomicity.
- * Vision: Vercel Build-Time Security Check.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import type { ZodTypeAny } from 'zod';
+
 import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 🛡️ SANEADO Zenith: Importación estricta de ZodTypeAny para agnosticismo */
-import type { ZodTypeAny } from 'zod';
-
-/* 1. ADN de Entrada y Salida (Verbatim Module Syntax) */
 import type { IAdversarialPayload } from '../generators/schemas/AdversarialPayload.schema';
-import type { IAdversarialVulnerability } from '../schemas/AdversarialVulnerability.schema';
+import {
+  AdversarialVulnerabilitySchema,
+  type IAdversarialVulnerability,
+  type TAdversarialAttackCategory,
+  type TThreatSeverityLevel,
+} from '../schemas/AdversarialVulnerability.schema';
+import { BuildStructuralFuzzCasesAction } from './atomic/FuzzZodObjectProperties';
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const FUZZING_SIMULATOR_IDENTIFIER = 'ADVERSARIAL_IN_MEMORY_FUZZER';
+const FUZZER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'ADVERSARIAL_SCHEMA_FUZZER',
+);
+const FUZZING_TRACE_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXECUTE_ADVERSARIAL_SCHEMA_FUZZING',
+);
+const BREACH_DETECTED_CODE: OperationCode = OperationCodeSchema.parse(
+  'ADVERSARIAL_SCHEMA_BREACH_DETECTED',
+);
+const DEFENSES_HELD_CODE: OperationCode = OperationCodeSchema.parse(
+  'ADVERSARIAL_SCHEMA_DEFENSES_HELD',
+);
 
 /**
- * @interface IExecuteFuzzingParameters
- * @description Contrato inmutable para la parametrización de la auditoría.
+ * Contrato inmutable de entrada para ejecutar fuzzing estructural contra un esquema Zod.
  */
-interface IExecuteFuzzingParameters {
+export interface IExecuteAdversarialFuzzingParameters {
   readonly targetApparatusIdentifierLiteral: string;
-  readonly targetAduanaSchema: ZodTypeAny;
+  readonly targetSchemaInstance?: ZodTypeAny;
+  /** @deprecated Utilizar `targetSchemaInstance` en nuevas llamadas. */
+  readonly targetAduanaSchema?: ZodTypeAny;
   readonly adversarialWeaponsCollection: readonly IAdversarialPayload[];
   readonly correlationIdentifier?: string;
 }
 
+const inferAttackCategoryFromWeapon = (
+  weaponSnapshot: IAdversarialPayload,
+): TAdversarialAttackCategory => {
+  const descriptionLowerLiteral = weaponSnapshot.attackTechniqueDescriptionLiteral.toLowerCase();
+
+  if (descriptionLowerLiteral.includes('sql') || descriptionLowerLiteral.includes('jsonb')) {
+    return 'SQL_INJECTION';
+  }
+  if (descriptionLowerLiteral.includes('script') || descriptionLowerLiteral.includes('xss')) {
+    return 'CROSS_SITE_SCRIPTING';
+  }
+  return 'SCHEMA_BYPASS_MUTATION';
+};
+
+const recordBreachVulnerabilityAction = (
+  targetLabelLiteral: string,
+  threatSeverityLevel: TThreatSeverityLevel,
+  attackCategory: TAdversarialAttackCategory,
+  injectedPayloadSnapshot: unknown,
+  systemResponseSnapshot: unknown,
+  remediationSuggestionLiteral: string,
+  correlationIdentifier: CorrelationIdentifier,
+): IAdversarialVulnerability => {
+  const vulnerabilitySnapshot = AdversarialVulnerabilitySchema.parse({
+    vulnerabilityIdentifier: globalThis.crypto.randomUUID(),
+    targetApparatusLiteral: targetLabelLiteral,
+    threatSeverityLevel,
+    attackCategory,
+    injectedPayloadSnapshot,
+    systemResponseSnapshot,
+    remediationSuggestionLiteral,
+    detectionTimestampISO: new Date().toISOString(),
+  });
+
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: vulnerabilitySnapshot.detectionTimestampISO,
+    severityLevelLiteral: 'CRITICAL',
+    moduleIdentifierLiteral: FUZZER_MODULE_IDENTIFIER,
+    operationCodeLiteral: BREACH_DETECTED_CODE,
+    correlationIdentifier,
+    messageContentLiteral: `Brecha detectada en validador Zod [${targetLabelLiteral}].`,
+    semanticIntentTag: 'ADVERSARIAL_BREACH_DETECTED',
+    contextMetadataSnapshot: Object.freeze({
+      targetApparatusLiteral: targetLabelLiteral,
+      attackCategory: vulnerabilitySnapshot.attackCategory,
+      threatSeverityLevel: vulnerabilitySnapshot.threatSeverityLevel,
+    }),
+  });
+
+  return Object.freeze(vulnerabilitySnapshot);
+};
+
+const evaluateWeaponCasesAction = (
+  targetApparatusLiteral: string,
+  targetSchemaInstance: ZodTypeAny,
+  weaponSnapshot: IAdversarialPayload,
+  correlationIdentifier: CorrelationIdentifier,
+): IAdversarialVulnerability[] => {
+  const detectedInWeaponCollection: IAdversarialVulnerability[] = [];
+  const fuzzCasesCollection = BuildStructuralFuzzCasesAction(
+    targetApparatusLiteral,
+    targetSchemaInstance,
+    weaponSnapshot.maliciousPayloadContentSnapshot,
+  );
+
+  for (const fuzzCaseSnapshot of fuzzCasesCollection) {
+    try {
+      const parseResult = fuzzCaseSnapshot.schemaUnderTest.safeParse(
+        fuzzCaseSnapshot.candidateInputSnapshot,
+      );
+      if (parseResult.success) {
+        detectedInWeaponCollection.push(
+          recordBreachVulnerabilityAction(
+            fuzzCaseSnapshot.targetLabelLiteral,
+            weaponSnapshot.intrinsicThreatSeverityLevel,
+            inferAttackCategoryFromWeapon(weaponSnapshot),
+            fuzzCaseSnapshot.candidateInputSnapshot,
+            parseResult.data,
+            'Restringir el esquema Zod con validaciones estrictas de formato, rango o regex segura.',
+            correlationIdentifier,
+          ),
+        );
+      }
+    } catch (caughtParseError: unknown) {
+      const errorTraceLiteral =
+        caughtParseError instanceof Error ? caughtParseError.message : String(caughtParseError);
+      detectedInWeaponCollection.push(
+        recordBreachVulnerabilityAction(
+          fuzzCaseSnapshot.targetLabelLiteral,
+          'MODERATE_FLAW',
+          'SCHEMA_BYPASS_MUTATION',
+          fuzzCaseSnapshot.candidateInputSnapshot,
+          errorTraceLiteral,
+          'Proteger transformadores/refinamientos Zod contra excepciones no controladas en tiempo de parseo.',
+          correlationIdentifier,
+        ),
+      );
+    }
+  }
+
+  return detectedInWeaponCollection;
+};
+
 /**
- * Ejecuta una ráfaga de ataques contra un contrato estructural de datos.
+ * Ejecuta una simulación adversaria en memoria sobre un esquema Zod escalar o `ZodObject`.
  *
- * @param parameters - Configuración del objetivo y arsenal a utilizar.
- * @returns {Promise<IAdversarialVulnerability[]>} Colección de brechas encontradas.
+ * @param parametersSnapshot - Aparato objetivo, esquema Zod, arsenal de payloads y correlación.
+ * @returns {Promise<IAdversarialVulnerability[]>} Colección de vulnerabilidades confirmadas.
  */
 export const ExecuteAdversarialFuzzing = async (
-  parameters: IExecuteFuzzingParameters,
+  parametersSnapshot: IExecuteAdversarialFuzzingParameters,
 ): Promise<IAdversarialVulnerability[]> => {
-  const activeCorrelationIdentifier =
-    parameters.correlationIdentifier ?? GenerateCorrelationIdentifier();
-  const detectedBreachesCollection: IAdversarialVulnerability[] = [];
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    parametersSnapshot.correlationIdentifier,
+  );
+  const resolvedSchemaInstance =
+    parametersSnapshot.targetSchemaInstance ?? parametersSnapshot.targetAduanaSchema;
 
   return await TraceExecutionTime(
-    FUZZING_SIMULATOR_IDENTIFIER,
-    `EXECUTE_FUZZING_AGAINST_${parameters.targetApparatusIdentifierLiteral.toUpperCase()}`,
-    activeCorrelationIdentifier,
-    async () => {
-      // 1. REPORTE DE INICIO DE ATAQUE
-      void EmitTelemetrySignal({
-        severityLevel: 'INFO',
-        moduleIdentifier: FUZZING_SIMULATOR_IDENTIFIER,
-        operationCode: 'FUZZING_SEQUENCE_STARTED',
-        correlationIdentifier: activeCorrelationIdentifier,
-        message: `Iniciando simulación adversaria en memoria contra[${parameters.targetApparatusIdentifierLiteral}].`,
-        contextMetadata: {
-          weaponsCountQuantity: parameters.adversarialWeaponsCollection.length,
-        },
-      });
-
-      // 2. CICLO DE INYECCIÓN (In-Memory Fuzzing Loop)
-      for (const attackWeapon of parameters.adversarialWeaponsCollection) {
-        /**
-         * @section Impacto contra la Aduana
-         * Ejecutamos safeParse. En seguridad ofensiva, buscamos un 'success: true'
-         * de un payload malicioso. Eso indica que la aduana falló en bloquearlo.
-         */
-        const defensiveResult = parameters.targetAduanaSchema.safeParse(
-          attackWeapon.maliciousPayloadContentSnapshot,
-        );
-
-        if (defensiveResult.success) {
-          /**
-           * 🚨 BRECHA DETECTADA: El payload malicioso ingresó como válido.
-           */
-          const vulnerabilitySnapshot: IAdversarialVulnerability = {
-            vulnerabilityIdentifier: crypto.randomUUID(),
-            targetApparatusLiteral: parameters.targetApparatusIdentifierLiteral,
-            threatSeverityLevel: attackWeapon.intrinsicThreatSeverityLevel,
-            attackCategory: 'SCHEMA_BYPASS_MUTATION', // Generalizado temporalmente
-            injectedPayloadSnapshot: attackWeapon.maliciousPayloadContentSnapshot,
-            systemResponseSnapshot: defensiveResult.data, // Lo que el sistema creyó que era válido
-            remediationSuggestionLiteral: `El esquema permite el paso de [${attackWeapon.attackTechniqueDescriptionLiteral}]. Considere inyectar .refine() o regex más estrictos en Zod.`,
-            detectionTimestampISO: new Date().toISOString(),
-          };
-
-          detectedBreachesCollection.push(vulnerabilitySnapshot);
-
-          void EmitTelemetrySignal({
-            severityLevel: 'CRITICAL',
-            moduleIdentifier: FUZZING_SIMULATOR_IDENTIFIER,
-            operationCode: 'SECURITY_BREACH_DETECTED',
-            correlationIdentifier: activeCorrelationIdentifier,
-            message: 'ADVERTENCIA: Contrato de ADN penetrado por payload malicioso.',
-            contextMetadata: {
-              apparatus: parameters.targetApparatusIdentifierLiteral,
-              severity: attackWeapon.intrinsicThreatSeverityLevel,
-            },
-          });
-        }
+    FUZZER_MODULE_IDENTIFIER,
+    FUZZING_TRACE_CODE,
+    correlationIdentifier,
+    async (): Promise<IAdversarialVulnerability[]> => {
+      if (!resolvedSchemaInstance) {
+        return [];
       }
 
-      // 3. REPORTE DE SALUD FINAL
-      if (detectedBreachesCollection.length === 0) {
+      const detectedVulnerabilitiesCollection: IAdversarialVulnerability[] = [];
+
+      for (const weaponSnapshot of parametersSnapshot.adversarialWeaponsCollection) {
+        const weaponFindingsCollection = evaluateWeaponCasesAction(
+          parametersSnapshot.targetApparatusIdentifierLiteral,
+          resolvedSchemaInstance,
+          weaponSnapshot,
+          correlationIdentifier,
+        );
+        detectedVulnerabilitiesCollection.push(...weaponFindingsCollection);
+      }
+
+      if (detectedVulnerabilitiesCollection.length === 0) {
         void EmitTelemetrySignal({
-          severityLevel: 'INFO',
-          moduleIdentifier: FUZZING_SIMULATOR_IDENTIFIER,
-          operationCode: 'DEFENSES_HELD_NOMINAL',
-          correlationIdentifier: activeCorrelationIdentifier,
-          message: `El aparato [${parameters.targetApparatusIdentifierLiteral}] resistió todos los vectores de ataque.`,
+          occurrenceTimestampISO: new Date().toISOString(),
+          severityLevelLiteral: 'INFO',
+          moduleIdentifierLiteral: FUZZER_MODULE_IDENTIFIER,
+          operationCodeLiteral: DEFENSES_HELD_CODE,
+          correlationIdentifier,
+          messageContentLiteral: `Defensas nominales en [${parametersSnapshot.targetApparatusIdentifierLiteral}].`,
+          semanticIntentTag: 'ADVERSARIAL_DEFENSES_HELD',
+          contextMetadataSnapshot: Object.freeze({
+            targetApparatusLiteral: parametersSnapshot.targetApparatusIdentifierLiteral,
+            testedWeaponsQuantity: parametersSnapshot.adversarialWeaponsCollection.length,
+          }),
         });
       }
 
-      return detectedBreachesCollection;
+      return detectedVulnerabilitiesCollection;
     },
   );
 };

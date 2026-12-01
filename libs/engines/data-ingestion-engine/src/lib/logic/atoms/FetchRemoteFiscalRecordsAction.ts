@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/data-ingestion-engine/src/lib/logic/atoms/FetchRemoteFiscalRecordsAction.ts
  * @section Data Ingestion - Municipal HTTP Data Client (Atom)
  * @description Átomo de red encargado de consultar el endpoint de datos abiertos
  * municipal con timeout preventivo (SRE) y conmutación automática al baseline certificado.
@@ -12,23 +13,66 @@
 
 import {
   EmitTelemetrySignal,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
+import { GetCertifiedBaselineFiscalRecords } from './GetCertifiedBaselineFiscalRecords';
 import {
   HTTP_TRANSMISSION_TIMEOUT_IN_MILLISECONDS_QUANTITY,
   MUNICIPAL_OPEN_DATA_ENDPOINT_URL_LITERAL,
 } from './schemas/SyncMunicipalityExpenditure.schema';
 
-import { GetCertifiedBaselineFiscalRecords } from './GetCertifiedBaselineFiscalRecords';
-
-const CLIENT_MODULE_IDENTIFIER = 'MUNICIPAL_HTTP_DATA_CLIENT_ATOM' as ModuleIdentifier;
+const CLIENT_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('MUNICIPAL_HTTP_DATA_CLIENT_ATOM');
+const FALLBACK_OPERATION_CODE = OperationCodeSchema.parse('REMOTE_FETCH_FALLBACK_TRIGGERED');
 
 export interface IFetchRemoteRecordsResult {
-  readonly rawRecordsCollectionSnapshot: unknown[];
+  readonly rawRecordsCollectionSnapshot: readonly unknown[];
   readonly isFallbackAppliedBoolean: boolean;
 }
+
+const buildMunicipalRequestUrlAction = (
+  municipalitySlugLiteral: string,
+  initialMonthYearLiteral: string,
+  finalMonthYearLiteral: string,
+): string => {
+  const queryParameters = new URLSearchParams({
+    municipio: municipalitySlugLiteral,
+    periodoInicial: initialMonthYearLiteral,
+    periodoFinal: finalMonthYearLiteral,
+    formato: 'json',
+  });
+
+  return `${MUNICIPAL_OPEN_DATA_ENDPOINT_URL_LITERAL}?${queryParameters.toString()}`;
+};
+
+const requestMunicipalFiscalRecordsAction = async (
+  targetRequestUrlLiteral: string,
+  correlationIdentifier: string,
+): Promise<readonly unknown[]> => {
+  const incomingResponse = await fetch(targetRequestUrlLiteral, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'Floripa-Dignidade-Data-Ingestion-Engine/1.2.1',
+      'X-Floripa-Correlation-ID': correlationIdentifier,
+    },
+    signal: AbortSignal.timeout(HTTP_TRANSMISSION_TIMEOUT_IN_MILLISECONDS_QUANTITY),
+  });
+
+  if (!incomingResponse.ok) {
+    throw new Error(`REMOTE_PORTAL_HTTP_FAULT_CODE_${incomingResponse.status}`);
+  }
+
+  const parsedResponseBody: unknown = await incomingResponse.json();
+
+  if (Array.isArray(parsedResponseBody) && parsedResponseBody.length > 0) {
+    return parsedResponseBody;
+  }
+
+  throw new Error('REMOTE_PORTAL_EMPTY_PAYLOAD');
+};
 
 /**
  * Consulta el endpoint HTTP de datos abiertos municipal con protección de tiempo límite.
@@ -37,7 +81,7 @@ export interface IFetchRemoteRecordsResult {
  * @param initialMonthYearLiteral - Periodo inicial en formato MM/AAAA.
  * @param finalMonthYearLiteral - Periodo final en formato MM/AAAA.
  * @param correlationIdentifier - Identificador de correlación para auditoría forense.
- * @returns {Promise<IFetchRemoteRecordsResult>}
+ * @returns {Promise<IFetchRemoteRecordsResult>} Colección cruda obtenida o contingencia certificada.
  */
 export const FetchRemoteFiscalRecordsAction = async (
   municipalitySlugLiteral: string,
@@ -45,40 +89,23 @@ export const FetchRemoteFiscalRecordsAction = async (
   finalMonthYearLiteral: string,
   correlationIdentifier: string,
 ): Promise<IFetchRemoteRecordsResult> => {
-  const queryParameters = new URLSearchParams({
-    municipio: municipalitySlugLiteral,
-    periodoInicial: initialMonthYearLiteral,
-    periodoFinal: finalMonthYearLiteral,
-    formato: 'json',
-  });
-
-  const targetRequestUrlLiteral = `${MUNICIPAL_OPEN_DATA_ENDPOINT_URL_LITERAL}?${queryParameters.toString()}`;
+  const resolvedCorrelationIdentifier = ResolveCorrelationIdentifier(correlationIdentifier);
+  const targetRequestUrlLiteral = buildMunicipalRequestUrlAction(
+    municipalitySlugLiteral,
+    initialMonthYearLiteral,
+    finalMonthYearLiteral,
+  );
 
   try {
-    const incomingResponse = await fetch(targetRequestUrlLiteral, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'Floripa-Dignidade-Data-Ingestion-Engine/1.2.1',
-        'X-Correlation-Identifier': correlationIdentifier,
-      },
-      signal: AbortSignal.timeout(HTTP_TRANSMISSION_TIMEOUT_IN_MILLISECONDS_QUANTITY),
+    const rawRecordsCollectionSnapshot = await requestMunicipalFiscalRecordsAction(
+      targetRequestUrlLiteral,
+      resolvedCorrelationIdentifier,
+    );
+
+    return Object.freeze({
+      rawRecordsCollectionSnapshot,
+      isFallbackAppliedBoolean: false,
     });
-
-    if (!incomingResponse.ok) {
-      throw new Error(`REMOTE_PORTAL_HTTP_FAULT_CODE_${incomingResponse.status}`);
-    }
-
-    const parsedResponseBody: unknown = await incomingResponse.json();
-
-    if (Array.isArray(parsedResponseBody) && parsedResponseBody.length > 0) {
-      return {
-        rawRecordsCollectionSnapshot: parsedResponseBody,
-        isFallbackAppliedBoolean: false,
-      };
-    }
-
-    throw new Error('REMOTE_PORTAL_EMPTY_PAYLOAD');
   } catch (caughtHttpError: unknown) {
     const errorMessageLiteral =
       caughtHttpError instanceof Error ? caughtHttpError.message : String(caughtHttpError);
@@ -87,20 +114,20 @@ export const FetchRemoteFiscalRecordsAction = async (
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'WARNING',
       moduleIdentifierLiteral: CLIENT_MODULE_IDENTIFIER,
-      operationCodeLiteral: 'REMOTE_FETCH_FALLBACK_TRIGGERED' as OperationCode,
-      correlationIdentifier,
+      operationCodeLiteral: FALLBACK_OPERATION_CODE,
+      correlationIdentifier: resolvedCorrelationIdentifier,
       messageContentLiteral:
         'Servicio remoto no disponible o con latencia excedida. Aplicando contingencia de referencia.',
       semanticIntentTag: 'MUNICIPAL_INGESTION_CONTINGENCY',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         targetRequestUrlLiteral,
         errorMessageLiteral,
-      },
+      }),
     });
 
-    return {
+    return Object.freeze({
       rawRecordsCollectionSnapshot: GetCertifiedBaselineFiscalRecords(),
       isFallbackAppliedBoolean: true,
-    };
+    });
   }
 };

@@ -1,11 +1,11 @@
 /**
- * @section Impact Analytics DNA - Popular Acceptance Indicator Schema
- * @description Define el contrato soberano para las métricas de impacto social.
- * Estructura los datos estadísticos procesados por el motor de analítica,
- * incluyendo intervalos de confianza, niveles de consenso y rastro de algoritmo.
+ * @file libs/engines/impact-analytics-engine/src/lib/schemas/PopularAcceptanceIndicator.schema.ts
+ * @section Impact Analytics - Popular Acceptance Indicator Schema
+ * @description Contrato SSOT inmutable para indicadores estadísticos de aceptación
+ * popular, certidumbre muestral, índice de consenso y trazabilidad algorítmica.
  *
- * Protocolo OEDP-V17.0 - High Performance & Forensic Statistical Accuracy.
- * Vision: Data-Driven Social Reliability (SRE) for Citizen Defense.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica), ISO/IEC 25010 e ISO 20488.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -13,78 +13,58 @@
 
 import { z } from 'zod';
 
-/**
- * @section Tipado Nominal (Branded Types)
- * @description Protege los identificadores de indicadores de colisiones lógicas en el Data Lake.
- */
-export const IndicatorIdentifierSchema = z.string().uuid().brand<'ImpactIndicatorIdentifier'>();
+/** Identificador UUID v4 nominal del snapshot estadístico generado. */
+export const IndicatorIdentifierSchema = z
+  .string()
+  .uuid()
+  .brand<'ImpactIndicatorIdentifier'>()
+  .describe('Identificador UUID v4 nominal del indicador de impacto.');
 export type ImpactIndicatorIdentifier = z.infer<typeof IndicatorIdentifierSchema>;
+export type TImpactIndicatorIdentifier = ImpactIndicatorIdentifier;
 
-/**
- * 🛡️ SANEADO Zenith: Identificador de la entidad evaluada (Gasto, Noticia o Denuncia).
- */
+/** Identificador UUID v4 nominal de la entidad auditada (gasto, noticia o denuncia). */
 export const EvaluatedEntityIdentifierSchema = z
   .string()
   .uuid()
-  .brand<'EvaluatedEntityIdentifier'>();
+  .brand<'EvaluatedEntityIdentifier'>()
+  .describe('Identificador UUID v4 nominal de la entidad evaluada.');
 export type EvaluatedEntityIdentifier = z.infer<typeof EvaluatedEntityIdentifierSchema>;
+export type TEvaluatedEntityIdentifier = EvaluatedEntityIdentifier;
 
-/**
- * Tendencia estadística detectada en el periodo actual.
- * Proporciona una dirección vectorial para el triaje proactivo del Sentinel.
- */
+/** Tendencia estadística detectada en el periodo de evaluación. */
 export const AcceptanceTrendSchema = z
-  .enum([
-    'RISING_TRUST', // Incremento sostenido de la credibilidad popular.
-    'STABLE_CONSENSUS', // Estabilidad nominal en la percepción civil.
-    'DECLINING_TRUST', // Degradación de la confianza; requiere auditoría.
-    'VOLATILE_RATING', // Fluctuaciones extremas; posible conflicto o ataque coordinado.
-  ])
-  .describe('Dirección vectorial del sentimiento popular en el eje temporal.');
+  .enum(['RISING_TRUST', 'STABLE_CONSENSUS', 'DECLINING_TRUST', 'VOLATILE_RATING'])
+  .describe('Dirección vectorial del sentimiento ciudadano en el eje temporal.');
 
 export type TAcceptanceTrend = z.infer<typeof AcceptanceTrendSchema>;
 
 /**
  * @name PopularAcceptanceIndicatorSchema
- * @description Contrato maestro para la representación del "Termómetro Popular".
- * Este objeto es la Única Fuente de Verdad (SSOT) para la transparencia pública.
+ * @description Contrato maestro inmutable del indicador bayesiano de aceptación popular.
  */
 export const PopularAcceptanceIndicatorSchema = z
   .object({
-    /** Identificador único inalterable del snapshot estadístico generado. */
     indicatorIdentifier: IndicatorIdentifierSchema,
-
-    /** Referencia física a la entidad que ha sido sometida a auditoría ciudadana. */
     targetEntityIdentifier: EvaluatedEntityIdentifierSchema,
 
-    /**
-     * PUNTUACIÓN BAYESIANA PONDERADA (0.0 - 1.0)
-     * Resultado del algoritmo de Bayes que prioriza identidades verificadas.
-     */
     weightedTrustScoreNumeric: z
       .number()
       .min(0)
       .max(1)
-      .describe('Promedio ponderado de confianza institucional (0 = Nula, 1 = Absoluta).'),
+      .describe('Promedio bayesiano ponderado de confianza institucional (0.0 a 1.0).'),
 
-    /**
-     * INTERVALO DE CONFIANZA (Certidumbre Estadística)
-     * Determinado por el volumen de la muestra y la autoridad de los participantes.
-     */
     statisticalConfidenceLevelNumeric: z
       .number()
       .min(0)
       .max(1)
-      .describe('Grado de fiabilidad del indicador (1.0 representa certidumbre total).'),
+      .describe('Grado de certidumbre estadística del indicador (0.0 a 1.0).'),
 
-    /** Volumen total de voces identificadas que componen este snapshot. */
     totalParticipantQuantity: z
       .number()
       .int()
       .nonnegative()
-      .describe('Cantidad total de interacciones humanas capturadas en este ciclo.'),
+      .describe('Cantidad total de interacciones evaluadas en el ciclo.'),
 
-    /** Desglose por niveles de autoridad (Transparencia SRE). */
     authorityLevelDistributionMetadata: z
       .object({
         verifiedCitizensQuantity: z.number().int().nonnegative(),
@@ -93,30 +73,30 @@ export const PopularAcceptanceIndicatorSchema = z
           .number()
           .int()
           .nonnegative()
-          .describe('Votos de personal experto con peso de supervisión técnica.'),
+          .describe('Cantidad de evaluaciones emitidas por auditores técnicos verificados.'),
       })
-      .readonly(),
+      .readonly()
+      .describe('Desglose cuantitativo por nivel de autoridad de los participantes.'),
 
-    /** Tendencia temporal del indicador. */
     currentAcceptanceTrend: AcceptanceTrendSchema,
 
-    /**
-     * ÍNDICE DE CONSENSO (Polarización)
-     * Mide la cohesión de la opinión. 0.0 indica polarización extrema (guerra de opiniones).
-     */
     communityConsensusIndexNumeric: z
       .number()
       .min(0)
       .max(1)
-      .describe('Grado de acuerdo comunitario; inversamente proporcional a la desviación típica.'),
+      .describe('Grado de acuerdo comunitario (0.0 conflicto máximo, 1.0 unanimidad).'),
 
-    /** 🛡️ SANEADO Zenith: Versión de la lógica aplicada para historización forense. */
-    algorithmVersionLiteral: z.string().default('BAYES_V1.2_FLORIPA'),
+    algorithmVersionLiteral: z
+      .string()
+      .default('BAYES_STANDARD_V1.3_FLORIPA')
+      .describe('Identificador de versión del algoritmo matemático aplicado.'),
 
-    /** Marca temporal inmutable de la generación del rastro (ISO 8601). */
-    lastAggregationTimestampISO: z.string().datetime(),
+    lastAggregationTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de generación del indicador.'),
   })
-  .readonly(); // Inmutabilidad forzada para el enjambre de datos.
+  .readonly()
+  .describe('Contrato maestro inmutable de aceptación popular bayesiana.');
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type IPopularAcceptanceIndicator = z.infer<typeof PopularAcceptanceIndicatorSchema>;

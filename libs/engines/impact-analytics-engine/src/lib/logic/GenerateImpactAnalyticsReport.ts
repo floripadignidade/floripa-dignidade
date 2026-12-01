@@ -1,168 +1,191 @@
 /**
+ * @file libs/engines/impact-analytics-engine/src/lib/logic/GenerateImpactAnalyticsReport.ts
  * @section Impact Analytics - Comprehensive Report Orchestrator (Master)
- * @description Motor superior encargado de ensamblar la analítica bayesiana global
- * y el desglose territorial (Mapa de Calor). Orquesta el enjambre de lógica
- * estadística para generar evidencia inmutable de impacto social.
+ * @description Orquestador maestro encargado de consolidar la analítica bayesiana global
+ * y el desglose territorial en un reporte multidimensional inmutable con trazabilidad SRE.
  *
- * Protocolo OEDP-V17.0 - Swarm Intelligence & High Performance SRE.
- * SANEADO Zenith: Resolución de TS2307, validación de ADN en frontera y
- * cumplimiento estricto de la Prosa ISO (Zero Abbreviations).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Precisión).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
 import {
+  GlobalBaseException,
+  InternalSystemException,
+  ValidationException,
+} from '@floripa-dignidade/exceptions';
+import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  type OperationCode,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
-
-/* 1. ADN Estructural y Contratos (Verbatim Module Syntax) */
 import type { IEvaluationInput } from '../schemas/EvaluationInput.schema';
-import { GenerateImpactAnalyticsReportSchema } from './atomic/schemas/GenerateImpactAnalyticsReport.schema';
-
-/* 2. Enjambre Atómico de Inteligencia (Swiss-Watch Swarm) */
 import { AggregateBayesianImpactMetrics } from './AggregateBayesianImpactMetrics';
 import { AggregateTerritorialSentiment } from './atomic/AggregateTerritorialSentiment';
-import { ValidateTerritorialReportADN } from './atomic/ValidateTerritorialReportADN';
 import {
   AssembleComprehensiveImpactReport,
   type IComprehensiveReportResult,
 } from './atomic/AssembleComprehensiveImpactReport';
+import { GenerateImpactAnalyticsReportSchema } from './atomic/schemas/GenerateImpactAnalyticsReport.schema';
+import { ValidateTerritorialReportADN } from './atomic/ValidateTerritorialReportADN';
 
-/** Identificador técnico del motor para el Neural Sentinel. */
-const ORCHESTRATOR_IDENTIFIER = 'IMPACT_ANALYTICS_REPORT_ENGINE';
+const ORCHESTRATOR_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'IMPACT_ANALYTICS_REPORT_ENGINE',
+);
+const REPORT_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXECUTE_FULL_ANALYTICS_REPORT_PIPELINE',
+);
+const REPORT_CONSOLIDATED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'COMPREHENSIVE_REPORT_CONSOLIDATED',
+);
+const REPORT_COLLAPSE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'COMPREHENSIVE_REPORT_PIPELINE_COLLAPSE',
+);
+
+const handleUnexpectedReportFailureAction = (
+  caughtExecutionError: unknown,
+  targetEntityIdentifierLiteral: string,
+  correlationIdentifier: CorrelationIdentifier,
+): InternalSystemException => {
+  const errorDescriptionLiteral =
+    caughtExecutionError instanceof Error
+      ? caughtExecutionError.message
+      : 'UNKNOWN_ANALYTICS_FAULT';
+
+  const normalizedException = new InternalSystemException(
+    'FALLO_CRITICO_EN_GENERACION_DE_REPORTE_SRE',
+    Object.freeze({
+      originalErrorLiteral: errorDescriptionLiteral,
+      correlationIdentifier,
+    }),
+  );
+
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'CRITICAL',
+    moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
+    operationCodeLiteral: REPORT_COLLAPSE_OPERATION_CODE,
+    correlationIdentifier,
+    messageContentLiteral: 'Fallo crítico en la generación del reporte multidimensional.',
+    semanticIntentTag: 'IMPACT_ENGINE_FAULT',
+    contextMetadataSnapshot: Object.freeze({
+      errorTraceLiteral: errorDescriptionLiteral,
+      attemptedEntityIdentifier: targetEntityIdentifierLiteral,
+      operationalErrorCodeLiteral: normalizedException.operationalErrorCodeLiteral,
+    }),
+  });
+
+  ReportForensicException(normalizedException, correlationIdentifier);
+  return normalizedException;
+};
 
 /**
- * Genera un reporte de impacto multidimensional de grado forense.
- * Coordina los motores de confianza bayesiana y agrupación territorial,
- * garantizando la soberanía de la información mediante validación dual (Input/Output).
+ * Genera un reporte multidimensional inmutable combinando analítica bayesiana y territorial.
  *
- * @param targetEntityIdentifierLiteral - UUID de la entidad bajo auditoría (Gasto, Noticia o Denuncia).
- * @param evaluationInputsCollection - Colección de pulsos de interacción capturados por los sensores.
+ * @param targetEntityIdentifierLiteral - UUID de la entidad auditada.
+ * @param evaluationInputsCollection - Colección de pulsos ciudadanos capturados.
+ * @param correlationIdentifierFallback - Identificador UUID v4 opcional de trazabilidad.
  * @returns {Promise<IComprehensiveReportResult>} Reporte consolidado, validado e inmutable.
- * @throws {ValidationException} Si los parámetros de entrada o los contratos violan el ADN institucional.
- * @throws {InternalSystemException} Si el pipeline estadístico colapsa por fallo de infraestructura.
+ * @throws {ValidationException} Si la solicitud o salida incumplen el contrato Zod.
+ * @throws {GlobalBaseException} Si ocurre un fallo en el pipeline estadístico.
  */
 export const GenerateImpactAnalyticsReport = async (
   targetEntityIdentifierLiteral: string,
-  evaluationInputsCollection: IEvaluationInput[],
+  evaluationInputsCollection: readonly IEvaluationInput[],
+  correlationIdentifierFallback?: string,
 ): Promise<IComprehensiveReportResult> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier: CorrelationIdentifier = ResolveCorrelationIdentifier(
+    correlationIdentifierFallback,
+  );
 
   return await TraceExecutionTime(
     ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_FULL_ANALYTICS_REPORT_PIPELINE',
+    REPORT_TRACE_OPERATION_CODE,
     correlationIdentifier,
-    async () => {
-      try {
-        // --- FASE 1: ADUANA DE ENTRADA (Sovereign Validation) ---
-        /**
-         * 🛡️ LEY ZENITH: Validamos y realizamos el casting nominal en la frontera física.
-         * Esto garantiza que los motores de cálculo reciban ADN purificado y tipado (Branded).
-         */
-        const inputValidationResult = GenerateImpactAnalyticsReportSchema.safeParse({
-          targetEntityIdentifier: targetEntityIdentifierLiteral,
-          evaluationInputsCollection,
-        });
+    async (): Promise<IComprehensiveReportResult> => {
+      const inputValidationResult = GenerateImpactAnalyticsReportSchema.safeParse({
+        targetEntityIdentifier: targetEntityIdentifierLiteral,
+        evaluationInputsCollection,
+      });
 
-        if (!inputValidationResult.success) {
-          throw new ValidationException('CONTRATO_DE_SOLICITUD_DE_REPORTE_CORRUPTO', {
+      if (!inputValidationResult.success) {
+        const validationException = new ValidationException(
+          'CONTRATO_DE_SOLICITUD_DE_REPORTE_CORRUPTO',
+          Object.freeze({
             structuralIssuesCollection: inputValidationResult.error.flatten(),
             correlationIdentifier,
-          });
-        }
+          }),
+        );
+        ReportForensicException(validationException, correlationIdentifier);
+        throw validationException;
+      }
 
+      try {
         const {
           targetEntityIdentifier,
           evaluationInputsCollection: validatedEvaluationInputsCollection,
         } = inputValidationResult.data;
 
-        // --- FASE 2: ANALÍTICA BAYESIANA GLOBAL (Confianza Ponderada) ---
-        /**
-         * Calculamos el termómetro de credibilidad neutralizando el ruido de identidades anónimas.
-         */
         const globalIndicatorSnapshot = await AggregateBayesianImpactMetrics(
           targetEntityIdentifier,
           validatedEvaluationInputsCollection,
-        );
-
-        // --- FASE 3: DESGLOSE TERRITORIAL (Geographic Sentiment Clustering) ---
-        /**
-         * Agrupamos el sentimiento popular por barrios de Florianópolis (IBGE Sync).
-         */
-        const rawTerritorialClustersCollection = await AggregateTerritorialSentiment(
-          [...validatedEvaluationInputsCollection],
           correlationIdentifier,
         );
 
-        // --- FASE 4: ADUANA DE ADN TERRITORIAL (Integrity Check) ---
-        /**
-         * Certificamos que el reporte geográfico cumpla con el esquema de visualización.
-         */
-        const territorialReportSnapshot = ValidateTerritorialReportADN({
-          targetEntityIdentifier: targetEntityIdentifier as string,
-          territorialClustersCollection: rawTerritorialClustersCollection,
-          generationTimestampISO: new Date().toISOString(),
-        });
+        const rawTerritorialClustersCollection = await AggregateTerritorialSentiment(
+          validatedEvaluationInputsCollection,
+          correlationIdentifier,
+        );
 
-        // --- FASE 5: ENSAMBLAJE SOBERANO (Delegación Atómica) ---
-        /**
-         * Consolidamos los hallazgos en un artefacto inmutable sellado (Lost Artifact).
-         */
+        const territorialReportSnapshot = ValidateTerritorialReportADN(
+          {
+            targetEntityIdentifier,
+            territorialClustersCollection: rawTerritorialClustersCollection,
+            generationTimestampISO: new Date().toISOString(),
+          },
+          correlationIdentifier,
+        );
+
         const finalComprehensiveReport = AssembleComprehensiveImpactReport(
           globalIndicatorSnapshot,
           territorialReportSnapshot,
         );
 
-        // --- FASE 6: REPORTE DE ÉXITO (SRE Visibility) ---
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'COMPREHENSIVE_REPORT_CONSOLIDATED',
+          operationCodeLiteral: REPORT_CONSOLIDATED_OPERATION_CODE,
           correlationIdentifier,
-          /** Clave de diccionario institucional para la IA */
-          messageContentLiteral: 'IMPACT_ANALYTICS.LOGS.REPORT_GENERATED_NOMINAL',
+          messageContentLiteral: 'Reporte multidimensional de impacto social consolidado.',
           semanticIntentTag: 'FORENSIC_SOCIAL_ANALYTICS',
-          contextMetadataSnapshot: {
-            targetEntityIdentifier: targetEntityIdentifier as string,
+          contextMetadataSnapshot: Object.freeze({
+            targetEntityIdentifier,
             totalEvaluationsProcessedQuantity: validatedEvaluationInputsCollection.length,
             territorialClusterCountQuantity: rawTerritorialClustersCollection.length,
-          },
+          }),
         });
 
         return finalComprehensiveReport;
-      } catch (caughtError: unknown) {
-        // --- FASE 7: GESTIÓN FORENSE DE COLAPSO (Resilience Layer) ---
+      } catch (caughtExecutionError: unknown) {
+        if (caughtExecutionError instanceof GlobalBaseException) {
+          throw caughtExecutionError;
+        }
 
-        /** Propagamos excepciones de validación o lógica ya niveladas. */
-        if (caughtError instanceof ValidationException) throw caughtError;
-        if (caughtError instanceof InternalSystemException) throw caughtError;
-
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : 'UNKNOWN_ANALYTICS_FAULT';
-
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'COMPREHENSIVE_REPORT_PIPELINE_COLLAPSE',
+        throw handleUnexpectedReportFailureAction(
+          caughtExecutionError,
+          targetEntityIdentifierLiteral,
           correlationIdentifier,
-          messageContentLiteral:
-            'Fallo catastrófico en la generación del reporte multidimensional.',
-          semanticIntentTag: 'IMPACT_ENGINE_FAULT',
-          contextMetadataSnapshot: {
-            errorTraceLiteral: errorDescriptionLiteral,
-            attemptedEntityIdentifier: targetEntityIdentifierLiteral,
-          },
-        });
-
-        throw new InternalSystemException('FALLO_CRITICO_EN_GENERACION_DE_REPORTE_SRE', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier,
-        });
+        );
       }
     },
   );

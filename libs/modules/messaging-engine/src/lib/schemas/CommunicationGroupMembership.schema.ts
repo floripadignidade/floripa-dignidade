@@ -1,85 +1,72 @@
 /**
- * @section Messaging DNA - Democratic Membership Schema
- * @description Define el contrato de vinculación entre ciudadanos y Action Hubs.
- * Soporta estados complejos de moderación, delegación de voto (Mandatarios)
- * y rastro de antigüedad institucional.
+ * @file libs/modules/messaging-engine/src/lib/schemas/CommunicationGroupMembership.schema.ts
+ * @section Messaging Contracts - Group Membership Schema (SSOT)
+ * @description Contrato Zod inmutable para la vinculación entre ciudadanos y círculos de
+ * comunicación, incluyendo moderación, pausas y representación delegada de voto, alineado
+ * con `public.group_memberships_ledger`.
  *
- * Protocolo OEDP-V16.0 - Sovereign Governance & Liquid Democracy.
- * Vision: Meritorious Moderation & Secure Vote Delegation.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 /**
- * Estados Ontológicos de Membresía.
- * PAUSED: El usuario no recibe notificaciones pero conserva su lugar.
- * BANNED: Bloqueo por auditoría ética del Neural Sentinel.
- * REPRESENTED: El usuario ha delegado su autoridad de voto a un mandatario.
+ * Estados ontológicos posibles de una membresía grupal.
  */
 export const MembershipStatusSchema = z
   .enum(['ACTIVE', 'PAUSED', 'LEFT_INACTIVE', 'BANNED_BY_MODERATION', 'REPRESENTED'])
   .describe('Estado actual de la identidad dentro del grupo.');
 
 /**
- * Niveles de Responsabilidad (Moderación).
- * Basado en el principio de antigüedad y reputación (No privilegios, sino preferencias).
+ * Niveles de responsabilidad operativa en la moderación comunitaria.
  */
 export const ModerationRoleSchema = z
-  .enum([
-    'STANDARD_MEMBER',
-    'COMMUNITY_MODERATOR',
-    'SENIOR_AUDITOR', // Miembro con antigüedad + Reputación > 0.9
-    'FOUNDING_TRUSTEE',
-  ])
-  .describe('Nivel de responsabilidad operativa asignado.');
+  .enum(['STANDARD_MEMBER', 'COMMUNITY_MODERATOR', 'SENIOR_AUDITOR', 'FOUNDING_TRUSTEE'])
+  .describe('Nivel de responsabilidad operativa asignado dentro del grupo.');
 
 /**
- * @name CommunicationGroupMembershipSchema
- * @description ADN de la relación Ciudadano-Grupo.
+ * Contrato maestro inmutable de la relación ciudadano-grupo.
  */
 export const CommunicationGroupMembershipSchema = z
   .object({
-    /** Identificador único de la membresía. */
-    membershipIdentifier: z.string().uuid(),
-
-    groupIdentifier: z.string().uuid(),
-
-    citizenIdentifier: z.string().uuid(),
-
+    membershipIdentifier: z
+      .string()
+      .uuid()
+      .describe('Identificador UUID v4 del registro de membresía.'),
+    groupIdentifier: z
+      .string()
+      .uuid()
+      .describe('Identificador UUID v4 del círculo de comunicación.'),
+    citizenIdentifier: z.string().uuid().describe('Identificador UUID v4 del ciudadano miembro.'),
     currentStatusLiteral: MembershipStatusSchema.default('ACTIVE'),
-
     responsibilityRoleLiteral: ModerationRoleSchema.default('STANDARD_MEMBER'),
-
-    /**
-     * @section Soberanía Delegada (The Mandatary)
-     * UUID de otro ciudadano que ejercerá la representación en votaciones.
-     */
     delegatedMandataryIdentifier: z
       .string()
       .uuid()
       .nullable()
       .optional()
-      .describe('ID del ciudadano que posee el poder de voto delegado.'),
-
-    /**
-     * Banderas de Preferencia.
-     */
+      .describe('UUID del mandatario que ejerce representación de voto delegada.'),
     isFavoritedByActorBoolean: z
       .boolean()
       .default(false)
-      .describe('Indica si el usuario ha marcado este grupo como prioritario.'),
-
-    /**
-     * Trazabilidad de Antigüedad.
-     * Factor crítico para el cálculo de pesos en el Impact Analytics Engine.
-     */
-    joinedAtTimestampISO: z.string().datetime(),
-
-    lastActivityTimestampISO: z.string().datetime(),
+      .describe('Indica si el ciudadano marcó el grupo como prioritario.'),
+    joinedAtTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de ingreso al grupo.'),
+    lastActivityTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de la última actividad registrada.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de membresía grupal.');
 
+/** Tipo inmutable de membresía validada. */
 export type ICommunicationGroupMembership = z.infer<typeof CommunicationGroupMembershipSchema>;
+/** Tipo unión de estados de membresía. */
 export type TMembershipStatus = z.infer<typeof MembershipStatusSchema>;

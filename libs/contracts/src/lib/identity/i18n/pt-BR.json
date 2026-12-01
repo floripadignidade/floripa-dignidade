@@ -15,7 +15,7 @@
     "UNAUTHORIZED_IDENTITY_PROVIDER": "O provedor de identidade solicitado não possui selo de confiança institucional."
   },
   "authorityRoles": {
-    "INFRASTRUCTURE_CORE_AUDITOR": "Auditor de Infraestrutura Core (SRE)",
+    "INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR": "Auditor Administrativo de Infraestrutura (SRE)",
     "PLATFORM_GLOBAL_MANAGER": "Gestor Global da Plataforma",
     "ORGANIZATION_ADMINISTRATOR": "Administrador de Organização",
     "ORGANIZATION_OPERATOR": "Operador de Impacto Social",

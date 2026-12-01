@@ -1,7 +1,7 @@
 /**
  * @file apps/content-manager-system/src/infrastructure/auth/ResolveCmsSessionSnapshot.ts
  * @section CMS Authentication - Server-Side Cookie Session Resolver
- * @description Verifica criptográficamente en el servidor la cookie `HttpOnly` (`payload-token`)
+ * @description Verifica criptográficamente en el servidor la cookie `HttpOnly` (`__Host-fd_cms-token`)
  * mediante `payload.auth({ headers, canSetHeaders: false })`, evalúa el rango institucional RBAC
  * contra `IDENTITY_ACCESS_ROLES_COLLECTION`, detecta el estado de bootstrap inicial (`totalDocs === 0`)
  * y emite telemetría SRE sin exponer PII bajo cumplimiento LGPD.
@@ -14,28 +14,27 @@
  */
 
 import { headers as getIncomingRequestHeaders } from 'next/headers';
-import { getPayload, type Payload } from 'payload';
+import { getPayload } from 'payload';
 
-import { IdentityAccessRoleSchema, type TIdentityAccessRole } from '@floripa-dignidade/contracts';
 import { MapHttpErrorToException } from '@floripa-dignidade/exceptions';
 import {
-  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
 import payloadConfigurationReference from '../../payload.config';
 import {
-  CMS_AUTHORIZED_OPERATOR_ROLES_COLLECTION,
-  CmsSessionSnapshotSchema,
-  type ICmsSessionSnapshot,
-} from './schemas/CmsSessionSnapshot.schema';
+  buildFailClosedSessionSnapshot,
+  evaluateAuthenticatedUserSession,
+  evaluateUnauthenticatedVisitorState,
+} from './CmsSessionEvaluationHelpers';
+import type { ICmsSessionSnapshot } from './schemas/CmsSessionSnapshot.schema';
 
 const SESSION_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'CMS_SERVER_SESSION_RESOLVER',
@@ -53,91 +52,6 @@ const SESSION_FAILURE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'CMS_SESSION_RESOLUTION_FAULT',
 );
 
-const extractSafeStringProperty = (rawRecord: Record<string, unknown>, keyLiteral: string) => {
-  const candidateValue = rawRecord[keyLiteral];
-  return typeof candidateValue === 'string' && candidateValue.trim().length > 0
-    ? candidateValue.trim()
-    : null;
-};
-
-const evaluateAuthenticatedUserSession = (
-  authenticatedUserRecord: Record<string, unknown>,
-  correlationIdentifier: CorrelationIdentifier,
-  verifiedAtTimestampISO: string,
-): ICmsSessionSnapshot => {
-  const rawRoleCandidate = authenticatedUserRecord['assignedAuthorityRoleLiteral'];
-  const roleValidationResult = IdentityAccessRoleSchema.safeParse(rawRoleCandidate);
-  const assignedAuthorityRoleLiteral: TIdentityAccessRole | null = roleValidationResult.success
-    ? roleValidationResult.data
-    : null;
-
-  const isAuthorizedForAdminBoolean =
-    assignedAuthorityRoleLiteral !== null &&
-    CMS_AUTHORIZED_OPERATOR_ROLES_COLLECTION.includes(assignedAuthorityRoleLiteral);
-
-  const rawIdentifierCandidate = authenticatedUserRecord['id'];
-  const userIdentifierLiteral =
-    rawIdentifierCandidate !== undefined && rawIdentifierCandidate !== null
-      ? String(rawIdentifierCandidate)
-      : 'UNKNOWN_USER';
-
-  return CmsSessionSnapshotSchema.parse({
-    sessionStatusLiteral: isAuthorizedForAdminBoolean
-      ? 'AUTHENTICATED_OPERATOR'
-      : 'INSUFFICIENT_AUTHORITY',
-    isAuthenticatedBoolean: true,
-    isAuthorizedForAdminBoolean,
-    userIdentifierLiteral,
-    assignedAuthorityRoleLiteral,
-    operatorDisplayNameLiteral: extractSafeStringProperty(
-      authenticatedUserRecord,
-      'fullLegalNameLiteral',
-    ),
-    correlationIdentifier,
-    verifiedAtTimestampISO,
-  });
-};
-
-const evaluateUnauthenticatedVisitorState = async (
-  payloadInstance: Payload,
-  correlationIdentifier: CorrelationIdentifier,
-  verifiedAtTimestampISO: string,
-): Promise<ICmsSessionSnapshot> => {
-  const { totalDocs } = await payloadInstance.count({
-    collection: 'citizen-users',
-    overrideAccess: true,
-  });
-
-  const isBootstrapRequiredBoolean = totalDocs === 0;
-
-  return CmsSessionSnapshotSchema.parse({
-    sessionStatusLiteral: isBootstrapRequiredBoolean
-      ? 'BOOTSTRAP_REQUIRED'
-      : 'UNAUTHENTICATED_VISITOR',
-    isAuthenticatedBoolean: false,
-    isAuthorizedForAdminBoolean: false,
-    userIdentifierLiteral: null,
-    assignedAuthorityRoleLiteral: null,
-    operatorDisplayNameLiteral: null,
-    correlationIdentifier,
-    verifiedAtTimestampISO,
-  });
-};
-
-const buildFailClosedSessionSnapshot = (
-  correlationIdentifier: CorrelationIdentifier,
-): ICmsSessionSnapshot =>
-  CmsSessionSnapshotSchema.parse({
-    sessionStatusLiteral: 'UNAUTHENTICATED_VISITOR',
-    isAuthenticatedBoolean: false,
-    isAuthorizedForAdminBoolean: false,
-    userIdentifierLiteral: null,
-    assignedAuthorityRoleLiteral: null,
-    operatorDisplayNameLiteral: null,
-    correlationIdentifier,
-    verifiedAtTimestampISO: new Date().toISOString(),
-  });
-
 /**
  * Resuelve en el servidor el estado de autenticación por cookie `HttpOnly` para el CMS.
  * Ante cualquier fallo de base de datos o token inválido aplica política Fail-Closed.
@@ -145,7 +59,10 @@ const buildFailClosedSessionSnapshot = (
  * @returns {Promise<ICmsSessionSnapshot>} Snapshot certificado e inmutable de la sesión activa.
  */
 export const ResolveCmsSessionSnapshot = async (): Promise<ICmsSessionSnapshot> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const requestHeadersSnapshot = await getIncomingRequestHeaders();
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    requestHeadersSnapshot.get('x-floripa-correlation-id') ?? undefined,
+  );
 
   return await TraceExecutionTime(
     SESSION_MODULE_IDENTIFIER,
@@ -153,10 +70,7 @@ export const ResolveCmsSessionSnapshot = async (): Promise<ICmsSessionSnapshot> 
     correlationIdentifier,
     async (): Promise<ICmsSessionSnapshot> => {
       try {
-        const [requestHeadersSnapshot, payloadInstance] = await Promise.all([
-          getIncomingRequestHeaders(),
-          getPayload({ config: payloadConfigurationReference }),
-        ]);
+        const payloadInstance = await getPayload({ config: payloadConfigurationReference });
 
         const authResultSnapshot = await payloadInstance.auth({
           headers: requestHeadersSnapshot,
@@ -166,7 +80,7 @@ export const ResolveCmsSessionSnapshot = async (): Promise<ICmsSessionSnapshot> 
         const verifiedAtTimestampISO = new Date().toISOString();
         const sessionSnapshot = authResultSnapshot.user
           ? evaluateAuthenticatedUserSession(
-              authResultSnapshot.user as unknown as Record<string, unknown>,
+              authResultSnapshot.user,
               correlationIdentifier,
               verifiedAtTimestampISO,
             )

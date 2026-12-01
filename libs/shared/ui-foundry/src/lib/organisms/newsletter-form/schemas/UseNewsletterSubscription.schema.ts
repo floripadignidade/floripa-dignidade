@@ -1,5 +1,6 @@
 /**
- * @section Shared UI Foundry - Newsletter Subscription Hook Contracts (Atom)
+ * @file UseNewsletterSubscription.schema.ts
+ * @section Shared UI Foundry - Newsletter Subscription Hook Contracts
  * @description Define los contratos Zod inmutables y valores por defecto para parametrizar
  * e integrar el flujo de suscripción en múltiples aplicaciones (Portal, CMS o sitios aliados).
  *
@@ -19,7 +20,7 @@ import { z } from 'zod';
  */
 export const NEWSLETTER_SUBSCRIPTION_DEFAULTS = Object.freeze({
   VERIFICATION_CHANNEL_LITERAL: 'ELECTRONIC_MAIL' as const,
-  REQUEST_TIMEOUT_IN_MILLISECONDS_QUANTITY: 10000,
+  REQUEST_TIMEOUT_IN_MILLISECONDS_QUANTITY: 10_000,
   CORRELATION_HEADER_NAME_LITERAL: 'X-Floripa-Correlation-ID',
   ACQUISITION_SOURCE_LITERAL: 'WEB_PORTAL_NEWSLETTER_FORM',
 });
@@ -56,7 +57,7 @@ export const NewsletterSubscriptionHookParametersSchema = z
       )
       .describe('Ruta relativa o URL absoluta del gateway de suscripción.'),
     preferredLinguisticLocaleIdentifier: SupportedLocaleSchema.optional().describe(
-      'Idioma BCP 47 explícito; si se omite se detecta dinámicamente del documento/ruta/navegador.',
+      'Idioma BCP 47 explícito; si se omite se detecta dinámicamente del documento, ruta o navegador.',
     ),
     verificationChannelPreference: SubscriptionVerificationChannelSchema.default(
       NEWSLETTER_SUBSCRIPTION_DEFAULTS.VERIFICATION_CHANNEL_LITERAL,
@@ -70,13 +71,17 @@ export const NewsletterSubscriptionHookParametersSchema = z
       .number()
       .int()
       .min(1000)
-      .max(30000)
+      .max(30_000)
       .default(NEWSLETTER_SUBSCRIPTION_DEFAULTS.REQUEST_TIMEOUT_IN_MILLISECONDS_QUANTITY),
     correlationHeaderNameLiteral: z
       .string()
       .min(3)
       .default(NEWSLETTER_SUBSCRIPTION_DEFAULTS.CORRELATION_HEADER_NAME_LITERAL),
-    customHeadersMapping: z.record(z.string(), z.string()).optional(),
+    customHeadersMapping: z
+      .record(z.string(), z.string())
+      .readonly()
+      .optional()
+      .describe('Cabeceras HTTP adicionales opcionales provistas por la aplicación consumidora.'),
   })
   .readonly();
 
@@ -86,9 +91,18 @@ export const NewsletterSubscriptionHookParametersSchema = z
  */
 export const SubscriptionGatewayResponseSchema = z
   .object({
-    isOperationSuccessfulBoolean: z.boolean().optional(),
-    trackingIdentifier: z.string().optional(),
-    errorIdentifierLiteral: z.string().optional(),
+    isOperationSuccessfulBoolean: z
+      .boolean()
+      .optional()
+      .describe('Indica si el gateway aceptó la transacción de suscripción.'),
+    trackingIdentifier: z
+      .string()
+      .optional()
+      .describe('Identificador de rastreo devuelto por el servidor.'),
+    errorIdentifierLiteral: z
+      .string()
+      .optional()
+      .describe('Código semántico de fallo retornado por el gateway ante rechazo.'),
   })
   .passthrough()
   .readonly();

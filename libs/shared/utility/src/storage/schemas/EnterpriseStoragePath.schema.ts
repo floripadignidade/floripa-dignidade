@@ -1,8 +1,8 @@
 /**
- * @section Storage Contracts - Enterprise Storage Path Schema (Atom)
- * @description Define los contratos Zod inmutables y tipos nominales (Branded Types)
- * para la validación de parámetros de entrada y claves jerárquicas S3-Compatible.
- * Garantiza prevención estructural contra Path Traversal e inmutabilidad de rutas.
+ * @file libs/shared/utility/src/storage/schemas/EnterpriseStoragePath.schema.ts
+ * @section Storage Contracts - Enterprise Storage Path Schema
+ * @description Contratos Zod inmutables y tipos nominales para validación de
+ * parámetros de entrada y claves jerárquicas S3-Compatible libres de Path Traversal.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Seguridad y Mantenibilidad).
@@ -17,7 +17,7 @@ import { EvidenceCategorySchema } from './MultimediaEvidence.schema';
 
 /**
  * @name EnterpriseStoragePathLiteralSchema
- * @description Contrato Zod con sellado de marca nominal para claves jerárquicas S3 válidas.
+ * @description Contrato Zod con sellado nominal para claves jerárquicas S3 válidas.
  */
 export const EnterpriseStoragePathLiteralSchema = z
   .string()
@@ -34,12 +34,11 @@ export const EnterpriseStoragePathLiteralSchema = z
   .describe('Clave jerárquica relativa S3 saneada y libre de secuencias de salto de directorio.')
   .brand<'EnterpriseStoragePathLiteral'>();
 
-/** Tipo nominal inmutable para la ruta de almacenamiento relativa dentro del bucket. */
 export type TEnterpriseStoragePathLiteral = z.infer<typeof EnterpriseStoragePathLiteralSchema>;
 
 /**
  * @name InstitutionalContextMetadataContractSchema
- * @description Contrato Zod inmutable para los metadatos institucionales requeridos al construir claves S3.
+ * @description Contrato Zod inmutable para metadatos institucionales al construir claves S3.
  */
 export const InstitutionalContextMetadataContractSchema = z
   .object({
@@ -58,13 +57,13 @@ export const InstitutionalContextMetadataContractSchema = z
       .regex(/^(image|application|video|audio)\//, {
         message: 'STORAGE.ERRORS.INVALID_MIME_TYPE',
       })
-      .describe('Identificador técnico del formato MIME (ISO Standard).'),
+      .describe('Identificador técnico del formato MIME.'),
   })
   .readonly();
 
 /**
  * @name GenerateEnterpriseStoragePathParametersSchema
- * @description Aduana Zod inmutable para validar los metadatos institucionales y el UUID v4 único.
+ * @description Validador Zod inmutable para metadatos institucionales y UUID v4 único.
  */
 export const GenerateEnterpriseStoragePathParametersSchema = z
   .object({

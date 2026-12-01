@@ -1,3 +1,5 @@
+// apps/floripa-dignidade/src/app/[locale]/transparencia/components/TransparencySecretariatsExplorer.tsx
+
 'use client';
 
 /**
@@ -103,6 +105,7 @@ export const TransparencySecretariatsExplorer: React.FC<
           displayedSecretariatsCollection={displayedSecretariatsCollection}
           summaryHeadingLiteral={secretariatsSectionDictionary.summaryHeadingLiteral}
           sourcePrefixLiteral={secretariatsSectionDictionary.sourcePrefixLiteral}
+          articleAccessLabelLiteral={secretariatsSectionDictionary.articleAccessLabelLiteral}
           activeLocaleLiteral={activeLocaleLiteral}
           statusLabelsDictionary={statusLabelsDictionary}
         />

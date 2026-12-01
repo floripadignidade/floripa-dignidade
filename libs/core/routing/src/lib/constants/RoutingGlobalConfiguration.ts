@@ -1,4 +1,5 @@
 /**
+ * @file libs/core/routing/src/lib/constants/RoutingGlobalConfiguration.ts
  * @section Routing Infrastructure - Global System Constants
  * @description Configuraciones globales inmutables para el motor de enrutamiento y
  * localización. Consume exclusivamente el catálogo único BCP 47 definido en
@@ -13,10 +14,10 @@
 
 import {
   DEFAULT_LOCALE_IDENTIFIER,
+  type ISupportedLocale,
   SUPPORTED_LOCALE_CODES_COLLECTION,
   SUPPORTED_LOCALES_REGISTRY,
 } from '@floripa-dignidade/contracts';
-import type { ISupportedLocale } from '@floripa-dignidade/contracts';
 
 /**
  * Colección oficial inmutable de códigos BCP 47 activos en la plataforma,
@@ -44,9 +45,4 @@ export const DEFAULT_SYSTEM_LOCALE_IDENTIFIER: ISupportedLocale = DEFAULT_LOCALE
 /**
  * Tiempo de persistencia de la cabecera de trazabilidad en el Edge, expresado en milisegundos.
  */
-export const ROUTING_TRACE_TIME_TO_LIVE_IN_MILLISECONDS_QUANTITY = 60000;
-
-/**
- * @deprecated Utilizar `ROUTING_TRACE_TIME_TO_LIVE_IN_MILLISECONDS_QUANTITY` bajo norma ISO 11179.
- */
-export const ROUTING_TRACE_TTL_MILLISECONDS = ROUTING_TRACE_TIME_TO_LIVE_IN_MILLISECONDS_QUANTITY;
+export const ROUTING_TRACE_TIME_TO_LIVE_IN_MILLISECONDS_QUANTITY = 60_000;

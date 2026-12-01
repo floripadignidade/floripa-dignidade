@@ -1,69 +1,71 @@
 /**
- * @section UI Atom - Expenditure Metric Card
- * @description Representación visual de un indicador financiero o de impacto
- * con soporte para estados de alerta (SRE Visibility).
+ * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/components/MetricCard.tsx
+ * @section Observatory UI - Atomic Metric Card
+ * @description Átomo presentacional para KPIs fiscales del Observatorio con paleta
+ * institucional ADR 0029 y contraste WCAG 2.2 AAA.
  *
- * Protocolo OEDP-V17.0 - High Performance UI & Atomic Visual DNA.
- * SANEADO Zenith: Resolución de TS2307 (Shared Utility), erradicación de React
- * fantasma y cumplimiento estricto de Prosa ISO (ADR 0002).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/* 1. Infraestructura de Utilidades (Sovereign Boundaries) */
+import type { ReactNode } from 'react';
+
 import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
 
-/**
- * @interface IMetricCardProperties
- * @description Contrato inmutable para la parametrización de la tarjeta de métrica.
- * Sigue la norma ISO de Objeto + Propiedad + Representación.
- */
 interface IMetricCardProperties {
-  /** Icono vectorial de la librería Lucide o componente React. */
-  readonly iconNode: React.ReactNode;
-  /** Etiqueta descriptiva de la métrica (ej: "Total Invertido"). */
   readonly labelLiteral: string;
-  /** Valor numérico o textual de la métrica (ej: "R$ 1.000.000,00"). */
   readonly valueLiteral: string;
-  /** Indica si la métrica representa una anomalía o estado crítico. */
-  readonly isAlertVariantBoolean?: boolean;
+  readonly iconNode: ReactNode;
+  readonly subtitleLiteral?: string;
+  readonly isWarningStateBoolean?: boolean;
+  readonly externalClassName?: string;
 }
 
 /**
- * Aparato encargado de la visualización de indicadores clave de rendimiento (KPIs).
- *
- * @param propertiesSnapshot - Snapshot inmutable con los datos de la métrica.
- * @returns {React.JSX.Element} Tarjeta visual auditada.
+ * Tarjeta atómica de indicador cuantitativo fiscal.
  */
-export const MetricCard = (propertiesSnapshot: IMetricCardProperties): React.JSX.Element => {
-  const {
-    iconNode,
-    labelLiteral,
-    valueLiteral,
-    isAlertVariantBoolean = false,
-  } = propertiesSnapshot;
-
-  /**
-   * @section Arquitectura de Estilos (Atomic Consistency)
-   */
-  const containerStylesLiteral = GlobalStyleClassMerger(
-    'p-8 rounded-[2rem] border transition-all shadow-sm',
-    isAlertVariantBoolean ? 'bg-red-50 border-red-100' : 'bg-white border-slate-100',
-  );
-
-  const iconContainerStylesLiteral = GlobalStyleClassMerger(
-    'flex items-center gap-3 mb-4',
-    isAlertVariantBoolean ? 'text-red-500' : 'text-slate-400',
-  );
-
+export const MetricCard = ({
+  labelLiteral,
+  valueLiteral,
+  iconNode,
+  subtitleLiteral,
+  isWarningStateBoolean = false,
+  externalClassName,
+}: IMetricCardProperties) => {
   return (
-    <article className={containerStylesLiteral}>
-      <div className={iconContainerStylesLiteral}>
-        <div aria-hidden="true">{iconNode}</div>
-        <span className="text-xs font-black uppercase tracking-widest">{labelLiteral}</span>
+    <div
+      className={GlobalStyleClassMerger(
+        'flex flex-col justify-between rounded-xl border bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md',
+        isWarningStateBoolean ? 'border-amber-500/40 bg-amber-500/5' : 'border-slate-200',
+        externalClassName,
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+          {labelLiteral}
+        </span>
+        <div
+          className={GlobalStyleClassMerger(
+            'rounded-lg p-2',
+            isWarningStateBoolean ? 'bg-amber-500/15 text-amber-600' : 'bg-navy-50 text-navy-900',
+          )}
+          aria-hidden="true"
+        >
+          {iconNode}
+        </div>
       </div>
-      <span className="text-3xl font-black text-slate-900">{valueLiteral}</span>
-    </article>
+
+      <div className="mt-4">
+        <div className="font-display text-2xl font-extrabold tracking-tight text-navy-900 sm:text-3xl">
+          {valueLiteral}
+        </div>
+        {subtitleLiteral && (
+          <p className="mt-1 text-xs font-medium text-slate-600">{subtitleLiteral}</p>
+        )}
+      </div>
+    </div>
   );
 };

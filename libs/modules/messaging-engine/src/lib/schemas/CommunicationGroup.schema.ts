@@ -1,45 +1,46 @@
 /**
- * @section Messaging DNA - Communication Group Schema
- * @description Contrato soberano para la gestión de Grupos de Comunicación (Action Hubs).
- * Define la estructura de gobernanza, visibilidad e integridad territorial.
+ * @file libs/modules/messaging-engine/src/lib/schemas/CommunicationGroup.schema.ts
+ * @section Messaging Contracts - Communication Group Schema (SSOT)
+ * @description Contrato Zod inmutable para la gestión de Círculos de Comunicación
+ * territoriales e institucionales, alineado con `public.communication_groups_ledger`.
  *
- * Protocolo OEDP-V17.0 - High Performance & Data Sovereignty.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { z } from 'zod';
 
 /**
- * @section ADN Criptográfico - Tipado Nominal (Branding)
- * 🛡️ Blindaje contra confusión de identificadores en el Data Lake.
+ * Identificador nominal único universal para círculos de comunicación.
  */
-export const GroupIdentifierSchema = z.string().uuid().brand<'CommunicationGroupIdentifier'>();
+export const GroupIdentifierSchema = z
+  .string()
+  .uuid()
+  .describe('Identificador UUID v4 del círculo de comunicación.')
+  .brand<'CommunicationGroupIdentifier'>();
+
+/** Tipo nominal de identificador de grupo. */
 export type TGroupIdentifier = z.infer<typeof GroupIdentifierSchema>;
 
 /**
- * Modelos de Gobernanza de Grupo.
+ * Modelos de gobernanza e interacción permitidos en un grupo.
  */
 export const GroupGovernanceModelSchema = z
-  .enum([
-    'BROADCAST_ONLY', // Solo autoridades emiten.
-    'MODERATED_DIALOGUE', // Participación ciudadana con filtro.
-    'OPEN_COLLABORATION', // Interacción fluida entre ciudadanos verificados.
-  ])
-  .describe('Modelo de interacción y permisos de despacho del hub.');
+  .enum(['BROADCAST_ONLY', 'MODERATED_DIALOGUE', 'OPEN_COLLABORATION'])
+  .describe('Modelo de interacción y permisos de publicación del grupo.');
 
 /**
- * Niveles de Visibilidad Soberana.
+ * Niveles de visibilidad pública y descubrimiento del grupo.
  */
 export const GroupVisibilityModeSchema = z
-  .enum([
-    'PUBLIC_TRANSPARENCY', // Indexable universalmente.
-    'VERIFIED_ONLY', // Solo identidades validadas.
-    'INSTITUTIONAL_PRIVATE', // Operación técnica interna.
-  ])
-  .describe('Nivel de exposición en el buscador universal.');
+  .enum(['PUBLIC_TRANSPARENCY', 'VERIFIED_ONLY', 'INSTITUTIONAL_PRIVATE'])
+  .describe('Nivel de exposición pública del círculo de comunicación.');
 
 /**
- * Metadatos de Participación e Impacto.
- * ⚡ ATOMIZADO: Permite el triaje estadístico por el Neural Sentinel.
+ * Metadatos agregados de participación e impacto del grupo.
  */
 export const GroupParticipationMetadataSchema = z
   .object({
@@ -47,61 +48,61 @@ export const GroupParticipationMetadataSchema = z
     isOfficialVerifiedBoolean: z.boolean().default(false),
     lastActivityTimestampISO: z.string().datetime().optional(),
   })
+  .readonly()
   .default({});
 
 /**
- * @name CommunicationGroupSchema
- * @description Aduana de ADN para la creación y gestión de círculos de comunicación.
+ * Contrato maestro inmutable para la creación y validación de círculos de comunicación.
  */
 export const CommunicationGroupSchema = z
   .object({
-    /** Identificador único inalterable. */
     groupIdentifier: GroupIdentifierSchema,
-
-    /** Nombre oficial (Ej: "Comité de Ética - Bairro Tapera"). */
     officialDisplayNameLiteral: z
       .string()
+      .trim()
       .min(3, 'NOMBRE_DEMASIADO_CORTO')
-      .max(120, 'NOMBRE_DEMASIADO_LARGO'),
-
-    /** Identificador de Red (Slug) ISO Standard. */
+      .max(120, 'NOMBRE_DEMASIADO_LARGO')
+      .describe('Denominación visible oficial del círculo de comunicación.'),
     technicalSlugLiteral: z
       .string()
+      .trim()
+      .max(128)
       .regex(/^[a-z0-9-]+$/, 'FORMATO_SLUG_INVALIDO')
-      .describe('Identificador único para URLs y ruteo técnico.'),
-
-    groupDescriptionLiteral: z.string().max(500, 'DESCRIPCION_DEMASIADO_LARGA'),
-
-    /** Referencia a la Organización propietaria (CMS Link). */
+      .describe('Identificador técnico URL-safe único para enrutamiento.'),
+    groupDescriptionLiteral: z
+      .string()
+      .trim()
+      .max(500, 'DESCRIPCION_DEMASIADO_LARGA')
+      .describe('Descripción funcional del propósito del círculo.'),
     organizationalOwnerIdentifier: z
       .string()
       .uuid()
-      .describe('Entidad responsable de la moderación.'),
-
-    /** Vínculo Territorial (Integración con territorial-engine). */
+      .describe('Identificador UUID de la organización propietaria y moderadora.'),
     territorialFocusIdentifier: z
       .string()
+      .trim()
+      .min(1)
+      .max(32)
       .optional()
-      .describe('ID de localidad oficial (Barrio/Distrito).'),
-
+      .describe('Código administrativo IBGE o territorial asociado opcional.'),
     governanceModelLiteral: GroupGovernanceModelSchema.default('MODERATED_DIALOGUE'),
-
     visibilityModeLiteral: GroupVisibilityModeSchema.default('VERIFIED_ONLY'),
-
-    /** Estado Operativo (Soft Delete Protocol). */
-    operationalStatusLiteral: z.enum(['ACTIVE', 'SUSPENDED', 'ARCHIVED']).default('ACTIVE'),
-
+    operationalStatusLiteral: z
+      .enum(['ACTIVE', 'SUSPENDED', 'ARCHIVED'])
+      .default('ACTIVE')
+      .describe('Estado operativo bajo protocolo de eliminación lógica.'),
     participationMetadata: GroupParticipationMetadataSchema,
-
-    /** Marca temporal de creación en la infraestructura. */
-    occurrenceTimestampISO: z.string().datetime(),
+    occurrenceTimestampISO: z
+      .string()
+      .datetime()
+      .describe('Marca temporal ISO 8601 de creación del grupo.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de un círculo de comunicación.');
 
-/**
- * @section ADN Tipado (Verbatim Module Syntax)
- * Exportaciones nominales para erradicar errores de resolución de tipos.
- */
+/** Tipo inmutable de grupo de comunicación validado. */
 export type ICommunicationGroup = z.infer<typeof CommunicationGroupSchema>;
+/** Tipo unión de modelo de gobernanza. */
 export type TGroupGovernanceModel = z.infer<typeof GroupGovernanceModelSchema>;
+/** Tipo unión de visibilidad de grupo. */
 export type TGroupVisibilityMode = z.infer<typeof GroupVisibilityModeSchema>;

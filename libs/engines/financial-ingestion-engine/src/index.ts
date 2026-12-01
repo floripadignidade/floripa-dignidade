@@ -1,11 +1,11 @@
 /**
+ * @file libs/engines/financial-ingestion-engine/src/index.ts
  * @section Financial Ingestion Engine - Package Entry Point (Barrel)
- * @description Único punto de exportación autorizado para el búnker de inteligencia
- * financiera. Orquesta la visibilidad de los contratos de ADN, configuraciones
- * técnicas y flujos de ingesta masiva para el ecosistema Floripa Dignidade.
+ * @description Único punto de exportación autorizado para el motor de extracción
+ * y persistencia de matrices financieras y presupuestos institucionales.
  *
- * Protocolo OEDP-V17.0 - Single Source Resolution & Verbatim Module Syntax.
- * SANEADO Zenith: Sincronización final tras reingeniería de topología plana.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad y Mantenibilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -13,15 +13,12 @@
 
 /**
  * @version 1.2.0
- * Estatus: Nivelación Zenith completada. Estructura de enjambre (Atoms/Orchestrators)
- * validada y rutas internas sanadas tras la purga de hemorragia de profundidad.
+ * Identificador de versión sincronizado con package.json.
  */
 export const MODULE_FINANCIAL_INGESTION_ENGINE_VERSION = '1.2.0';
 
 /**
- * @section Capa 1: ADN Estructural (Schemas & Types)
- * @description Exportación de contratos inmutables para la validación de
- * registros presupuestarios y purificación de divisas (R$ -> Float).
+ * @section Capa 1: Contratos Estructurales (Schemas & Types)
  */
 export {
   FinancialIngestionBatchSchema,
@@ -29,29 +26,18 @@ export {
 } from './lib/schemas/ProjectFinancialLedger.schema';
 
 export type { IProjectFinancialRecord } from './lib/schemas/ProjectFinancialLedger.schema';
-
-/**
- * @section Capa 2: Interfaces de Contexto (Process DNA)
- * @description Exportación de tipos necesarios para el rastro forense y
- * la gestión del estado interno de la máquina de ingesta.
- */
 export type { IExtractionContext } from './lib/schemas/ExtractionContext.schema';
 
 /**
- * @section Capa 3: Configuración y Estándares (Ground Truth)
- * @description Exportación de constantes físicas de las plantillas XLSX para
- * auditoría y sincronización de herramientas externas.
+ * @section Capa 2: Configuración y Estándares de Plantilla
  */
 export { WORKBOOK_INGESTION_STANDARDS } from './lib/constants/WorkbookIngestion.config';
 
 /**
- * @section Capa 4: Orquestadores de Negocio (High-Level Flows)
- * @description Motores de ejecución que coordinan el enjambre de átomos para
- * realizar tareas complejas de extracción y persistencia cloud.
+ * @section Capa 3: Orquestadores de Ingesta y Persistencia Cloud
  */
-
-/** Orquestador encargado de la lectura física y triaje de matrices XLSX. */
-export { ExtractWorkbookData } from './lib/logic/orchestrators/ExtractWorkbookData';
-
-/** Orquestador encargado de la sincronización inmutable con el Data Lake. */
+export {
+  ExtractWorkbookData,
+  type IExtractionParameters,
+} from './lib/logic/orchestrators/ExtractWorkbookData';
 export { PersistFinancialLedgerToCloud } from './lib/logic/orchestrators/PersistFinancialLedgerToCloud';

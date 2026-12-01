@@ -1,8 +1,9 @@
 /**
- * @section Shared UI Foundry - Newsletter HTTP Transport Dispatcher (Atom)
- * @description Átomo encargado exclusivamente del envío HTTP hacia el gateway de
- * suscripción. Implementa timeout seguro con `AbortController` (compatible con WebViews
- * móviles legados), soporte de cabeceras personalizables multi-app y validación Zod de respuesta.
+ * @file DispatchNewsletterSubscriptionRequest.ts
+ * @section Shared UI Foundry - Newsletter HTTP Transport Dispatcher
+ * @description Átomo encargado del envío HTTP hacia el gateway de suscripción.
+ * Implementa timeout de 10s por defecto con `AbortController` (compatible con WebViews
+ * móviles), propagación de correlación distribuida y validación Zod de respuesta.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 e ISO/IEC 25010 (Confiabilidad y Portabilidad).
@@ -51,25 +52,29 @@ export interface IDispatchNewsletterSubscriptionResult {
  *
  * @param parametersSnapshot - Datos validados del formulario y configuración de red.
  * @returns {Promise<IDispatchNewsletterSubscriptionResult>} Respuesta validada y latencia medida.
- * @throws {Error} Si la red falla, vence el timeout o el gateway retorna código HTTP >= 400.
+ * @throws {Error} Si vence el timeout, la red falla o el gateway retorna código HTTP >= 400.
  */
 export const DispatchNewsletterSubscriptionRequest = async (
   parametersSnapshot: IDispatchNewsletterSubscriptionParameters,
 ): Promise<IDispatchNewsletterSubscriptionResult> => {
   const executionStartTimestampNumeric = globalThis.performance.now();
+  const timeoutInMillisecondsQuantity = Math.max(
+    1000,
+    parametersSnapshot.requestTimeoutInMillisecondsQuantity,
+  );
   const abortControllerInstance = new AbortController();
   const timeoutHandleReference = setTimeout(
     () => abortControllerInstance.abort(),
-    parametersSnapshot.requestTimeoutInMillisecondsQuantity,
+    timeoutInMillisecondsQuantity,
   );
 
   try {
     const networkResponse = await fetch(parametersSnapshot.targetApiEndpointPathLiteral, {
       method: 'POST',
       headers: {
+        ...parametersSnapshot.customHeadersMapping,
         'Content-Type': 'application/json',
         [parametersSnapshot.correlationHeaderNameLiteral]: parametersSnapshot.correlationIdentifier,
-        ...parametersSnapshot.customHeadersMapping,
       },
       body: JSON.stringify({
         communicationIdentifierLiteral: parametersSnapshot.electronicMailAddressLiteral,
@@ -98,6 +103,11 @@ export const DispatchNewsletterSubscriptionRequest = async (
       executionLatencyInMillisecondsQuantity,
       gatewayPayloadSnapshot: parsedResponseResult.success ? parsedResponseResult.data : undefined,
     });
+  } catch (caughtFetchError: unknown) {
+    if (abortControllerInstance.signal.aborted) {
+      throw new Error('NEWSLETTER_GATEWAY_TIMEOUT');
+    }
+    throw caughtFetchError;
   } finally {
     clearTimeout(timeoutHandleReference);
   }

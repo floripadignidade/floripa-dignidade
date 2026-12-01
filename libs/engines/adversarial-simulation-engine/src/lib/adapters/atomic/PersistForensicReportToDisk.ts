@@ -1,23 +1,29 @@
 /**
+ * @file libs/engines/adversarial-simulation-engine/src/lib/adapters/atomic/PersistForensicReportToDisk.ts
  * @section Adversarial Adapters - Forensic Persistence Atom
- * @description Átomo encargado de la comunicación física con el sistema de archivos.
- * Isole el uso de 'node:fs' para garantizar la soberanía de hardware.
+ * @description Átomo encargado de la escritura física controlada de reportes forenses
+ * en el sistema de archivos local mediante `node:fs/promises`.
  *
- * Protocolo OEDP-V17.0 - Hardware Isolation & SRE Visibility.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Hardware Isolation).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import { promises as filesystemPromises } from 'node:fs';
 import * as fileSystemPath from 'node:path';
+
 import { InternalSystemException } from '@floripa-dignidade/exceptions';
 
 /**
- * Escribe el reporte físico en el almacenamiento del entorno de ejecución.
+ * Escribe el reporte físico JSON en el directorio especificado.
  *
- * @param targetDirectoryLiteral - Ruta absoluta del directorio.
- * @param fileNameLiteral - Nombre del archivo con extensión .json.
- * @param payload - Datos serializables a persistir.
- * @throws {InternalSystemException} Si el hardware deniega la operación.
+ * @param targetDirectoryLiteral - Ruta absoluta o relativa del directorio destino.
+ * @param fileNameLiteral - Nombre del archivo de salida con extensión `.json`.
+ * @param payload - Objeto serializable a persistir en disco.
+ * @returns {Promise<string>} Ruta final del archivo persistido.
+ * @throws {InternalSystemException} Si el sistema de archivos deniega la operación.
  */
 export const PersistForensicReportToDisk = async (
   targetDirectoryLiteral: string,
@@ -27,10 +33,7 @@ export const PersistForensicReportToDisk = async (
   const finalFilePathLiteral = fileSystemPath.join(targetDirectoryLiteral, fileNameLiteral);
 
   try {
-    // 1. Aseguramos la existencia del búnker de reportes
     await filesystemPromises.mkdir(targetDirectoryLiteral, { recursive: true });
-
-    // 2. Escritura atómica
     await filesystemPromises.writeFile(
       finalFilePathLiteral,
       JSON.stringify(payload, null, 2),
@@ -39,7 +42,7 @@ export const PersistForensicReportToDisk = async (
 
     return finalFilePathLiteral;
   } catch (caughtError: unknown) {
-    throw new InternalSystemException('HARDWARE_I/O_PERSISTENCE_FAULT', {
+    throw new InternalSystemException('HARDWARE_IO_PERSISTENCE_FAULT', {
       originalErrorLiteral:
         caughtError instanceof Error ? caughtError.message : String(caughtError),
       targetPathLiteral: finalFilePathLiteral,

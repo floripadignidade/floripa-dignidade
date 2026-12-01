@@ -1,12 +1,11 @@
 /**
- * @section Reputation Engine - Public Evaluation Pulse DNA
- * @description Define el contrato inmutable para los eventos de evaluación ciudadana.
- * Implementa el estándar ISO 20488 para la integridad de reseñas y juicios de valor.
- * Actúa como la Única Fuente de Verdad (SSOT) para la ingesta de credibilidad popular.
+ * @file libs/modules/reputation-engine/src/lib/schemas/PublicEvaluationPulse.schema.ts
+ * @section Reputation Engine - Public Evaluation Pulse Contract (SSOT)
+ * @description Define el contrato inmutable para los eventos de evaluación ciudadana
+ * conforme al estándar ISO 20488 para la integridad de reseñas y evaluaciones públicas.
  *
- * Protocolo OEDP-V17.0 - Sovereign Data & Branded Type Integrity.
- * SANEADO Zenith: Inyección de Branding para identificadores, cumplimiento de
- * Prosa ISO y descriptores técnicos para auditoría por IA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO 20488.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -15,111 +14,91 @@
 import { z } from 'zod';
 
 /**
- * @section ADN Criptográfico - Tipificación Nominal (Branding)
- * @description Sellos de marca que impiden la confusión de identificadores en el
- * motor de tipos, asegurando que un ID de transacción no sea usado como ID de usuario.
+ * Identificador nominal único universal para la transacción de evaluación.
  */
-
 export const EvaluationTransactionIdentifierSchema = z
   .string()
   .uuid()
+  .describe('Identificador UUID v4 inalterable de la transacción de evaluación.')
   .brand<'EvaluationTransactionIdentifier'>();
+
 export type TEvaluationTransactionIdentifier = z.infer<
   typeof EvaluationTransactionIdentifierSchema
 >;
 
+/**
+ * Identificador nominal único universal para la entidad evaluada.
+ */
 export const EvaluatedEntityIdentifierSchema = z
   .string()
   .uuid()
+  .describe('Referencia UUID v4 de la entidad pública, organización o contenido evaluado.')
   .brand<'EvaluatedEntityIdentifier'>();
+
 export type TEvaluatedEntityIdentifier = z.infer<typeof EvaluatedEntityIdentifierSchema>;
 
+/**
+ * Identificador nominal único universal para el ciudadano evaluador.
+ */
 export const EvaluatorIdentityIdentifierSchema = z
   .string()
   .uuid()
+  .describe('Identificador UUID v4 del ciudadano que emite la evaluación.')
   .brand<'EvaluatorIdentityIdentifier'>();
+
 export type TEvaluatorIdentityIdentifier = z.infer<typeof EvaluatorIdentityIdentifierSchema>;
 
 /**
- * Categorías oficiales sujetas a evaluación por la comunidad.
- * Define el radio de acción del motor de reputación.
+ * Categorías oficiales sujetas a evaluación comunitaria.
  */
 export const EvaluatedEntityTypeSchema = z
   .enum([
-    'CITIZEN_IDENTITY', // Evaluación de conducta/credibilidad de un usuario.
-    'INSTITUTIONAL_ORGANIZATION', // Evaluación de transparencia de una ONG o Ente.
-    'NEWS_ARTICLE_CONTENT', // Validación de veracidad de una noticia.
-    'HUMAN_RIGHTS_REPORT', // Validación de la existencia de un hecho denunciado.
+    'CITIZEN_IDENTITY',
+    'INSTITUTIONAL_ORGANIZATION',
+    'NEWS_ARTICLE_CONTENT',
+    'HUMAN_RIGHTS_REPORT',
   ])
   .describe('Categoría técnica de la entidad que recibe la evaluación pública.');
 
 export type TEvaluatedEntityType = z.infer<typeof EvaluatedEntityTypeSchema>;
 
 /**
- * @name PublicEvaluationPulseSchema
- * @description Contrato maestro de una interacción de auditoría popular.
- * Implementa inmutabilidad forzada para proteger el flujo sanguíneo digital.
+ * Contrato maestro inmutable de una interacción de evaluación ciudadana.
  */
 export const PublicEvaluationPulseSchema = z
   .object({
-    /** Identificador único inalterable de la transacción de evaluación. */
     evaluationTransactionIdentifier: EvaluationTransactionIdentifierSchema,
-
-    /** Referencia física a la entidad que recibe la calificación. */
     targetEntityIdentifier: EvaluatedEntityIdentifierSchema,
-
-    /** Clasificación ontológica del objetivo para triaje estadístico. */
     targetEntityType: EvaluatedEntityTypeSchema,
-
-    /** Identificador nominal del ciudadano que emite el juicio. */
     evaluatorIdentityIdentifier: EvaluatorIdentityIdentifierSchema,
-
-    /**
-     * EVALUACIÓN CUANTITATIVA (Puntuación de Confianza)
-     * Rango: 0.0 (Falsedad/Desconfianza) a 1.0 (Verdad/Confianza Absoluta).
-     */
     quantitativeTrustScoreNumeric: z
       .number()
       .min(0)
       .max(1)
-      .describe('Grado de credibilidad otorgado: 0 (Nulo) a 1 (Total).'),
-
-    /**
-     * EVALUACIÓN CUALITATIVA (Testimonio de Soporte)
-     * Aporta el rastro semántico para la auditoría de veracidad.
-     */
+      .describe('Grado de credibilidad otorgado: 0.0 (nulo) a 1.0 (total).'),
     qualitativeCommentaryLiteral: z
       .string()
+      .trim()
       .min(10, { message: 'REPUTATION.ERRORS.COMMENTARY_TOO_SHORT' })
       .max(1000, { message: 'REPUTATION.ERRORS.COMMENTARY_EXCEEDS_MAXIMUM_LENGTH' })
-      .transform((value) => value.trim())
-      .describe('Argumentación textual que fundamenta la puntuación numérica.'),
-
-    /** Determina si el pulso incluye rastro documental o multimedia adjunto. */
+      .optional()
+      .describe('Argumentación textual opcional que fundamenta la puntuación numérica.'),
     hasSupportingEvidenceBoolean: z
       .boolean()
       .default(false)
-      .describe('Indica si el ciudadano ha vinculado pruebas físicas a su juicio.'),
-
-    /**
-     * Contexto Territorial (Jurisdicción Geográfica).
-     * Vital para el motor de impacto por barrios de Florianópolis.
-     */
+      .describe('Indica si el ciudadano vinculó pruebas documentales o multimedia.'),
     territorialContextLiteral: z
       .string()
+      .trim()
       .optional()
       .describe('Ubicación física vinculada a la evaluación (ej: "TAPERA").'),
-
-    /**
-     * Bóveda de Metadatos (Forensic Metadata).
-     * Almacena pesos de ponderación bayesiana o firmas de hardware.
-     */
     metadataSnapshot: z
       .record(z.string(), z.unknown())
+      .readonly()
       .optional()
-      .describe('Captura de variables de entorno y estados del sensor emisor.'),
+      .describe('Captura inmutable de metadatos del sensor o ponderación estadística.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Contrato maestro inmutable de un pulso de evaluación pública.');
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type IPublicEvaluationPulse = z.infer<typeof PublicEvaluationPulseSchema>;

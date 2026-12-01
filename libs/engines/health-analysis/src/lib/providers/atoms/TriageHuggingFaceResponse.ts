@@ -1,12 +1,12 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/TriageHuggingFaceResponse.ts
  * @section AI Providers - Hugging Face Response Triage Engine (Orchestrator Atom)
  * @description Orquestador de triaje encargado de evaluar respuestas HTTP de Hugging Face
- * Router en arquitecturas multi-modelo (Chat Completions OpenAI-Compatible y Task API),
- * delegando extracción segura de contenido, reporte de cuerpos corruptos, ensamblaje de
- * respuestas exitosas y clasificación de errores HTTP con trazabilidad SRE completa.
+ * Router en arquitecturas multi-modelo (Chat Completions y Task API), extrayendo texto
+ * o JSON estructurado opcional y clasificando fallos bajo trazabilidad SRE.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad y Rendimiento).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -15,14 +15,13 @@
 import { MapHttpErrorToException } from '@floripa-dignidade/exceptions';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 import { type IInferenceResponse, InferenceResponseSchema } from '../../schemas/Inference.schema';
@@ -39,15 +38,9 @@ import { ResolveHuggingFaceTriageDictionary } from './ResolveHuggingFaceTriageDi
 const TRIAGE_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'HUGGING_FACE_RESPONSE_TRIAGE_ATOM',
 );
-
 const MALFORMED_PAYLOAD_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'HUGGING_FACE_ROUTER_MALFORMED_SUCCESS_PAYLOAD',
 );
-
-const resolveSafeCorrelationIdentifier = (candidateIdentifier: string): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
 
 const resolveValidatedTriageOptions = (
   rawOptionsSnapshot: ITriageHuggingFaceResponseOptionsInput | undefined,
@@ -68,12 +61,13 @@ const handleMalformedSuccessResponse = (
   telemetryWarningLiteral: string,
   modelIdentifierLiteral: string | undefined,
 ): IInferenceResponse => {
-  const mappedException = MapHttpErrorToException(502, 'MALFORMED_HUGGING_FACE_JSON_BODY', {
-    targetModelUrlLiteral,
-    ...(modelIdentifierLiteral !== undefined && { modelIdentifierLiteral }),
-  });
-
-  ReportForensicException(mappedException, correlationIdentifier);
+  ReportForensicException(
+    MapHttpErrorToException(502, 'MALFORMED_HUGGING_FACE_JSON_BODY', {
+      targetModelUrlLiteral,
+      ...(modelIdentifierLiteral !== undefined && { modelIdentifierLiteral }),
+    }),
+    correlationIdentifier,
+  );
 
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
@@ -99,6 +93,7 @@ const handleMalformedSuccessResponse = (
       detectedAnomalies: ['MALFORMED_ROUTER_JSON_RESPONSE'],
       metadata: Object.freeze({
         isFaultyBoolean: true,
+        providerIdentifierLiteral: 'HUGGING_FACE',
         targetModelUrlLiteral,
         executionLatencyInMillisecondsQuantity,
         ...(modelIdentifierLiteral !== undefined && { modelIdentifierLiteral }),
@@ -114,7 +109,7 @@ const handleMalformedSuccessResponse = (
  * @param executionLatencyInMillisecondsQuantity - Latencia de red medida en milisegundos.
  * @param targetModelUrlLiteral - URL canónica consultada durante la inferencia.
  * @param correlationIdentifierInput - Identificador UUID v4 de correlación distribuida.
- * @param rawOptionsSnapshot - Opciones opcionales de localización, modelo y protocolo activo.
+ * @param rawOptionsSnapshot - Opciones opcionales de localización, modelo, protocolo y formato.
  * @returns {Promise<IInferenceResponse>} Snapshot inmutable validado contra `InferenceResponseSchema`.
  */
 export const TriageHuggingFaceResponse = async (
@@ -124,7 +119,7 @@ export const TriageHuggingFaceResponse = async (
   correlationIdentifierInput: string,
   rawOptionsSnapshot?: ITriageHuggingFaceResponseOptionsInput,
 ): Promise<IInferenceResponse> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierInput);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierInput);
   const validatedOptions = resolveValidatedTriageOptions(rawOptionsSnapshot);
   const dictionarySnapshot = ResolveHuggingFaceTriageDictionary(validatedOptions.localeIdentifier);
 
@@ -148,6 +143,7 @@ export const TriageHuggingFaceResponse = async (
   const extractionResult = await ExtractHuggingFaceInferenceContent(
     incomingNetworkResponse,
     dictionarySnapshot.observations.nominalInferenceFallbackLiteral,
+    validatedOptions.responseMimeTypeLiteral === 'application/json',
   );
 
   if (!extractionResult.isJsonValidBoolean) {

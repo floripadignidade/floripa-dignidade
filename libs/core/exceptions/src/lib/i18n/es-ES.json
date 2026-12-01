@@ -2,8 +2,13 @@
   "localizedErrorMessagesMapping": {
     "VALIDATION_FAILED": "Los datos proporcionados no cumplen los criterios de integridad o seguridad técnica del ecosistema.",
     "UNAUTHORIZED_ACCESS": "Su identidad no posee autoridad institucional suficiente para realizar esta operación.",
-    "INTERNAL_SYSTEM_FAILURE": "Ha ocurrido un colapso interno en la plataforma. El Neural Sentinel ya ha notificado al equipo de ingeniería.",
-    "RESOURCE_NOT_FOUND": "El recurso solicitado no ha sido identificado o fue eliminado permanentemente del Ledger de datos.",
-    "EXTERNAL_SERVICE_TIMEOUT": "Un proveedor de infraestructura externo ha excedido el límite de latencia. Por favor, intente de nuevo."
+    "INTERNAL_SYSTEM_FAILURE": "Ha ocurrido un fallo interno en la plataforma. El monitor de salud del sistema ya ha notificado al equipo de ingeniería.",
+    "RESOURCE_NOT_FOUND": "El recurso solicitado no ha sido identificado o fue eliminado permanentemente del registro de datos.",
+    "EXTERNAL_SERVICE_TIMEOUT": "Un proveedor de infraestructura externo ha excedido el límite de latencia. Por favor, intente de nuevo.",
+    "INFRASTRUCTURE_BOOTSTRAP_FAULT": "Fallo crítico al inicializar la configuración de entorno o infraestructura de la plataforma.",
+    "CRYPTOGRAPHIC_SIGNATURE_MISMATCH": "La firma criptográfica proporcionada es inválida o no coincide con la carga útil verificada.",
+    "PAYLOAD_TOO_LARGE": "El volumen de datos enviado excede el límite máximo permitido por la infraestructura.",
+    "RATE_LIMIT_EXCEEDED": "Se ha excedido el límite de solicitudes permitidas. Espere antes de volver a intentarlo.",
+    "CONFLICT_DUPLICATE_RESOURCE": "Ya existe un registro equivalente o se produjo un conflicto de unicidad en el almacenamiento."
   }
 }

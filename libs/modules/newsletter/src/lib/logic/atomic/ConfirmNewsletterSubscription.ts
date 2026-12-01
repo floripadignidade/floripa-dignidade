@@ -1,4 +1,5 @@
 /**
+ * @file libs/modules/newsletter/src/lib/logic/atomic/ConfirmNewsletterSubscription.ts
  * @section Newsletter Logic - Token Format Confirmation Validator (Compatibility)
  * @description Valida estructuralmente el formato del token Double Opt-In y la
  * correlación de trazabilidad, midiendo latencia mediante `TraceExecutionTime` y
@@ -18,11 +19,11 @@ import {
   type CorrelationIdentifier,
   CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -76,10 +77,8 @@ export const ConfirmNewsletterSubscription = async (
   verificationSecurityTokenLiteral: string,
   correlationIdentifier: string,
 ): Promise<boolean> => {
-  const correlationValidationResult = CorrelationIdentifierSchema.safeParse(correlationIdentifier);
-  const resolvedCorrelationIdentifier: CorrelationIdentifier = correlationValidationResult.success
-    ? correlationValidationResult.data
-    : GenerateCorrelationIdentifier();
+  const resolvedCorrelationIdentifier: CorrelationIdentifier =
+    ResolveCorrelationIdentifier(correlationIdentifier);
 
   return await TraceExecutionTime(
     NEWSLETTER_MODULE_IDENTIFIER,

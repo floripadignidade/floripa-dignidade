@@ -1,8 +1,9 @@
 /**
+ * @file libs/engines/health-monitor/src/lib/logic/atomic/schemas/MonitorInfrastructureService.schema.ts
  * @section Health Monitor Contracts - Infrastructure Service Probe Schema (Atom)
- * @description Contrato Zod inmutable para validar el identificador del servicio destino
- * y las opciones configurables de timeout, umbral de latencia degradada, correlación y
- * localización BCP 47 en `MonitorInfrastructureService`.
+ * @description Contrato Zod inmutable para validar el identificador del servicio destino,
+ * el tipo de callback cancelable vía `AbortSignal` y las opciones configurables de
+ * timeout, umbral de latencia degradada, correlación y localización BCP 47.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
@@ -18,6 +19,11 @@ import { CorrelationIdentifierSchema } from '@floripa-dignidade/telemetry';
 
 export const DEFAULT_PROBE_TIMEOUT_IN_MILLISECONDS_QUANTITY = 10_000;
 export const DEFAULT_DEGRADED_LATENCY_THRESHOLD_IN_MILLISECONDS_QUANTITY = 500;
+
+/**
+ * Firma asíncrona de verificación de salud con soporte opcional de cancelación por `AbortSignal`.
+ */
+export type THealthProbeAction = (abortSignal?: AbortSignal) => Promise<void>;
 
 /**
  * @name ServiceNameIdentifierSchema

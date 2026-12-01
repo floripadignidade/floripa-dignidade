@@ -1,0 +1,57 @@
+{
+  "hero": {
+    "badgeLabelLiteral": "Press & Dignity Voice • Civic Journalism • Florianópolis",
+    "headlineMainLiteral": "Independent reporting backed by",
+    "headlineAccentLiteral": "verifiable public records",
+    "leadDescriptionLiteral": "Technical notes, official releases, and investigative briefings produced from municipal contracts, official gazettes, and territorial indicators."
+  },
+  "featuredBriefings": {
+    "sectionHeadingLiteral": "Recent Releases and Briefings",
+    "sectionSubtitleLiteral": "Every publication links directly to public source records for independent fact-checking by journalists, researchers, and citizens.",
+    "sourcePrefixLiteral": "Source:",
+    "accessLabelLiteral": "Inspect",
+    "briefingsCollection": [
+      {
+        "briefingIdentifier": "press-acolhimento-orcamento-2026",
+        "categoryBadgeLiteral": "Technical Note • Budget",
+        "publishedDateIsoLiteral": "2026-11-12",
+        "headlineLiteral": "Dossier cross-checks social assistance disbursements against shelter targets in Florianópolis",
+        "summaryLiteral": "Review examines active collaboration terms, shelter capacity logs, and monthly spending disclosed on transparency portals.",
+        "sourceReferenceLiteral": "PMF Portal • Floripa Dignidade Observatory",
+        "targetPathLiteral": "/observatorio/gastos-publicos"
+      },
+      {
+        "briefingIdentifier": "press-cadernos-secretarias-2026",
+        "categoryBadgeLiteral": "Civic Edition • Transparency",
+        "publishedDateIsoLiteral": "2026-11-09",
+        "headlineLiteral": "Secretariat Gazette consolidates oversight across social assistance, health, and sanitation",
+        "summaryLiteral": "Departmental desks compile periodic executive summaries and priority alerts grounded in Brazil's Freedom of Information Law.",
+        "sourceReferenceLiteral": "Law 12.527/2011 (FOIA) • 2026 Edition",
+        "targetPathLiteral": "/transparencia"
+      },
+      {
+        "briefingIdentifier": "press-protecao-denunciantes-2026",
+        "categoryBadgeLiteral": "Human Rights • LGPD",
+        "publishedDateIsoLiteral": "2026-11-02",
+        "headlineLiteral": "Confidentiality protocols safeguard whistleblower identity in urban rights reporting",
+        "summaryLiteral": "Platform enforces immediate civil data masking and tamper-evident preservation without exposing reporting citizens.",
+        "sourceReferenceLiteral": "Law 13.709/2018 (LGPD) • Civic Architecture",
+        "targetPathLiteral": "/denuncia"
+      }
+    ]
+  },
+  "pressKit": {
+    "headlineLiteral": "Newsroom, Open Data and Verification",
+    "descriptionLiteral": "Our briefings rely on primary municipal records, open IBGE territorial datasets, and statistical auditing against automated manipulation.",
+    "verificationStandardLiteral": "Legal Basis: FOIA (12.527/2011) • MROSC (13.019/2014) • LGPD (13.709/2018)",
+    "contactNoticeLiteral": "Subscribe to public alerts to receive newly audited reports and press briefings upon release."
+  },
+  "actions": {
+    "primaryCtaLabelLiteral": "Open Transparency Gazette",
+    "secondaryCtaLabelLiteral": "Receive Email Alerts"
+  },
+  "metadata": {
+    "pageTitleLiteral": "Press and Dignity Voice",
+    "pageDescriptionLiteral": "Official press releases, technical briefs, and independent public-interest reporting in Florianópolis."
+  }
+}

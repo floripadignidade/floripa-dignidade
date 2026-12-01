@@ -1,114 +1,154 @@
 /**
- * @section Observatory Logic - Access Validation Atom
- * @description Átomo encargado de verificar la autoridad institucional para el
- * acceso a datos presupuestarios y fiscales del Observatorio de Gastos Públicos.
- * Realiza la auditoría de roles (RBAC) y emite señales de trazabilidad forense.
+ * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/logic/ValidateObservatoryAccess.ts
+ * @section Observatory Logic - Security & Session Access Guard (Atom)
+ * @description Verifica la cookie de sesión `__Host-fd_portal_session` (`fd_portal_session`
+ * en desarrollo local) mediante `VerifyPortalSessionToken`, aplica política Fail-Closed ante
+ * tokens manipulados o expirados y delega la evaluación jerárquica RBAC en
+ * `EvaluateIdentityAuthorityHierarchy`. Invoca `redirect()` fuera de `try/catch` para
+ * preservar la señal `NEXT_REDIRECT` de Next.js App Router.
  *
- * Protocolo OEDP-V18.1 - High Performance SRE & Functional Atomicity.
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Seguridad y Mantenibilidad).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Security Hardening).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010, ISO/IEC 27001 y RFC 6265bis.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-/* 1. Contratos Centralizados de Identidad y Autoridad (SSOT Global) */
 import {
   IDENTITY_ACCESS_ROLES_COLLECTION,
   type TIdentityAccessRole,
+  type TSupportedLocale,
 } from '@floripa-dignidade/contracts';
-
-/* 2. Infraestructura Core de Telemetría y Trazabilidad */
 import {
+  EvaluateIdentityAuthorityHierarchy,
+  PORTAL_SESSION_DEV_COOKIE_NAME_LITERAL,
+  PORTAL_SESSION_HOST_COOKIE_NAME_LITERAL,
+  VerifyPortalSessionToken,
+} from '@floripa-dignidade/identity';
+import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
-  TraceExecutionTime,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ACCESS_VALIDATOR_IDENTIFIER = 'OBSERVATORY_ACCESS_VALIDATOR_ATOM' as ModuleIdentifier;
+export interface IValidateObservatoryAccessOptions {
+  readonly requirePrivilegedRoleBoolean?: boolean;
+  readonly correlationIdentifier?: string;
+}
+
+interface ISessionAuthorityContext {
+  readonly activeAuthorityRoleLiteral: TIdentityAccessRole;
+  readonly isSessionTokenInvalidBoolean: boolean;
+  readonly isAuthenticatedSessionBoolean: boolean;
+}
+
+const GUARD_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('OBSERVATORY_ACCESS_GUARD');
+const ACCESS_DENIED_OPERATION_CODE = OperationCodeSchema.parse('OBSERVATORY_ACCESS_DENIED');
+const ACCESS_GRANTED_OPERATION_CODE = OperationCodeSchema.parse('OBSERVATORY_ACCESS_GRANTED');
+const OBSERVATORY_ROUTE_LITERAL = '/observatorio/gastos-publicos';
+
+const resolveSessionAuthorityContextAction = async (
+  correlationIdentifier: CorrelationIdentifier,
+): Promise<ISessionAuthorityContext> => {
+  const cookieStore = await cookies();
+  const rawSessionTokenLiteral =
+    cookieStore.get(PORTAL_SESSION_HOST_COOKIE_NAME_LITERAL)?.value ??
+    cookieStore.get(PORTAL_SESSION_DEV_COOKIE_NAME_LITERAL)?.value;
+
+  if (!rawSessionTokenLiteral) {
+    return {
+      activeAuthorityRoleLiteral: IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_ANONYMOUS,
+      isSessionTokenInvalidBoolean: false,
+      isAuthenticatedSessionBoolean: false,
+    };
+  }
+
+  const verifiedSessionSnapshot = await VerifyPortalSessionToken(rawSessionTokenLiteral, {
+    correlationIdentifier,
+  });
+
+  if (verifiedSessionSnapshot === null) {
+    return {
+      activeAuthorityRoleLiteral: IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_ANONYMOUS,
+      isSessionTokenInvalidBoolean: true,
+      isAuthenticatedSessionBoolean: true,
+    };
+  }
+
+  return {
+    activeAuthorityRoleLiteral: verifiedSessionSnapshot.assignedAuthorityRoleLiteral,
+    isSessionTokenInvalidBoolean: false,
+    isAuthenticatedSessionBoolean: true,
+  };
+};
 
 /**
- * Valida si el ciudadano posee la autoridad requerida para consultar partidas fiscales.
- * Implementa medición de latencia en la evaluación y delega la redirección de forma limpia.
+ * Valida la sesión de cookie del portal (cuando existe) y autoriza el acceso al Observatorio.
  *
- * @param targetLocaleIdentifier - Identificador de idioma para la composición de la ruta.
- * @returns {Promise<void>} Promesa que resuelve nominalmente si el acceso es legítimo.
+ * @param targetLocaleIdentifier - Código BCP 47 validado de la ruta actual.
+ * @param optionsSnapshot - Política opcional de restricción administrativa y correlación.
  */
-export const ValidateObservatoryAccess = async (targetLocaleIdentifier: string): Promise<void> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+export const ValidateObservatoryAccess = async (
+  targetLocaleIdentifier: TSupportedLocale,
+  optionsSnapshot: IValidateObservatoryAccessOptions = {},
+): Promise<void> => {
+  const correlationIdentifier = ResolveCorrelationIdentifier(optionsSnapshot.correlationIdentifier);
+  const shouldRequirePrivilegedRoleBoolean = optionsSnapshot.requirePrivilegedRoleBoolean ?? false;
+  const requiredMinimumRoleLiteral = shouldRequirePrivilegedRoleBoolean
+    ? IDENTITY_ACCESS_ROLES_COLLECTION.ORGANIZATION_OPERATOR
+    : IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_ANONYMOUS;
 
-  /**
-   * @section Evaluación de Autoridad con Medición SRE
-   * Se evalúa el estado de acceso dentro del trazador para no contaminar
-   * la telemetría con la excepción interna de control de flujo de Next.js (NEXT_REDIRECT).
-   */
-  const isAccessAuthorizedBoolean = await TraceExecutionTime(
-    ACCESS_VALIDATOR_IDENTIFIER,
-    'EXECUTE_RBAC_AUDIT_TRANSACTION' as OperationCode,
-    correlationIdentifier,
-    async (): Promise<boolean> => {
-      /**
-       * @section Inferencia de Contexto de Identidad
-       * En la fase actual se audita el rol institucional autorizado por defecto.
-       * TODO: En Fase 8, vincular con la sesión recuperada por el interceptor de borda (Middleware).
-       */
-      const activeAuthorityRoleLiteral: TIdentityAccessRole =
-        IDENTITY_ACCESS_ROLES_COLLECTION.INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR;
+  const sessionAuthorityContext = await resolveSessionAuthorityContextAction(correlationIdentifier);
 
-      const authorizedRolesCollection: readonly TIdentityAccessRole[] = [
-        IDENTITY_ACCESS_ROLES_COLLECTION.INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR,
-        IDENTITY_ACCESS_ROLES_COLLECTION.PLATFORM_GLOBAL_MANAGER,
-        IDENTITY_ACCESS_ROLES_COLLECTION.ORGANIZATION_ADMINISTRATOR,
-      ];
+  const isAuthorizedByRoleBoolean =
+    !sessionAuthorityContext.isSessionTokenInvalidBoolean &&
+    (await EvaluateIdentityAuthorityHierarchy(
+      {
+        activeRoleLiteral: sessionAuthorityContext.activeAuthorityRoleLiteral,
+        requiredRoleLiteral: requiredMinimumRoleLiteral,
+      },
+      correlationIdentifier,
+    ));
 
-      const hasSufficientAuthorityBoolean = authorizedRolesCollection.includes(
-        activeAuthorityRoleLiteral,
-      );
+  if (!isAuthorizedByRoleBoolean) {
+    void EmitTelemetrySignal({
+      occurrenceTimestampISO: new Date().toISOString(),
+      severityLevelLiteral: 'WARNING',
+      moduleIdentifierLiteral: GUARD_MODULE_IDENTIFIER,
+      operationCodeLiteral: ACCESS_DENIED_OPERATION_CODE,
+      correlationIdentifier,
+      messageContentLiteral: 'Acceso rechazado al Observatorio de Gastos Públicos.',
+      semanticIntentTag: 'RBAC_BOUNDARY_REJECTION',
+      contextMetadataSnapshot: Object.freeze({
+        attemptedRoleLiteral: sessionAuthorityContext.activeAuthorityRoleLiteral,
+        requiredMinimumRoleLiteral,
+        isSessionTokenInvalidBoolean: sessionAuthorityContext.isSessionTokenInvalidBoolean,
+        targetRouteLiteral: OBSERVATORY_ROUTE_LITERAL,
+      }),
+    });
 
-      if (hasSufficientAuthorityBoolean) {
-        void EmitTelemetrySignal({
-          occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'INFO',
-          moduleIdentifierLiteral: ACCESS_VALIDATOR_IDENTIFIER,
-          operationCodeLiteral: 'OBSERVATORY_ACCESS_GRANTED' as OperationCode,
-          correlationIdentifier,
-          messageContentLiteral: 'Autorización confirmada para auditoría de gastos públicos.',
-          semanticIntentTag: 'RBAC_ACCESS_CONFIRMED',
-          contextMetadataSnapshot: {
-            assignedAuthorityRoleLiteral: activeAuthorityRoleLiteral,
-          },
-        });
-
-        return true;
-      }
-
-      void EmitTelemetrySignal({
-        occurrenceTimestampISO: new Date().toISOString(),
-        severityLevelLiteral: 'WARNING',
-        moduleIdentifierLiteral: ACCESS_VALIDATOR_IDENTIFIER,
-        operationCodeLiteral: 'OBSERVATORY_ACCESS_DENIED' as OperationCode,
-        correlationIdentifier,
-        messageContentLiteral: `Bloqueo de seguridad: Identidad insuficiente en [${targetLocaleIdentifier}].`,
-        semanticIntentTag: 'RBAC_ACCESS_VIOLATION',
-        contextMetadataSnapshot: {
-          attemptedRoleLiteral: activeAuthorityRoleLiteral,
-          targetLocaleIdentifier,
-        },
-      });
-
-      return false;
-    },
-  );
-
-  /**
-   * @section Ejecución de Redirección Perimetral
-   * Se ejecuta fuera de TraceExecutionTime para evitar atrapar la señal NEXT_REDIRECT.
-   */
-  if (!isAccessAuthorizedBoolean) {
-    redirect(`/${targetLocaleIdentifier}/unauthorized`);
+    redirect(
+      `/${targetLocaleIdentifier}/unauthorized?from=${encodeURIComponent(OBSERVATORY_ROUTE_LITERAL)}&trace=${encodeURIComponent(correlationIdentifier)}`,
+    );
   }
+
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'INFO',
+    moduleIdentifierLiteral: GUARD_MODULE_IDENTIFIER,
+    operationCodeLiteral: ACCESS_GRANTED_OPERATION_CODE,
+    correlationIdentifier,
+    messageContentLiteral: 'Acceso concedido al Observatorio de Gastos Públicos.',
+    semanticIntentTag: 'RBAC_BOUNDARY_GRANTED',
+    contextMetadataSnapshot: Object.freeze({
+      activeAuthorityRoleLiteral: sessionAuthorityContext.activeAuthorityRoleLiteral,
+      isAuthenticatedSessionBoolean: sessionAuthorityContext.isAuthenticatedSessionBoolean,
+      targetRouteLiteral: OBSERVATORY_ROUTE_LITERAL,
+    }),
+  });
 };

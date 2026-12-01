@@ -74,6 +74,22 @@
         "color": true
       }
     },
+    "generate-context-snapshot": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx --tsconfig ./tsconfig.base.json scripts/src/generate-context-snapshot.ts",
+        "color": true
+      }
+    },
+    "record-verbose-journal": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx --tsconfig ./tsconfig.base.json scripts/src/record-verbose-journal.ts",
+        "color": true
+      }
+    },
     "internationalization-build": {
       "executor": "nx:run-commands",
       "options": {
@@ -96,6 +112,10 @@
     "typecheck": {
       "executor": "nx:run-commands",
       "dependsOn": [
+        {
+          "target": "typecheck",
+          "projects": "@floripa-dignidade/context-snapshot-engine"
+        },
         {
           "target": "typecheck",
           "projects": "@floripa-dignidade/tools"

@@ -1,9 +1,9 @@
 {
   "logs": {
-    "INTEGRITY_VIOLATION": "Integrity violation detected in infrastructure secrets. System bootstrap has been blocked by the Neural Sentinel.",
-    "VERIFICATION_SUCCESS": "Hardware checkpoint passed. Sovereign infrastructure successfully validated."
+    "INTEGRITY_VIOLATION": "Integrity violation detected in infrastructure variables. System bootstrap was blocked by the perimeter validator.",
+    "VERIFICATION_SUCCESS": "Perimeter environment validation passed. Infrastructure configuration successfully verified."
   },
   "errors": {
-    "ENVIRONMENT_ADN_CORRUPT": "Infrastructure DNA contract is corrupted or has missing mandatory fields."
+    "ENVIRONMENT_ADN_CORRUPT": "Infrastructure configuration contract is invalid or has missing mandatory fields."
   }
 }

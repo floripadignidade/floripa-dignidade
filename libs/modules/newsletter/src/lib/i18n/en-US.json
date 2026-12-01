@@ -2,7 +2,8 @@
   "email": {
     "confirmationSubjectLiteral": "Confirm your subscription | Floripa Dignidade",
     "greetingLiteral": "Hello,",
-    "instructionLiteral": "You have requested to join our transparency network. Your sovereign verification code is:",
+    "instructionLiteral": "You have requested to join our transparency network. Confirm your subscription via the link below or use the verification code:",
+    "ctaButtonLiteral": "Confirm my subscription",
     "trackingFooterLiteral": "Forensic Tracking ID:"
   }
 }

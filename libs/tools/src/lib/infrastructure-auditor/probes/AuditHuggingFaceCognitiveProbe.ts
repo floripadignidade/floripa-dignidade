@@ -16,14 +16,12 @@
 
 import { GatherEnvironmentMetadata } from '@floripa-dignidade/environment-validator';
 import {
-  type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -51,13 +49,6 @@ const NETWORK_COLLAPSE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse
 
 const MAXIMUM_GATEWAY_TIMEOUT_IN_MILLISECONDS_QUANTITY = 8000;
 
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
-
 const extractExecutionErrorMessageLiteral = (caughtExecutionError: unknown): string =>
   caughtExecutionError instanceof Error
     ? caughtExecutionError.message
@@ -70,9 +61,9 @@ const extractExecutionErrorMessageLiteral = (caughtExecutionError: unknown): str
  * @returns {Promise<IIndividualProviderAuditSnapshot>} Snapshot inmutable y validado por Zod.
  */
 export const AuditHuggingFaceCognitiveProbe = async (
-  correlationIdentifierFallback: string = GenerateCorrelationIdentifier(),
+  correlationIdentifierFallback?: string,
 ): Promise<IIndividualProviderAuditSnapshot> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
   const configurationSnapshot = ResolveHuggingFaceProbeConfiguration(GatherEnvironmentMetadata());
 
   if (!configurationSnapshot.isProbeReadyBoolean) {

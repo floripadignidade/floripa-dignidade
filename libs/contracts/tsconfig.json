@@ -1,24 +1,15 @@
-/**
- * @section Global Contracts - Configuration Infrastructure
- * @description Orquestador de visibilidad para el búnker de contratos.
- * Implementa la resolución Source-First sin baseUrl, forzando el uso de
- * rutas relativas explícitas para garantizar la integridad del Grafo.
- *
- * Protocolo OEDP-V18.1 - Reference Architecture.
- * @author Raz Podestá - MetaShark Tech
- */
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "composite": false,
     "noEmit": true,
-    "skipLibCheck": true
-    /**
-     * 🛡️ LEY DE RESOLUCIÓN:
-     * Al no existir baseUrl, no definimos 'paths' locales aquí.
-     * El compilador utilizará automáticamente los definidos en la base
-     * mapeados correctamente hacia las fuentes (.ts).
-     */
+    "declaration": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "strict": true
   },
-  "include": ["./src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "out-tsc"]
+  "include": ["./src/**/*.ts", "./src/**/*.json"],
+  "exclude": ["node_modules", "dist"]
 }

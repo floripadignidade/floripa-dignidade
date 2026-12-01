@@ -1,13 +1,14 @@
 /**
+ * @file apps/content-manager-system/src/app/(payload)/api/[...payload]/route.ts
  * @section CMS Infrastructure - REST API Orchestrator
- * @description Manejador universal para las peticiones REST del ecosistema.
- * Expone dinámicamente los endpoints de todas las colecciones y gestiona
- * la seguridad de las transacciones bajo el estándar HTTP/2.
+ * @description Manejador universal para las peticiones REST de Payload CMS 3.84+,
+ * exponiendo dinámicamente los endpoints de colecciones y autenticación.
  *
- * Protocolo OEDP-V16.0 - High Performance & Edge Readiness.
- * Vision: Seamless Data Flow between Supabase and Next.js App Router.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010.
  *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import {
@@ -18,17 +19,10 @@ import {
   REST_POST,
 } from '@payloadcms/next/routes';
 
-/* 1. Configuración Soberana (Única Fuente de Verdad) */
-import config from '../../../../payload.config';
+import payloadConfigurationReference from '../../../../payload.config';
 
-/**
- * @section Exportación de Métodos HTTP
- * Cada exportación delega la lógica al motor interno de Payload,
- * inyectando nuestra configuración nivelada y validada por la aduana.
- */
-
-export const GET = REST_GET(config);
-export const POST = REST_POST(config);
-export const PATCH = REST_PATCH(config);
-export const DELETE = REST_DELETE(config);
-export const OPTIONS = REST_OPTIONS(config);
+export const GET = REST_GET(payloadConfigurationReference);
+export const POST = REST_POST(payloadConfigurationReference);
+export const PATCH = REST_PATCH(payloadConfigurationReference);
+export const DELETE = REST_DELETE(payloadConfigurationReference);
+export const OPTIONS = REST_OPTIONS(payloadConfigurationReference);

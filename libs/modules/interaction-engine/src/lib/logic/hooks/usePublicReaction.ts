@@ -1,171 +1,201 @@
 'use client';
 
 /**
+ * @file libs/modules/interaction-engine/src/lib/logic/hooks/usePublicReaction.ts
  * @section Interaction Logic - Public Reaction Connector (Hook)
- * @description Puente isomórfico entre la interfaz de usuario y el motor de sentimientos.
- * Gestiona el ciclo de vida reactivo de una interacción (Like/Reacción), orquestando
- * estados optimistas, persistencia en el State Store y rastro forense.
+ * @description Hook cliente de Optimistic UI para reacciones cívicas: normaliza el peso al
+ * intervalo `[0, 1]` antes de cachear en `IGlobalInfrastructureStore`, persiste y reconcilia
+ * reacciones offline al recuperar conectividad, y ejecuta rollback visual determinista ante error.
  *
- * Protocolo OEDP-V17.0 - High Performance UI & SRE Resilience.
- * SANEADO Zenith: Erradicación de extensiones (.js), Prosa ISO total, inyección
- * condicional de opcionales (Fix TS2379) y atomización de procesos.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-/* 1. Memoria Soberana (Shared Store - Clean Paths) */
-import { useGlobalStateStore } from '@floripa-dignidade/shared-state-store';
-import type { IGlobalSovereignStore } from '@floripa-dignidade/shared-state-store';
+import type { IUserIdentity } from '@floripa-dignidade/contracts';
+import {
+  type IGlobalInfrastructureStore,
+  useGlobalStateStore,
+} from '@floripa-dignidade/shared-state-store';
+import { GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
 
-/* 2. Infraestructura Core (Atmos PascalCase) */
-import { EmitTelemetrySignal, GenerateCorrelationIdentifier } from '@floripa-dignidade/telemetry';
-
-/* 3. ADN de Dominio y Motores Atómicos (Swarm Intelligence) */
-import type { IUserIdentity } from '@floripa-dignidade/identity';
-import { ExecutePublicReactionFlow } from '../atomic/ExecutePublicReactionFlow';
 import { CalculateOptimisticConsensus } from '../atomic/CalculateOptimisticConsensus';
-
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const HOOK_IDENTIFIER = 'PUBLIC_REACTION_CONNECTOR_HOOK';
+import { ExecutePublicReactionFlow } from '../atomic/ExecutePublicReactionFlow';
+import {
+  type IOfflineReconciliationSummary,
+  ReconcilePendingOfflineReactions,
+} from '../atomic/ReconcilePendingOfflineReactions';
+import {
+  emitReactionCommittedTelemetryAction,
+  emitReactionRollbackTelemetryAction,
+  NormalizeOptimisticImpactScore,
+} from './usePublicReactionHelpers';
 
 /**
- * @interface IUsePublicReactionResult
- * @description Contrato de salida inmutable para componentes de la interfaz.
+ * Opciones contextuales para parametrización territorial e idiomática del hook.
+ */
+export interface IUsePublicReactionOptions {
+  readonly territorialContextLiteral?: string | undefined;
+  readonly localeIdentifier?: string | undefined;
+}
+
+/**
+ * Contrato inmutable de retorno para componentes consumidores de `usePublicReaction`.
  */
 export interface IUsePublicReactionResult {
-  /** Indica si la transacción de red o cómputo está en curso. */
   readonly isExecutingBoolean: boolean;
-  /** Valor de polaridad reflejado instantáneamente para feedback visual. */
   readonly optimisticPolarityNumeric: number;
-  /** Acción asíncrona para disparar la reacción ciudadana. */
   readonly submitReactionAction: (
     interactionPolarityNumeric: number,
     semanticEmoticonIntentionLiteral?: string,
   ) => Promise<void>;
+  readonly reconcileOfflineQueueAction: () => Promise<IOfflineReconciliationSummary>;
 }
 
 /**
- * Hook reactivo para la gestión de impactos sociales y termómetro popular.
+ * Hook reactivo para gestión de reacciones cívicas con UI optimista y resiliencia offline.
  *
- * @param targetEntityIdentifier - UUID de la entidad que recibe la interacción.
- * @param targetApiEndpointUniformResourceLocatorLiteral - Endpoint físico para la transacción.
- * @param activeCitizenIdentitySnapshot - Contexto opcional de identidad soberana.
- * @returns {IUsePublicReactionResult} Sensores de estado y acciones de despacho.
+ * @param targetEntityIdentifier - UUID v4 de la entidad evaluada.
+ * @param targetApiEndpointUniformResourceLocatorLiteral - Ruta relativa `/api/...` o URL HTTPS.
+ * @param activeCitizenIdentitySnapshot - Perfil ciudadano opcional (`IUserIdentity`).
+ * @param optionsSnapshot - Contexto territorial y locale BCP 47 opcionales.
+ * @returns {IUsePublicReactionResult} Estado optimista y acciones de envío/reconciliación.
  */
 export const usePublicReaction = (
   targetEntityIdentifier: string,
   targetApiEndpointUniformResourceLocatorLiteral: string,
   activeCitizenIdentitySnapshot?: IUserIdentity,
+  optionsSnapshot?: IUsePublicReactionOptions,
 ): IUsePublicReactionResult => {
-  // --- 1. SELECTORES DE MEMORIA SOBERANA (Atomic Selectors) ---
   const isNetworkOnlineBoolean = useGlobalStateStore(
-    (state: IGlobalSovereignStore) => state.isNetworkOnlineBoolean,
+    (state: IGlobalInfrastructureStore) => state.isNetworkOnlineBoolean,
   );
   const IncrementPendingQueueAction = useGlobalStateStore(
-    (state: IGlobalSovereignStore) => state.IncrementPendingQueueAction,
+    (state: IGlobalInfrastructureStore) => state.IncrementPendingQueueAction,
+  );
+  const MarkSuccessfulSyncAction = useGlobalStateStore(
+    (state: IGlobalInfrastructureStore) => state.MarkSuccessfulSyncAction,
   );
   const CacheImpactIndicatorAction = useGlobalStateStore(
-    (state: IGlobalSovereignStore) => state.CacheImpactIndicatorAction,
+    (state: IGlobalInfrastructureStore) => state.CacheImpactIndicatorAction,
   );
 
-  // --- 2. ESTADOS DE INTERFAZ (Prosa Booleana) ---
   const [isExecutingBoolean, setIsExecutingBoolean] = useState(false);
   const [optimisticPolarityNumeric, setOptimisticPolarityNumeric] = useState(0);
+  const latestPolarityReference = useRef(0);
 
-  /**
-   * @section Acción Primaria: submitReactionAction
-   * @description Orquesta el flujo sanguíneo digital delegando en el átomo de ejecución.
-   */
+  const territorialContextLiteral = optionsSnapshot?.territorialContextLiteral;
+  const localeIdentifier = optionsSnapshot?.localeIdentifier;
+
+  const reconcileOfflineQueueAction = useCallback(
+    async (): Promise<IOfflineReconciliationSummary> =>
+      await ReconcilePendingOfflineReactions({
+        onItemReconciledAction: MarkSuccessfulSyncAction,
+        ...(localeIdentifier !== undefined && { localeIdentifier }),
+      }),
+    [MarkSuccessfulSyncAction, localeIdentifier],
+  );
+
+  useEffect(() => {
+    if (isNetworkOnlineBoolean) {
+      void reconcileOfflineQueueAction();
+    }
+  }, [isNetworkOnlineBoolean, reconcileOfflineQueueAction]);
+
   const submitReactionAction = useCallback(
     async (
       interactionPolarityNumeric: number,
       semanticEmoticonIntentionLiteral?: string,
     ): Promise<void> => {
-      const previousPolarityNumeric = optimisticPolarityNumeric;
+      const previousPolarityNumeric = latestPolarityReference.current;
       const correlationIdentifier = GenerateCorrelationIdentifier();
 
-      // FASE 1: ACTUALIZACIÓN VISUAL INMEDIATA (Optimistic UI)
+      latestPolarityReference.current = interactionPolarityNumeric;
       setOptimisticPolarityNumeric(interactionPolarityNumeric);
       setIsExecutingBoolean(true);
 
       try {
-        /**
-         * FASE 2: DELEGACIÓN AL MOTOR SOBERANO (Execution Flow)
-         * 🛡️ LEY ZENITH (Fix TS2379): Inyección condicional por dispersión.
-         * Evita pasar propiedades con valor 'undefined' al contrato exacto.
-         */
         const { calculatedImpactWeightNumeric } = await ExecutePublicReactionFlow({
           targetEntityIdentifier,
           polarityNumeric: interactionPolarityNumeric,
           targetApiEndpointLiteral: targetApiEndpointUniformResourceLocatorLiteral,
           isNetworkOnlineBoolean,
           IncrementPendingQueueAction,
+          correlationIdentifier,
           ...(activeCitizenIdentitySnapshot !== undefined && { activeCitizenIdentitySnapshot }),
           ...(semanticEmoticonIntentionLiteral !== undefined && {
             emoticonIntentionLiteral: semanticEmoticonIntentionLiteral,
           }),
+          ...(territorialContextLiteral !== undefined && { territorialContextLiteral }),
+          ...(localeIdentifier !== undefined && { localeIdentifier }),
         });
 
-        // FASE 3: CONSOLIDACIÓN DE MEMORIA LOCAL (CLS Prevention)
-        /** 🛡️ ATOMIZACIÓN: El cálculo de consenso se delega al átomo matemático. */
+        const normalizedTrustScoreNumeric = NormalizeOptimisticImpactScore(
+          calculatedImpactWeightNumeric,
+        );
         const projectedConsensusIndexNumeric = CalculateOptimisticConsensus(
           interactionPolarityNumeric,
         );
 
         CacheImpactIndicatorAction(
           targetEntityIdentifier,
-          calculatedImpactWeightNumeric,
+          normalizedTrustScoreNumeric,
           projectedConsensusIndexNumeric,
         );
 
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'INFO',
-          moduleIdentifierLiteral: HOOK_IDENTIFIER,
-          operationCodeLiteral: 'UI_REACTION_COMMITTED',
+        emitReactionCommittedTelemetryAction(
           correlationIdentifier,
-          messageContentLiteral: 'INTERACTION.LOGS.REACTION_RECEIVED',
-          semanticIntentTag: 'UI_INTERACTION_SUCCESS',
-        });
+          targetEntityIdentifier,
+          interactionPolarityNumeric,
+          normalizedTrustScoreNumeric,
+          projectedConsensusIndexNumeric,
+          localeIdentifier,
+        );
       } catch (caughtError: unknown) {
-        // FASE 4: RECUPERACIÓN FORENSE (Rollback)
+        latestPolarityReference.current = previousPolarityNumeric;
         setOptimisticPolarityNumeric(previousPolarityNumeric);
 
         const errorDescriptionLiteral =
           caughtError instanceof Error ? caughtError.message : String(caughtError);
 
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'ERROR',
-          moduleIdentifierLiteral: HOOK_IDENTIFIER,
-          operationCodeLiteral: 'UI_REACTION_ROLLBACK',
+        emitReactionRollbackTelemetryAction(
           correlationIdentifier,
-          messageContentLiteral: 'Fallo en flujo de reacción. Estado visual revertido.',
-          contextMetadataSnapshot: { errorTraceLiteral: errorDescriptionLiteral },
-        });
+          targetEntityIdentifier,
+          errorDescriptionLiteral,
+          localeIdentifier,
+        );
       } finally {
         setIsExecutingBoolean(false);
       }
     },
     [
-      optimisticPolarityNumeric,
       targetEntityIdentifier,
       targetApiEndpointUniformResourceLocatorLiteral,
       isNetworkOnlineBoolean,
       activeCitizenIdentitySnapshot,
+      territorialContextLiteral,
+      localeIdentifier,
       IncrementPendingQueueAction,
       CacheImpactIndicatorAction,
     ],
   );
 
-  /** 🛡️ PERFORMANCE: Memoización del contrato de salida para evitar re-renderizados. */
   return useMemo(
     () => ({
       isExecutingBoolean,
       optimisticPolarityNumeric,
       submitReactionAction,
+      reconcileOfflineQueueAction,
     }),
-    [isExecutingBoolean, optimisticPolarityNumeric, submitReactionAction],
+    [
+      isExecutingBoolean,
+      optimisticPolarityNumeric,
+      submitReactionAction,
+      reconcileOfflineQueueAction,
+    ],
   );
 };

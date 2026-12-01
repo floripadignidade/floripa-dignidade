@@ -1,123 +1,147 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Main Navigation Header (Orchestrator)
- * @description Orquestador de navegación institucional del portal ciudadano.
- * Ensambla identidad visual, menú de escritorio, acciones de descubrimiento/conversión,
- * disparador móvil y cajón lateral táctil delegando lógica de contraste y telemetría
- * en átomos especializados (OEDP-V18.1).
+ * @file libs/shared/ui-foundry/src/lib/organisms/MainNavigationHeader.tsx
+ * @section Shared UI Foundry - Main Navigation Header (Organism)
+ * @description Cabecera principal accesible del portal ciudadano. Coordina contraste
+ * dinámico WCAG 2.2 AAA (`ResolveHeaderPresentationState`), menú desktop, acciones
+ * derechas (`GlobalSearchWidget`, `LanguageSwitcher`, CTA conectado) y cajón móvil.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Mantenibilidad) y WCAG 2.2 AAA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 
-import type { IMainNavigationHeaderI18n } from '@floripa-dignidade/shared-ui-contracts';
-import type { ModuleIdentifier } from '@floripa-dignidade/telemetry';
+import {
+  DEFAULT_LOCALE_IDENTIFIER,
+  SupportedLocaleSchema,
+  type TSupportedLocale,
+} from '@floripa-dignidade/contracts';
+import {
+  type IMainNavigationHeaderProperties,
+  MainNavigationHeaderPropertiesSchema,
+} from '@floripa-dignidade/shared-ui-contracts';
+import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+} from '@floripa-dignidade/telemetry';
 
 import { GlobalBrandLogo } from '../atoms/GlobalBrandLogo';
-import { NavigationMobileTrigger } from './navigation-header/atoms/NavigationMobileTrigger';
 import { useHeaderMountTelemetry } from './navigation-header/hooks/useHeaderMountTelemetry';
 import { useHeaderSentry } from './navigation-header/hooks/useHeaderSentry';
-import {
-  ResolveHeaderPresentationState,
-  type THeaderSurfaceToneLiteral,
-} from './navigation-header/logic/ResolveHeaderPresentationState';
+import { ResolveHeaderPresentationState } from './navigation-header/logic/ResolveHeaderPresentationState';
 import { DesktopNavigationMenu } from './navigation-header/molecules/DesktopNavigationMenu';
 import { MobileNavigationDrawer } from './navigation-header/molecules/MobileNavigationDrawer';
 import { NavigationActionsSwarm } from './navigation-header/molecules/NavigationActionsSwarm';
 
-const HEADER_ORCHESTRATOR_MODULE_IDENTIFIER =
-  'MAIN_NAVIGATION_HEADER_ORCHESTRATOR' as ModuleIdentifier;
+const HEADER_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('GLOBAL_MAIN_NAVIGATION_HEADER');
+const ACTION_CLICKED_OPERATION_CODE = OperationCodeSchema.parse('HEADER_ACTION_TRIGGERED');
 
 /**
- * @interface IGlobalMainNavigationHeaderProperties
- * @description Contrato inmutable de propiedades para el encabezado institucional global.
+ * Organismo principal de navegación institucional en escritorio y dispositivos móviles.
  */
-export interface IGlobalMainNavigationHeaderProperties {
-  /** Diccionario de traducciones validado contra `MainNavigationHeaderI18nSchema`. */
-  readonly translationDictionary: IMainNavigationHeaderI18n;
-  /** Tono de superficie subyacente en reposo (`LIGHT` por defecto para contraste WCAG). */
-  readonly surfaceToneLiteral?: THeaderSurfaceToneLiteral;
-  /** Clases CSS externas para ajustes de layout perimetral. */
-  readonly externalClassName?: string;
-}
-
-export type { THeaderSurfaceToneLiteral };
-
-/**
- * Orquesta la navegación superior responsiva con contraste garantizado desde `scroll = 0`.
- *
- * @param propertiesSnapshot - Diccionario localizado y configuración opcional de superficie.
- * @returns {React.ReactElement} Encabezado institucional accesible y atomizado.
- */
-export const GlobalMainNavigationHeader: React.FC<IGlobalMainNavigationHeaderProperties> = (
-  propertiesSnapshot,
+export const GlobalMainNavigationHeader: React.FC<IMainNavigationHeaderProperties> = (
+  unvalidatedProps,
 ) => {
+  const validatedProperties = useMemo(
+    () => MainNavigationHeaderPropertiesSchema.parse(unvalidatedProps),
+    [unvalidatedProps],
+  );
+
+  const validatedLocaleIdentifier: TSupportedLocale = useMemo(() => {
+    const localeResult = SupportedLocaleSchema.safeParse(
+      validatedProperties.activeLocaleIdentifier,
+    );
+    return localeResult.success ? localeResult.data : DEFAULT_LOCALE_IDENTIFIER;
+  }, [validatedProperties.activeLocaleIdentifier]);
+
   const {
-    translationDictionary,
-    surfaceToneLiteral = 'LIGHT',
-    externalClassName,
-  } = propertiesSnapshot;
+    isMobileMenuOpenBoolean,
+    isScrollThresholdExceededBoolean,
+    toggleMobileMenuAction,
+    closeMobileMenuAction,
+  } = useHeaderSentry(HEADER_MODULE_IDENTIFIER);
 
-  const { isMobileMenuOpenBoolean, isScrollThresholdExceededBoolean, toggleMobileMenuAction } =
-    useHeaderSentry(HEADER_ORCHESTRATOR_MODULE_IDENTIFIER);
+  useHeaderMountTelemetry(HEADER_MODULE_IDENTIFIER);
 
-  useHeaderMountTelemetry(HEADER_ORCHESTRATOR_MODULE_IDENTIFIER);
-
-  const presentationStateSnapshot = useMemo(
+  const presentationSnapshot = useMemo(
     () =>
       ResolveHeaderPresentationState({
         isScrollThresholdExceededBoolean,
-        surfaceToneLiteral,
-        externalClassName,
+        surfaceToneLiteral: 'LIGHT',
       }),
-    [isScrollThresholdExceededBoolean, surfaceToneLiteral, externalClassName],
+    [isScrollThresholdExceededBoolean],
   );
 
-  const headerLandmarkAriaLabelLiteral = `${translationDictionary.navigationPaths.identity} — Floripa Dignidade`;
+  const emitActionTelemetry = useCallback(
+    (actionIdentifierLiteral: string) => {
+      void EmitTelemetrySignal({
+        occurrenceTimestampISO: new Date().toISOString(),
+        severityLevelLiteral: 'INFO',
+        moduleIdentifierLiteral: HEADER_MODULE_IDENTIFIER,
+        operationCodeLiteral: ACTION_CLICKED_OPERATION_CODE,
+        correlationIdentifier: ResolveCorrelationIdentifier(),
+        messageContentLiteral: `Interacción en cabecera principal: [${actionIdentifierLiteral}].`,
+        semanticIntentTag: 'UI_HEADER_INTERACTION',
+        contextMetadataSnapshot: Object.freeze({
+          actionIdentifierLiteral,
+          activeLocaleIdentifier: validatedLocaleIdentifier,
+        }),
+      });
+    },
+    [validatedLocaleIdentifier],
+  );
 
   return (
     <header
-      className={presentationStateSnapshot.containerStylesLiteral}
-      role="banner"
-      aria-label={headerLandmarkAriaLabelLiteral}
+      className={GlobalStyleClassMerger(
+        presentationSnapshot.containerStylesLiteral,
+        'sticky top-0',
+      )}
     >
-      <div className="container mx-auto px-4 flex items-center justify-between">
+      <div className="container-standard flex h-20 items-center justify-between gap-4">
         <GlobalBrandLogo
-          imageWidthPixelQuantity={presentationStateSnapshot.logoWidthPixelQuantity}
-          imageHeightPixelQuantity={60}
-          isNavigationLinkEnabledBoolean={true}
-          isPolymorphicBoolean={false}
-          forensicTestIdentifier="BRAND_LOGO_MAIN_HEADER"
-          labels={{
-            logoAlternativeTextLiteral: 'Floripa Dignidade',
-            navigationAriaLabelLiteral: translationDictionary.navigationPaths.identity,
-          }}
-          visualVariantLiteral={presentationStateSnapshot.logoVariantLiteral}
+          {...validatedProperties.brandLogo}
+          imageWidthPixelQuantity={presentationSnapshot.logoWidthPixelQuantity}
+          visualVariantLiteral={presentationSnapshot.logoVariantLiteral}
         />
 
         <DesktopNavigationMenu
-          translationDictionarySnapshot={translationDictionary.navigationPaths}
+          translationDictionarySnapshot={validatedProperties.navigationDictionary.navigationPaths}
         />
 
-        <NavigationActionsSwarm actionsDictionary={translationDictionary.actions} />
-
-        <NavigationMobileTrigger
-          isOpenBoolean={isMobileMenuOpenBoolean}
-          isScrolledBoolean={presentationStateSnapshot.isDarkForegroundRequiredBoolean}
-          toggleAction={toggleMobileMenuAction}
-          ariaLabelLiteral={translationDictionary.actions.mobileMenuToggle}
+        <NavigationActionsSwarm
+          activeLocaleIdentifier={validatedLocaleIdentifier}
+          searchConfiguration={{
+            placeholderLabelLiteral:
+              validatedProperties.navigationDictionary.actions.searchPlaceholder,
+          }}
+          donateButtonLabelLiteral={
+            validatedProperties.navigationDictionary.actions.donateCallToAction
+          }
+          mobileTriggerLabelLiteral={
+            validatedProperties.navigationDictionary.actions.mobileMenuToggle
+          }
+          isScrolledBoolean={presentationSnapshot.isDarkForegroundRequiredBoolean}
+          isMobileMenuOpenBoolean={isMobileMenuOpenBoolean}
+          onToggleMobileMenuAction={toggleMobileMenuAction}
+          onActionTelemetry={emitActionTelemetry}
         />
       </div>
 
       <MobileNavigationDrawer
         isOpenBoolean={isMobileMenuOpenBoolean}
-        translationDictionary={translationDictionary}
+        onCloseMenuAction={closeMobileMenuAction}
+        activeLocaleIdentifier={validatedLocaleIdentifier}
+        navigationDictionary={validatedProperties.navigationDictionary}
+        onActionTelemetry={emitActionTelemetry}
       />
     </header>
   );

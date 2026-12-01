@@ -1,4 +1,5 @@
 /**
+ * @file libs/core/routing/src/lib/logic/atomic/ValidateLinguisticContract.ts
  * @section Routing Logic - Linguistic Contract Validator (Atom)
  * @description Validador atómico encargado de certificar que un payload de traducción
  * cumpla estrictamente con el contrato estructural Zod definido para el módulo.
@@ -14,19 +15,27 @@
 
 import type { ZodType } from 'zod';
 
-/* 1. Infraestructura Core de Excepciones y Telemetría */
 import { InternalSystemException } from '@floripa-dignidade/exceptions';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-const GUARDIAN_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
-  'LINGUISTIC_CONTRACT_GUARDIAN',
-) as ModuleIdentifier;
+const LINGUISTIC_VALIDATOR_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'LINGUISTIC_CONTRACT_VALIDATOR',
+);
+
+const LINGUISTIC_CONTRACT_VIOLATION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'LINGUISTIC_CONTRACT_VIOLATION',
+);
+
+const APPARATUS_CONTRACT_VERIFIED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'APPARATUS_CONTRACT_VERIFIED',
+);
 
 /**
  * Valida la integridad de un diccionario de traducción contra su contrato estructural Zod.
@@ -36,6 +45,7 @@ const GUARDIAN_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
  * @param linguisticContractSchema - Esquema Zod de validación estructural.
  * @param jsonDictionaryPayload - Contenido crudo del archivo o módulo JSON de traducción.
  * @param targetLocaleIdentifier - Código BCP 47 del idioma auditado.
+ * @param correlationIdentifierFallback - Identificador de correlación opcional para trazabilidad distribuida.
  * @returns {TDictionary} Diccionario purificado y sellado contra mutaciones.
  * @throws {InternalSystemException} Si el payload viola el contrato de datos esperado.
  */
@@ -44,21 +54,19 @@ export const ValidateLinguisticContract = <TDictionary = unknown>(
   linguisticContractSchema: ZodType<TDictionary>,
   jsonDictionaryPayload: unknown,
   targetLocaleIdentifier: string,
+  correlationIdentifierFallback?: string,
 ): TDictionary => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
-
-  // 1. AUDITORÍA ESTRUCTURAL DE ADN (Safe Parsing)
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
   const validationResult = linguisticContractSchema.safeParse(jsonDictionaryPayload);
 
   if (!validationResult.success) {
     const structuralIssuesCollection = validationResult.error.format();
-    const occurrenceTimestampISO = new Date().toISOString();
 
     void EmitTelemetrySignal({
-      occurrenceTimestampISO,
+      occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'CRITICAL',
-      moduleIdentifierLiteral: GUARDIAN_MODULE_IDENTIFIER,
-      operationCodeLiteral: 'LINGUISTIC_CONTRACT_VIOLATION' as OperationCode,
+      moduleIdentifierLiteral: LINGUISTIC_VALIDATOR_MODULE_IDENTIFIER,
+      operationCodeLiteral: LINGUISTIC_CONTRACT_VIOLATION_OPERATION_CODE,
       correlationIdentifier,
       messageContentLiteral: `Violación de contrato lingüístico: [${moduleIdentifierLiteral}] en [${targetLocaleIdentifier}].`,
       semanticIntentTag: 'I18N_CONTRACT_VIOLATION',
@@ -77,12 +85,11 @@ export const ValidateLinguisticContract = <TDictionary = unknown>(
     });
   }
 
-  // 2. REPORTE TELEMÉTRICO DE ESTADO NOMINAL
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
     severityLevelLiteral: 'INFO',
-    moduleIdentifierLiteral: GUARDIAN_MODULE_IDENTIFIER,
-    operationCodeLiteral: 'APPARATUS_CONTRACT_VERIFIED' as OperationCode,
+    moduleIdentifierLiteral: LINGUISTIC_VALIDATOR_MODULE_IDENTIFIER,
+    operationCodeLiteral: APPARATUS_CONTRACT_VERIFIED_OPERATION_CODE,
     correlationIdentifier,
     messageContentLiteral: `Contrato lingüístico certificado: [${moduleIdentifierLiteral}] (${targetLocaleIdentifier}).`,
     semanticIntentTag: 'I18N_CONTRACT_VERIFIED',

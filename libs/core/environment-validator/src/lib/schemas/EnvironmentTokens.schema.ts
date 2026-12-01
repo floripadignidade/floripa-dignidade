@@ -1,6 +1,6 @@
 /**
  * @section Environment Configuration - Cryptographic Tokens & Branded Types (Atom)
- * @description Bóveda atómica de contratos criptográficos y tipos nominales (Branded Types)
+ * @description Registro atómico de contratos criptográficos y tipos nominales (Branded Types)
  * para los secretos de infraestructura del ecosistema Floripa Dignidade. Aplica saneamiento
  * `.trim()` preventivo, cumplimiento TLS (ADR 0015) y soporte multi-formato para claves
  * de Google AI Studio (`AIza*` y `AQ.*`).
@@ -33,6 +33,9 @@ export const ResendApiKeySecretSchema = z
   .trim()
   .startsWith('re_', { message: 'LA_CLAVE_RESEND_DEBE_INICIAR_CON_EL_PREFIJO_re_' })
   .min(10, { message: 'LA_CLAVE_RESEND_DEBE_CONTENER_AL_MENOS_10_CARACTERES' })
+  .describe(
+    'Clave de API secreta para autenticación con el proveedor de correo transaccional Resend.',
+  )
   .brand<'ResendApiKeySecret'>();
 
 export type TResendApiKeySecret = z.infer<typeof ResendApiKeySecretSchema>;
@@ -62,9 +65,9 @@ export type TSupabaseServiceKeySecret = z.infer<typeof SupabaseServiceKeySecretS
 export const PostgresUniformResourceLocatorSchema = z
   .string()
   .trim()
-  .url({ message: 'FORMATO_DE_DATABASE_URL_INVALIDO' })
+  .url({ message: 'FORMATO_DE_URL_POSTGRES_INVALIDO' })
   .refine(enforcePostgresSchemeAction, {
-    message: 'DATABASE_URL_DEBE_INICIAR_CON_postgresql://',
+    message: 'LA_URL_POSTGRES_DEBE_INICIAR_CON_postgresql://_O_postgres://',
   })
   .describe('Cadena de conexión directa o agrupada (pooling) al motor PostgreSQL.')
   .brand<'PostgresUniformResourceLocator'>();

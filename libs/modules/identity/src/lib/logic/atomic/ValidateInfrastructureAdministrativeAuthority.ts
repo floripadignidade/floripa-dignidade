@@ -1,9 +1,9 @@
 /**
+ * @file libs/modules/identity/src/lib/logic/atomic/ValidateInfrastructureAdministrativeAuthority.ts
  * @section User Management and Identity - Administrative Authority Validator (Atom)
- * @description Componente de seguridad encargado de validar la activación de privilegios
- * administrativos de infraestructura mediante comparación HMAC-SHA256 en tiempo constante
- * (`timingSafeEqual`), mitigando ataques de temporización, validando contratos con Zod y
- * emitiendo trazabilidad forense SRE conforme a `TelemetrySignalSchema`.
+ * @description Valida de forma 100% isomórfica (Web Crypto API) la activación de
+ * privilegios administrativos de infraestructura mediante comparación HMAC-SHA256 en
+ * tiempo constante (`crypto.subtle.verify`), mitigando ataques de temporización.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -11,8 +11,6 @@
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
-
-import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import {
   type IValidateAdministrativeAuthorityParameters,
@@ -22,89 +20,92 @@ import { ValidateEnvironmentContract } from '@floripa-dignidade/environment-vali
 import { GlobalBaseException, ValidationException } from '@floripa-dignidade/exceptions';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
   ModuleIdentifierSchema,
-  type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
   type SeverityLevel,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-const SECURITY_GUARD_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+import { CopyBytesToExactArrayBuffer } from './PortalSessionCryptoPrimitives';
+
+const SECURITY_GUARD_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
   'INFRASTRUCTURE_ADMIN_GATEKEEPER',
 );
-
-const CHALLENGE_TRACE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+const CHALLENGE_TRACE_OPERATION_CODE = OperationCodeSchema.parse(
   'EXECUTE_ADMIN_CHALLENGE_VALIDATION',
 );
+const TOKEN_MALFORMED_OPERATION_CODE = OperationCodeSchema.parse('ADMIN_SECURITY_TOKEN_MALFORMED');
+const BYPASS_REJECTED_OPERATION_CODE = OperationCodeSchema.parse('ADMIN_BYPASS_ATTEMPT_REJECTED');
+const AUTHORITY_ACTIVATED_OPERATION_CODE = OperationCodeSchema.parse('ADMIN_AUTHORITY_ACTIVATED');
+const CRYPTOGRAPHIC_FAULT_OPERATION_CODE = OperationCodeSchema.parse('CRYPTOGRAPHIC_PROCESS_FAULT');
+const UTF8_TEXT_ENCODER = new TextEncoder();
 
-const TOKEN_MALFORMED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'ADMIN_SECURITY_TOKEN_MALFORMED',
-);
-
-const BYPASS_REJECTED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'ADMIN_BYPASS_ATTEMPT_REJECTED',
-);
-
-const AUTHORITY_ACTIVATED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'ADMIN_AUTHORITY_ACTIVATED',
-);
-
-const CRYPTOGRAPHIC_FAULT_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
-  'CRYPTOGRAPHIC_PROCESS_FAULT',
-);
-
-interface IEmitAdministrativeSignalParameters {
-  readonly severityLevelLiteral: SeverityLevel;
-  readonly operationCodeLiteral: OperationCode;
-  readonly correlationIdentifier: CorrelationIdentifier;
-  readonly messageContentLiteral: string;
-  readonly semanticIntentTag: string;
-  readonly contextMetadataSnapshot?: Readonly<Record<string, unknown>>;
-}
-
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
-
-const emitAdministrativeVerificationSignalAction = (
-  parametersSnapshot: IEmitAdministrativeSignalParameters,
+const emitAdministrativeSignalAction = (
+  severityLevelLiteral: SeverityLevel,
+  operationCodeLiteral: ReturnType<typeof OperationCodeSchema.parse>,
+  correlationIdentifier: CorrelationIdentifier,
+  messageContentLiteral: string,
+  semanticIntentTag: string,
+  contextMetadataSnapshot?: Readonly<Record<string, unknown>>,
 ): void => {
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
-    severityLevelLiteral: parametersSnapshot.severityLevelLiteral,
+    severityLevelLiteral,
     moduleIdentifierLiteral: SECURITY_GUARD_MODULE_IDENTIFIER,
-    operationCodeLiteral: parametersSnapshot.operationCodeLiteral,
-    correlationIdentifier: parametersSnapshot.correlationIdentifier,
-    messageContentLiteral: parametersSnapshot.messageContentLiteral,
-    semanticIntentTag: parametersSnapshot.semanticIntentTag,
-    ...(parametersSnapshot.contextMetadataSnapshot !== undefined && {
-      contextMetadataSnapshot: Object.freeze({ ...parametersSnapshot.contextMetadataSnapshot }),
+    operationCodeLiteral,
+    correlationIdentifier,
+    messageContentLiteral,
+    semanticIntentTag,
+    ...(contextMetadataSnapshot !== undefined && {
+      contextMetadataSnapshot: Object.freeze({ ...contextMetadataSnapshot }),
     }),
   });
 };
 
+const verifyChallengeWithWebCryptoAction = async (
+  cryptographicSaltSecret: string,
+  challengeTokenLiteral: string,
+  masterTokenSecret: string,
+): Promise<boolean> => {
+  const hmacKey = await globalThis.crypto.subtle.importKey(
+    'raw',
+    CopyBytesToExactArrayBuffer(UTF8_TEXT_ENCODER.encode(cryptographicSaltSecret)),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify'],
+  );
+
+  const challengeDigestBuffer = await globalThis.crypto.subtle.sign(
+    'HMAC',
+    hmacKey,
+    CopyBytesToExactArrayBuffer(UTF8_TEXT_ENCODER.encode(challengeTokenLiteral)),
+  );
+
+  return await globalThis.crypto.subtle.verify(
+    'HMAC',
+    hmacKey,
+    challengeDigestBuffer,
+    CopyBytesToExactArrayBuffer(UTF8_TEXT_ENCODER.encode(masterTokenSecret)),
+  );
+};
+
 /**
- * Evalúa si el token de desafío administrativo coincide en tiempo constante con el secreto maestro.
+ * Evalúa si el token administrativo coincide en tiempo constante con `EMERGENCY_SECURITY_TOKEN`.
  *
- * @param parametersSnapshot - Snapshot inmutable que contiene el token administrativo suministrado.
- * @param correlationIdentifierFallback - Identificador UUID v4 opcional para enlazar trazabilidad.
+ * @param parametersSnapshot - Token de desafío suministrado para verificación.
+ * @param correlationIdentifierFallback - UUID v4 opcional para trazabilidad distribuida.
  * @returns {Promise<boolean>} Verdadero si la firma HMAC-SHA256 coincide exactamente.
- * @throws {ValidationException} Si el token no cumple la entropía mínima definida en el contrato.
- * @throws {GlobalBaseException} Si falla la resolución de secretos de entorno en `ValidateEnvironmentContract`.
+ * @throws {ValidationException} Si el token incumple la entropía mínima (`>= 32` chars).
+ * @throws {GlobalBaseException} Si falla la resolución de variables en `ValidateEnvironmentContract`.
  */
 export const ValidateInfrastructureAdministrativeAuthority = async (
   parametersSnapshot: IValidateAdministrativeAuthorityParameters,
   correlationIdentifierFallback?: string,
 ): Promise<boolean> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
 
   return await TraceExecutionTime(
     SECURITY_GUARD_MODULE_IDENTIFIER,
@@ -115,89 +116,70 @@ export const ValidateInfrastructureAdministrativeAuthority = async (
 
       if (!validationResult.success) {
         const validationIssuesCollection = validationResult.error.flatten();
-
-        emitAdministrativeVerificationSignalAction({
-          severityLevelLiteral: 'WARNING',
-          operationCodeLiteral: TOKEN_MALFORMED_OPERATION_CODE,
+        emitAdministrativeSignalAction(
+          'WARNING',
+          TOKEN_MALFORMED_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral:
-            'Desafío administrativo rechazado por incumplir la entropía mínima requerida.',
-          semanticIntentTag: 'SECURITY_TOKEN_FORMAT_VIOLATION',
-          contextMetadataSnapshot: { validationIssuesCollection },
-        });
+          'Desafío administrativo rechazado por incumplir la entropía mínima requerida.',
+          'SECURITY_TOKEN_FORMAT_VIOLATION',
+          { validationIssuesCollection },
+        );
 
         const validationException = new ValidationException('ADMIN_SECURITY_TOKEN_MALFORMED', {
           validationIssuesCollection,
           correlationIdentifier,
         });
-
         ReportForensicException(validationException, correlationIdentifier);
         throw validationException;
       }
 
-      const infrastructureSecretsSnapshot = await ValidateEnvironmentContract();
       const {
         PAYLOAD_SECRET: cryptographicSaltSecret,
-        SOVEREIGN_EMERGENCY_TOKEN: administrativeMasterTokenSecret,
-      } = infrastructureSecretsSnapshot;
+        EMERGENCY_SECURITY_TOKEN: administrativeMasterTokenSecret,
+      } = await ValidateEnvironmentContract(correlationIdentifier);
 
       try {
-        const challengeHashBuffer = createHmac('sha256', cryptographicSaltSecret)
-          .update(validationResult.data.administrativeSecurityTokenLiteral)
-          .digest();
-
-        const expectedHashBuffer = createHmac('sha256', cryptographicSaltSecret)
-          .update(administrativeMasterTokenSecret)
-          .digest();
-
-        const hasEqualBufferLengthBoolean =
-          challengeHashBuffer.length === expectedHashBuffer.length;
-        const isIdentityLegitimateBoolean =
-          hasEqualBufferLengthBoolean && timingSafeEqual(challengeHashBuffer, expectedHashBuffer);
+        const isIdentityLegitimateBoolean = await verifyChallengeWithWebCryptoAction(
+          cryptographicSaltSecret,
+          validationResult.data.administrativeSecurityTokenLiteral,
+          administrativeMasterTokenSecret,
+        );
 
         if (!isIdentityLegitimateBoolean) {
-          emitAdministrativeVerificationSignalAction({
-            severityLevelLiteral: 'CRITICAL',
-            operationCodeLiteral: BYPASS_REJECTED_OPERATION_CODE,
+          emitAdministrativeSignalAction(
+            'CRITICAL',
+            BYPASS_REJECTED_OPERATION_CODE,
             correlationIdentifier,
-            messageContentLiteral:
-              'ALERTA: Intento fallido de activación de autoridad administrativa.',
-            semanticIntentTag: 'SECURITY_THREAT_DETECTION',
-            contextMetadataSnapshot: { threatLevelLiteral: 'HIGH_ALERT' },
-          });
-
+            'ALERTA: Intento fallido de activación de autoridad administrativa.',
+            'SECURITY_THREAT_DETECTION',
+            { threatLevelLiteral: 'HIGH_ALERT' },
+          );
           return false;
         }
 
-        emitAdministrativeVerificationSignalAction({
-          severityLevelLiteral: 'WARNING',
-          operationCodeLiteral: AUTHORITY_ACTIVATED_OPERATION_CODE,
+        emitAdministrativeSignalAction(
+          'WARNING',
+          AUTHORITY_ACTIVATED_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral:
-            'Autoridad administrativa de infraestructura activada exitosamente.',
-          semanticIntentTag: 'PRIVILEGE_ESCALATION_EVENT',
-        });
-
+          'Autoridad administrativa de infraestructura activada exitosamente.',
+          'PRIVILEGE_ESCALATION_EVENT',
+        );
         return true;
       } catch (caughtExecutionError: unknown) {
-        if (caughtExecutionError instanceof GlobalBaseException) {
-          throw caughtExecutionError;
-        }
-
-        const errorDescriptionLiteral =
+        if (caughtExecutionError instanceof GlobalBaseException) throw caughtExecutionError;
+        const errorTraceLiteral =
           caughtExecutionError instanceof Error
             ? caughtExecutionError.message
             : String(caughtExecutionError);
 
-        emitAdministrativeVerificationSignalAction({
-          severityLevelLiteral: 'ERROR',
-          operationCodeLiteral: CRYPTOGRAPHIC_FAULT_OPERATION_CODE,
+        emitAdministrativeSignalAction(
+          'ERROR',
+          CRYPTOGRAPHIC_FAULT_OPERATION_CODE,
           correlationIdentifier,
-          messageContentLiteral: 'Fallo técnico durante el proceso de verificación criptográfica.',
-          semanticIntentTag: 'SECURITY_CRYPTOGRAPHIC_PROCESS_FAULT',
-          contextMetadataSnapshot: { errorTraceLiteral: errorDescriptionLiteral },
-        });
-
+          'Fallo técnico durante el proceso de verificación criptográfica.',
+          'SECURITY_CRYPTOGRAPHIC_PROCESS_FAULT',
+          { errorTraceLiteral },
+        );
         return false;
       }
     },

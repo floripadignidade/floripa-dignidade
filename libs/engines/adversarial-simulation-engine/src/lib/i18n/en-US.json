@@ -1,9 +1,9 @@
 {
   "logs": {
-    "SIMULATION_STARTED": "Adversarial simulation started against apparatus: {target}",
+    "SIMULATION_STARTED": "Adversarial simulation started against schema: {target}",
     "SIMULATION_COMPLETED": "Security audit completed. Total vectors: {quantity}",
-    "BREACH_DETECTED": "🚨 BREACH DETECTED: Payload penetrated Zod aduana in {target}",
-    "DEFENSES_HELD": "🛡️ Nominal defenses in {target}. No attack vectors succeeded."
+    "BREACH_DETECTED": "BREACH DETECTED: Payload bypassed Zod validation in {target}",
+    "DEFENSES_HELD": "Nominal defenses in {target}. No attack vectors succeeded."
   },
   "threatLevels": {
     "CRITICAL_COLLAPSE": "CRITICAL COLLAPSE: Risk of code execution or massive PII leak.",
@@ -12,8 +12,8 @@
     "LOW_FRICTION": "LOW FRICTION: Unnecessary technical information exposed in error snapshots."
   },
   "audit": {
-    "reportHeadlineLiteral": "Forensic Audit Report - Floripa Dignidade Red Team",
+    "reportHeadlineLiteral": "Forensic Audit Report - Floripa Dignidade Security Analysis",
     "remediationPreambleLiteral": "To mitigate this vulnerability, the following action is recommended:",
-    "noVulnerabilitiesFoundLiteral": "The security swarm detected no breaches in the audited DNA contracts."
+    "noVulnerabilitiesFoundLiteral": "The security validation engine detected no breaches in the audited schema contracts."
   }
 }

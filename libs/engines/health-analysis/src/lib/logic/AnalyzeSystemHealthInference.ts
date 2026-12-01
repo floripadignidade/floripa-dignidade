@@ -1,33 +1,28 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/logic/AnalyzeSystemHealthInference.ts
  * @section Cognitive Logic - System Health Inference Orchestrator
- * @description Orquestador soberano encargado de canalizar el análisis cognitivo
- * de salud del sistema a través de los proveedores de IA autorizados (Google Gemini,
- * Hugging Face Router o SLMs locales). Delega la resolución del driver en
- * `DetermineIntelligenceDriver`, la certificación estructural en `ValidateCognitiveAdn`,
- * la medición en `TraceExecutionTime` y la emisión telemétrica bajo `TelemetrySignalSchema`.
+ * @description Orquestador institucional encargado de canalizar el análisis cognitivo
+ * de salud del sistema sobre cargas útiles abiertas. Delega la ejecución resiliente con
+ * conmutación automática en `ExecuteInferenceWithFailover`, normaliza fallos de dominio
+ * sin duplicar reportes forenses y emite telemetría SRE bajo `TelemetrySignalSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad y Rendimiento).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import {
-  GlobalBaseException,
-  InternalSystemException,
-  ValidationException,
-} from '@floripa-dignidade/exceptions';
+import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ReportForensicException,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -36,21 +31,16 @@ import {
   type IInferenceResponse,
   type TAIProvider,
 } from '../schemas/Inference.schema';
-import { ValidateCognitiveAdn } from './atomic/ValidateCognitiveAdn';
-import { DetermineIntelligenceDriver } from './IntelligenceProviderFactory';
+import { type IInferenceRequest, InferenceRequestSchema } from '../schemas/InferenceRequest.schema';
+import { ExecuteInferenceWithFailover } from './atomic/ExecuteInferenceWithFailover';
+import { NormalizeBrainOrchestrationError } from './atomic/NormalizeBrainOrchestrationError';
+import { type IInferenceExecutionOptions } from './IntelligenceProviderFactory';
 
 const COGNITIVE_ENGINE_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'HEALTH_ANALYSIS_COGNITIVE_ENGINE',
 );
 
 const CONFIDENCE_WARNING_THRESHOLD_NUMERIC = 0.75;
-
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
 
 const validateProviderContractAction = (
   targetAiProviderLiteral: unknown,
@@ -72,22 +62,81 @@ const validateProviderContractAction = (
   return providerValidationResult.data;
 };
 
+const resolveRequestHintsSnapshot = (
+  unvalidatedHealthPayloadSnapshot: unknown,
+): Partial<IInferenceRequest> => {
+  const parsedRequestHints = InferenceRequestSchema.safeParse(unvalidatedHealthPayloadSnapshot);
+  return parsedRequestHints.success ? parsedRequestHints.data : {};
+};
+
+const resolvePromptAndModelHintsAction = (
+  explicitOptions: IInferenceExecutionOptions,
+  requestHints: Partial<IInferenceRequest>,
+): Pick<
+  IInferenceExecutionOptions,
+  'preferredModelIdentifier' | 'systemInstructionPromptLiteral'
+> => {
+  const preferredModelIdentifier =
+    explicitOptions.preferredModelIdentifier ?? requestHints.preferredModelIdentifier;
+  const systemInstructionPromptLiteral =
+    explicitOptions.systemInstructionPromptLiteral ?? requestHints.systemInstructionPromptLiteral;
+
+  return {
+    ...(preferredModelIdentifier !== undefined && { preferredModelIdentifier }),
+    ...(systemInstructionPromptLiteral !== undefined && { systemInstructionPromptLiteral }),
+  };
+};
+
+const resolveFormatAndLocaleHintsAction = (
+  explicitOptions: IInferenceExecutionOptions,
+  requestHints: Partial<IInferenceRequest>,
+): Pick<IInferenceExecutionOptions, 'responseMimeTypeLiteral' | 'localeIdentifier'> => {
+  const responseMimeTypeLiteral =
+    explicitOptions.responseMimeTypeLiteral ?? requestHints.responseMimeTypeLiteral;
+  const localeIdentifier = explicitOptions.localeIdentifier ?? requestHints.localeIdentifier;
+
+  return {
+    ...(responseMimeTypeLiteral !== undefined && { responseMimeTypeLiteral }),
+    ...(localeIdentifier !== undefined && { localeIdentifier }),
+  };
+};
+
+const resolveMergedExecutionOptions = (
+  unvalidatedHealthPayloadSnapshot: unknown,
+  correlationIdentifier: CorrelationIdentifier,
+  executionOptionsSnapshot?: IInferenceExecutionOptions,
+): IInferenceExecutionOptions => {
+  const explicitOptions: IInferenceExecutionOptions = executionOptionsSnapshot ?? {};
+  const requestHints = resolveRequestHintsSnapshot(unvalidatedHealthPayloadSnapshot);
+
+  return {
+    ...explicitOptions,
+    ...resolvePromptAndModelHintsAction(explicitOptions, requestHints),
+    ...resolveFormatAndLocaleHintsAction(explicitOptions, requestHints),
+    correlationIdentifier,
+  };
+};
+
 /**
- * Ejecuta una consulta cognitiva de evaluación de salud del sistema sobre un payload dado.
+ * Ejecuta una consulta cognitiva de evaluación de salud del sistema con failover automático.
  *
  * @param unvalidatedHealthPayloadSnapshot - Estado, métricas o contexto bajo análisis.
- * @param targetAiProviderCandidate - Identificador del proveedor de inferencia (por defecto `'HUGGING_FACE'`).
+ * @param targetAiProviderCandidate - Identificador del proveedor primario (por defecto `'HUGGING_FACE'`).
  * @param correlationIdentifierFallback - Identificador UUID v4 opcional para propagar la traza.
+ * @param executionOptionsSnapshot - Opciones opcionales de modelo, formato JSON, idioma y failover.
  * @returns {Promise<IInferenceResponse>} Directiva de acción validada, sellada e inmutable.
  * @throws {ValidationException} Si el proveedor solicitado no pertenece al catálogo SSOT.
- * @throws {InternalSystemException} Si el proveedor externo colapsa o retorna un ADN corrupto.
+ * @throws {InternalSystemException} Si la inferencia colapsa o retorna un contrato corrupto.
  */
 export const AnalyzeSystemHealthInference = async (
   unvalidatedHealthPayloadSnapshot: unknown,
   targetAiProviderCandidate: TAIProvider = 'HUGGING_FACE',
   correlationIdentifierFallback?: string,
+  executionOptionsSnapshot?: IInferenceExecutionOptions,
 ): Promise<IInferenceResponse> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    executionOptionsSnapshot?.correlationIdentifier ?? correlationIdentifierFallback,
+  );
   const validatedProviderLiteral = validateProviderContractAction(
     targetAiProviderCandidate,
     correlationIdentifier,
@@ -103,16 +152,20 @@ export const AnalyzeSystemHealthInference = async (
     correlationIdentifier,
     async (): Promise<IInferenceResponse> => {
       try {
-        const executeInferenceAction = DetermineIntelligenceDriver(validatedProviderLiteral);
-
-        const unvalidatedIntelligenceResponse = await executeInferenceAction(
+        const mergedOptionsSnapshot = resolveMergedExecutionOptions(
           unvalidatedHealthPayloadSnapshot,
+          correlationIdentifier,
+          executionOptionsSnapshot,
         );
 
-        const validatedInferenceResult = ValidateCognitiveAdn(
-          unvalidatedIntelligenceResponse,
-          correlationIdentifier,
-        );
+        const validatedInferenceResult = await ExecuteInferenceWithFailover({
+          payloadSnapshot: unvalidatedHealthPayloadSnapshot,
+          primaryProviderLiteral: validatedProviderLiteral,
+          optionsSnapshot: mergedOptionsSnapshot,
+          ...(mergedOptionsSnapshot.isFailoverEnabledBoolean !== undefined && {
+            isFailoverEnabledBoolean: mergedOptionsSnapshot.isFailoverEnabledBoolean,
+          }),
+        });
 
         const isConfidenceWarningRequiredBoolean =
           validatedInferenceResult.confidenceScore < CONFIDENCE_WARNING_THRESHOLD_NUMERIC;
@@ -124,7 +177,7 @@ export const AnalyzeSystemHealthInference = async (
           operationCodeLiteral: OperationCodeSchema.parse('INFERENCE_SUCCESSFULLY_ORCHESTRATED'),
           correlationIdentifier,
           messageContentLiteral:
-            'Inferencia cognitiva de salud procesada exitosamente por el proveedor.',
+            'Inferencia cognitiva de salud procesada exitosamente por el motor.',
           semanticIntentTag: 'COGNITIVE_HEALTH_ANALYSIS_SUCCESS',
           contextMetadataSnapshot: Object.freeze({
             analysisId: validatedInferenceResult.analysisId,
@@ -137,47 +190,12 @@ export const AnalyzeSystemHealthInference = async (
 
         return validatedInferenceResult;
       } catch (caughtExecutionError: unknown) {
-        if (caughtExecutionError instanceof ValidationException) {
-          ReportForensicException(caughtExecutionError, correlationIdentifier);
-          throw caughtExecutionError;
-        }
-
-        if (caughtExecutionError instanceof InternalSystemException) {
-          ReportForensicException(caughtExecutionError, correlationIdentifier);
-          throw caughtExecutionError;
-        }
-
-        const errorDescriptionLiteral =
-          caughtExecutionError instanceof Error
-            ? caughtExecutionError.message
-            : String(caughtExecutionError);
-
-        const normalizedException =
-          caughtExecutionError instanceof GlobalBaseException
-            ? caughtExecutionError
-            : new InternalSystemException('FALLO_EN_ORQUESTACION_COGNITIVA', {
-                originalErrorLiteral: errorDescriptionLiteral,
-                providerLiteral: validatedProviderLiteral,
-                correlationIdentifier,
-              });
-
-        void EmitTelemetrySignal({
-          occurrenceTimestampISO: new Date().toISOString(),
-          severityLevelLiteral: 'CRITICAL',
+        throw NormalizeBrainOrchestrationError({
+          caughtExecutionError,
           moduleIdentifierLiteral: COGNITIVE_ENGINE_MODULE_IDENTIFIER,
-          operationCodeLiteral: OperationCodeSchema.parse('COGNITIVE_ORCHESTRATION_COLLAPSE'),
+          targetAiProviderLiteral: validatedProviderLiteral,
           correlationIdentifier,
-          messageContentLiteral: `Fallo crítico en la orquestación cognitiva con el proveedor [${validatedProviderLiteral}].`,
-          semanticIntentTag: 'COGNITIVE_PIPELINE_FAULT',
-          contextMetadataSnapshot: Object.freeze({
-            errorTraceLiteral: errorDescriptionLiteral,
-            providerLiteral: validatedProviderLiteral,
-            operationalErrorCodeLiteral: normalizedException.operationalErrorCodeLiteral,
-          }),
         });
-
-        ReportForensicException(normalizedException, correlationIdentifier);
-        throw normalizedException;
       }
     },
   );

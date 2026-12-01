@@ -1,4 +1,5 @@
 /**
+ * @file libs/modules/messaging-engine/src/lib/i18n/MessagingEngineI18n.schema.ts
  * @section Messaging Contracts - Linguistic Integrity Schema (SSOT)
  * @description Contrato Zod inmutable para validar los diccionarios de traducción del módulo
  * de mensajería institucional y presencia (`@floripa-dignidade/messaging-engine`). Garantiza
@@ -14,12 +15,6 @@
 
 import { z } from 'zod';
 
-/**
- * Crea un validador estricto para literales lingüísticos obligatorios sin espacios residuales.
- *
- * @param semanticDescriptionLiteral - Descripción técnica para inspección automatizada de contratos.
- * @returns Esquema Zod de cadena purificada con longitud mínima de 1 carácter.
- */
 const createRequiredTranslationLiteralSchema = (semanticDescriptionLiteral: string) =>
   z
     .string()
@@ -28,12 +23,10 @@ const createRequiredTranslationLiteralSchema = (semanticDescriptionLiteral: stri
     .describe(semanticDescriptionLiteral);
 
 /**
- * @name MessagingEngineI18nSchema
- * @description Contrato maestro inmutable para los diccionarios de mensajería y presencia.
+ * Contrato maestro inmutable para los diccionarios de mensajería y presencia.
  */
 export const MessagingEngineI18nSchema = z
   .object({
-    /** Textos visibles en la interfaz de buzón unificado y presencia ciudadana. */
     interface: z
       .object({
         emptyInboxTitleLiteral: createRequiredTranslationLiteralSchema(
@@ -50,6 +43,9 @@ export const MessagingEngineI18nSchema = z
         ),
         replyActionLiteral: createRequiredTranslationLiteralSchema(
           'Etiqueta de acción para responder directamente en una conversación.',
+        ),
+        directMessageHeadlineLiteral: createRequiredTranslationLiteralSchema(
+          'Título predeterminado mostrado en el buzón unificado para mensajes directos.',
         ),
         presenceStates: z
           .object({
@@ -72,7 +68,6 @@ export const MessagingEngineI18nSchema = z
       .readonly()
       .describe('Literales de interfaz de usuario para mensajería y presencia.'),
 
-    /** Mensajes de trazabilidad operativa para monitoreo y auditoría técnica. */
     logs: z
       .object({
         NOTIFICATION_BROADCAST_SUCCESS: createRequiredTranslationLiteralSchema(
@@ -91,7 +86,6 @@ export const MessagingEngineI18nSchema = z
       .readonly()
       .describe('Catálogo de mensajes de registro operativo del módulo de mensajería.'),
 
-    /** Mensajes de error estructurado presentados ante fallos de validación o acceso. */
     errors: z
       .object({
         MAXIMUM_ATTACHMENTS_EXCEEDED: createRequiredTranslationLiteralSchema(
@@ -113,8 +107,5 @@ export const MessagingEngineI18nSchema = z
   .readonly()
   .describe('Contrato lingüístico integral del módulo de mensajería y presencia.');
 
-/**
- * @name IMessagingEngineI18n
- * @description Tipo inmutable inferido del diccionario validado de mensajería.
- */
+/** Tipo inmutable inferido del diccionario validado de mensajería. */
 export type IMessagingEngineI18n = z.infer<typeof MessagingEngineI18nSchema>;

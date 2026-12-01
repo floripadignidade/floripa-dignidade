@@ -1,84 +1,85 @@
 /**
+ * @file libs/core/telemetry/src/lib/logic/drivers/PruneTelemetryCacheStrategy.ts
  * @section Telemetry Logic - Cache Pruning Strategy Atom
- * @description Átomo de lógica pura encarregado da otimização do volume de dados
- * no cliente. Aplica uma triagem de severidade para eliminar registros de
- * baixa prioridade quando a fila de espera excede os limites de segurança SRE,
- * garantindo a preservação da evidência forense crítica.
+ * @description Átomo puro de retención selectiva de señales en cliente. Prioriza
+ * evidencia crítica (`CRITICAL`, `ERROR`, `WARNING`) sobre registros informativos
+ * (`INFO`, `DEBUG`) manteniendo el límite máximo de 150 señales y el orden
+ * cronológico de la cadena Merkle.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & Intelligent Retention.
- * SANEADO Zenith: Erradicação de rastro morto (TS6133).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import type { ITelemetrySignal } from '../../schemas/TelemetrySignal.schema';
+import type { ITelemetrySignal, SeverityLevel } from '../../schemas/TelemetrySignal.schema';
 
-/**
- * @section Definições de Capacidade Soberana
- */
-const MAXIMUM_RETENTION_QUANTITY = 150; // Limite físico de sinais em memória local.
+const MAXIMUM_RETENTION_QUANTITY = 150;
 
-/**
- * Executa a poda seletiva da coleção de sinais baseada na hierarquia de severidade.
- * Implementa uma função pura: (Coleção Bruta) -> Coleção Otimizada.
- *
- * @param telemetrySignalsCollection - Lote de sinais capturadas do hardware.
- * @returns {ITelemetrySignal[]} Coleção purificada e reduzida, ordenada cronologicamente.
- */
-export const PruneTelemetryCacheStrategy = (
-  telemetrySignalsCollection: ITelemetrySignal[],
-): ITelemetrySignal[] => {
-  // 1. AVALIAÇÃO DE SATURAÇÃO (Fast-path)
-  const currentCollectionSizeQuantity = telemetrySignalsCollection.length;
+const HIGH_PRIORITY_SEVERITY_SET: ReadonlySet<SeverityLevel> = new Set<SeverityLevel>([
+  'CRITICAL',
+  'ERROR',
+  'WARNING',
+]);
 
-  if (currentCollectionSizeQuantity <= MAXIMUM_RETENTION_QUANTITY) {
-    return telemetrySignalsCollection;
+const resolveTimestampEpochMilliseconds = (timestampLiteral: string): number => {
+  const parsedEpochNumeric = Date.parse(timestampLiteral);
+  return Number.isNaN(parsedEpochNumeric) ? 0 : parsedEpochNumeric;
+};
+
+const partitionSignalsByPriorityAction = (
+  telemetrySignalsCollection: readonly ITelemetrySignal[],
+): {
+  readonly highPrioritySignalsCollection: ITelemetrySignal[];
+  readonly lowPrioritySignalsCollection: ITelemetrySignal[];
+} => {
+  const highPrioritySignalsCollection: ITelemetrySignal[] = [];
+  const lowPrioritySignalsCollection: ITelemetrySignal[] = [];
+
+  for (const signalSnapshot of telemetrySignalsCollection) {
+    if (HIGH_PRIORITY_SEVERITY_SET.has(signalSnapshot.severityLevelLiteral)) {
+      highPrioritySignalsCollection.push(signalSnapshot);
+    } else {
+      lowPrioritySignalsCollection.push(signalSnapshot);
+    }
   }
 
-  /**
-   * @section Algoritmo de Triagem por Severidade
-   * Dividimos a coleção em dois enxames lógicos:
-   * A. High Priority: Sinais que exigem intervenção (CRITICAL, ERROR, WARNING).
-   * B. Low Priority: Sinais informativos ou de depuração (INFO, DEBUG).
-   */
-  const highPrioritySignalsCollection = telemetrySignalsCollection.filter((signalSnapshot) =>
-    ['CRITICAL', 'ERROR', 'WARNING'].includes(signalSnapshot.severityLevelLiteral),
-  );
+  return { highPrioritySignalsCollection, lowPrioritySignalsCollection };
+};
 
-  const lowPrioritySignalsCollection = telemetrySignalsCollection.filter((signalSnapshot) =>
-    ['INFO', 'DEBUG'].includes(signalSnapshot.severityLevelLiteral),
-  );
+/**
+ * Ejecuta la poda selectiva de una colección de señales priorizando severidades
+ * críticas/error/advertencia y preservando la secuencia cronológica resultante.
+ *
+ * @param telemetrySignalsCollection - Colección acumulada de señales telemétricas.
+ * @returns {ITelemetrySignal[]} Colección acotada a `MAXIMUM_RETENTION_QUANTITY` y ordenada cronológicamente.
+ */
+export const PruneTelemetryCacheStrategy = (
+  telemetrySignalsCollection: readonly ITelemetrySignal[],
+): ITelemetrySignal[] => {
+  if (telemetrySignalsCollection.length <= MAXIMUM_RETENTION_QUANTITY) {
+    return [...telemetrySignalsCollection];
+  }
 
-  /**
-   * @section Execução de Purga (Retention Logic)
-   * Caso o volume de erros exceda o limite total, realizamos um truncamento
-   * temporal para preservar apenas o rastro mais recente da cadeia Merkle.
-   */
-  if (highPrioritySignalsCollection.length > MAXIMUM_RETENTION_QUANTITY) {
+  const { highPrioritySignalsCollection, lowPrioritySignalsCollection } =
+    partitionSignalsByPriorityAction(telemetrySignalsCollection);
+
+  if (highPrioritySignalsCollection.length >= MAXIMUM_RETENTION_QUANTITY) {
     return highPrioritySignalsCollection.slice(-MAXIMUM_RETENTION_QUANTITY);
   }
 
-  /**
-   * Cálculo de Cota Remanescente:
-   * Determinamos quanto espaço sobra para logs informativos após salvar os erros.
-   */
   const remainingAllowanceQuantity =
     MAXIMUM_RETENTION_QUANTITY - highPrioritySignalsCollection.length;
 
-  const prunedLowPriorityCollection = lowPrioritySignalsCollection.slice(
-    -remainingAllowanceQuantity,
-  );
+  const prunedLowPriorityCollection =
+    remainingAllowanceQuantity > 0
+      ? lowPrioritySignalsCollection.slice(-remainingAllowanceQuantity)
+      : [];
 
-  /**
-   * @section Re-ensamblagem e Ordenação
-   * Fusionamos os enxames e restauramos a integridade cronológica para o Sentinel.
-   */
-  const optimizedCollection = [...highPrioritySignalsCollection, ...prunedLowPriorityCollection];
-
-  return optimizedCollection.sort(
+  return [...highPrioritySignalsCollection, ...prunedLowPriorityCollection].sort(
     (firstSignalSnapshot, secondSignalSnapshot) =>
-      new Date(firstSignalSnapshot.occurrenceTimestampISO).getTime() -
-      new Date(secondSignalSnapshot.occurrenceTimestampISO).getTime(),
+      resolveTimestampEpochMilliseconds(firstSignalSnapshot.occurrenceTimestampISO) -
+      resolveTimestampEpochMilliseconds(secondSignalSnapshot.occurrenceTimestampISO),
   );
 };

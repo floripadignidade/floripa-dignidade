@@ -1,145 +1,105 @@
 'use client';
 
 /**
- * @section Frontpage Section - Newsletter Conversion Organism
- * @description Zona de captación institucional de alta visibilidad para la red cívica.
- * Orquesta la integración del formulario de suscripción institucional y gestiona
- * el rastro telemétrico de exposición en el embudo de conversión social.
+ * @file apps/floripa-dignidade/src/app/[locale]/sections/NewsletterConversionZone.tsx
+ * @section Frontpage Section - Newsletter Conversion Zone
+ * @description Zona de captación ciudadana para el boletín oficial Double Opt-In con
+ * insignia localizada (`badgeLabelLiteral`) e integración directa de `NewsletterSubscriptionForm`.
  *
- * Protocolo OEDP-V18.1 - High Performance UI & SRE Resilience.
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Calidad y Mantenibilidad).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & LGPD).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y WCAG 2.2 AAA.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import React, { useEffect, useMemo } from 'react';
-import { Mail } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 
-/* 1. Infraestructura Core y Utilidades Transversales */
+import type { TSupportedLocale } from '@floripa-dignidade/contracts';
+import type { INewsletterSubscriptionFormI18n } from '@floripa-dignidade/shared-ui-contracts';
+import { NewsletterSubscriptionForm } from '@floripa-dignidade/shared-ui-foundry';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
-import { GlobalStyleClassMerger } from '@floripa-dignidade/shared-utility';
-
-/* 2. Fundición Visual Institucional */
-import { NewsletterSubscriptionForm } from '@floripa-dignidade/shared-ui-foundry';
-
-/* 3. Contratos de ADN Estructural de Interfaz */
-import type { INewsletterSubscriptionFormI18n } from '@floripa-dignidade/shared-ui-contracts';
-
-/* 4. Contratos de ADN Estructural de Dominio */
-import type { IFrontpageI18n } from '../schemas/FrontpageI18n.schema';
-
-/**
- * @interface INewsletterConversionZoneProperties
- * @description Contrato inmutable para la parametrización de la zona de captación.
- * Sigue la norma ISO de Objeto + Propiedad + Representación.
- */
-interface INewsletterConversionZoneProperties {
-  /** Snapshot del diccionario lingüístico dedicado a los titulares de esta sección. */
-  readonly contentLinguisticDictionarySnapshot: IFrontpageI18n['newsletter'];
-  /** Diccionario íntegro validado para el contrato del formulario de suscripción. */
-  readonly formTranslationDictionarySnapshot: INewsletterSubscriptionFormI18n;
+export interface INewsletterConversionZoneProperties {
+  readonly activeLocaleIdentifier: TSupportedLocale;
+  readonly badgeLabelLiteral: string;
+  readonly sectionHeadlineLiteral: string;
+  readonly sectionDescriptionLiteral: string;
+  readonly newsletterFormLabels: INewsletterSubscriptionFormI18n['labels'];
+  readonly newsletterFormMessages: INewsletterSubscriptionFormI18n['messages'];
+  readonly newsletterFormValidation: INewsletterSubscriptionFormI18n['validation'];
 }
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ORGANISM_IDENTIFIER = 'NEWSLETTER_CONVERSION_ZONE_ORGANISM' as ModuleIdentifier;
+const SECTION_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('NEWSLETTER_CONVERSION_ZONE');
+const MOUNT_OPERATION_CODE = OperationCodeSchema.parse('CONVERSION_ZONE_RENDERED');
 
 /**
- * Organismo encargado de la zona de alta conversión en la Frontpage.
- * Implementa vigilancia sensorial para auditar la efectividad del embudo de datos.
- *
- * @param propertiesSnapshot - Snapshot inmutable de configuración y lenguaje.
- * @returns {React.ReactElement} Sección de conversión cívica ensamblada y auditada.
+ * Renderiza la sección de suscripción ciudadana con telemetría deduplicada en Strict Mode.
  */
 export const NewsletterConversionZone: React.FC<INewsletterConversionZoneProperties> = ({
-  contentLinguisticDictionarySnapshot,
-  formTranslationDictionarySnapshot,
+  activeLocaleIdentifier,
+  badgeLabelLiteral,
+  sectionHeadlineLiteral,
+  sectionDescriptionLiteral,
+  newsletterFormLabels,
+  newsletterFormMessages,
+  newsletterFormValidation,
 }) => {
-  /**
-   * @section Telemetría de Exposición (Conversion Funnel Tracking)
-   * Registra el momento exacto en que la zona de captación entra en la vista del ciudadano.
-   */
+  const hasEmittedMountSignalReference = useRef<boolean>(false);
+
   useEffect(() => {
-    const correlationIdentifier = GenerateCorrelationIdentifier();
+    if (hasEmittedMountSignalReference.current) {
+      return;
+    }
+    hasEmittedMountSignalReference.current = true;
 
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
-      severityLevelLiteral: 'INFO',
-      moduleIdentifierLiteral: ORGANISM_IDENTIFIER,
-      operationCodeLiteral: 'CONVERSION_ZONE_EXPOSED' as OperationCode,
-      correlationIdentifier,
-      messageContentLiteral:
-        'Sección de captación de boletín institucional visible en el hardware del ciudadano.',
-      semanticIntentTag: 'UI_VISIBILITY_TRACE',
-      contextMetadataSnapshot: {
-        sectionHeadlineLiteral: contentLinguisticDictionarySnapshot.sectionHeadlineLiteral,
-        timestampISO: new Date().toISOString(),
-      },
+      severityLevelLiteral: 'DEBUG',
+      moduleIdentifierLiteral: SECTION_MODULE_IDENTIFIER,
+      operationCodeLiteral: MOUNT_OPERATION_CODE,
+      correlationIdentifier: ResolveCorrelationIdentifier(),
+      messageContentLiteral: 'Zona de suscripción ciudadana renderizada.',
+      semanticIntentTag: 'UI_CONVERSION_ZONE_MOUNT',
+      contextMetadataSnapshot: Object.freeze({
+        activeLocaleIdentifier,
+      }),
     });
-  }, [contentLinguisticDictionarySnapshot.sectionHeadlineLiteral]);
-
-  /**
-   * @section Arquitectura de Estilos Físicos (Atomic Performance)
-   * Memoiza la composición de clases para proteger los 120 FPS en el hilo principal.
-   */
-  const stylesSnapshot = useMemo(
-    () => ({
-      sectionContainer: GlobalStyleClassMerger(
-        'relative py-20 overflow-hidden bg-slate-900 lg:py-32',
-      ),
-      obliqueElement: GlobalStyleClassMerger(
-        'absolute top-0 right-0 w-1/3 h-full translate-x-20 skew-x-12 bg-amber-500/10 pointer-events-none',
-      ),
-      badgeContainer: GlobalStyleClassMerger(
-        'inline-flex items-center gap-2 mb-6 text-xs font-black tracking-[0.2em] uppercase text-amber-500',
-      ),
-      headlineText: GlobalStyleClassMerger(
-        'mb-6 text-4xl font-black leading-tight text-white lg:text-6xl tracking-tighter',
-      ),
-      descriptionText: GlobalStyleClassMerger(
-        'max-w-lg text-lg leading-relaxed text-slate-400 lg:text-xl font-medium',
-      ),
-    }),
-    [],
-  );
+  }, [activeLocaleIdentifier]);
 
   return (
-    <section className={stylesSnapshot.sectionContainer} aria-labelledby="conversion-headline">
-      {/* 1. ELEMENTO GRÁFICO INSTITUCIONAL */}
-      <div className={stylesSnapshot.obliqueElement} aria-hidden="true" />
-
-      <div className="container relative z-10 grid items-center grid-cols-1 px-4 mx-auto gap-16 lg:grid-cols-2">
-        {/* COLUMNA A: PROPUESTA DE VALOR CÍVICA */}
-        <article className="flex flex-col items-start text-left">
-          <div className={stylesSnapshot.badgeContainer}>
-            <Mail size={16} aria-hidden="true" />
-            <span>Transparência em tempo real</span>
+    <section
+      aria-labelledby="newsletter-conversion-heading"
+      className="border-t border-slate-200 bg-white py-20"
+    >
+      <div className="container-standard">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-navy-900/10 bg-slate-50 p-8 shadow-sm sm:p-12">
+          <div className="mb-8 text-center">
+            <span className="inline-block rounded-full bg-navy-900/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-navy-900">
+              {badgeLabelLiteral}
+            </span>
+            <h2
+              id="newsletter-conversion-heading"
+              className="mt-4 font-display text-2xl font-bold text-navy-900 sm:text-3xl"
+            >
+              {sectionHeadlineLiteral}
+            </h2>
+            <p className="mt-3 text-base text-slate-600">{sectionDescriptionLiteral}</p>
           </div>
 
-          <h2 id="conversion-headline" className={stylesSnapshot.headlineText}>
-            {contentLinguisticDictionarySnapshot.sectionHeadlineLiteral}
-          </h2>
-
-          <p className={stylesSnapshot.descriptionText}>
-            {contentLinguisticDictionarySnapshot.sectionDescriptionLiteral}
-          </p>
-        </article>
-
-        {/* COLUMNA B: ZONA DE INTERACCIÓN Y CAPTACIÓN */}
-        <div className="bg-white/5 p-2 rounded-[2.5rem] backdrop-blur-sm border border-white/10 shadow-2xl">
-          <div className="bg-white p-8 lg:p-12 rounded-[2rem] shadow-inner">
-            <NewsletterSubscriptionForm
-              translationDictionary={formTranslationDictionarySnapshot}
-              visualVariantLiteral="STANDARD"
-              forensicTestIdentifier="FRONTPAGE_CONVERSION_FORM"
-            />
-          </div>
+          <NewsletterSubscriptionForm
+            preferredLinguisticLocaleIdentifier={activeLocaleIdentifier}
+            translationDictionary={{
+              labels: newsletterFormLabels,
+              messages: newsletterFormMessages,
+              validation: newsletterFormValidation,
+            }}
+          />
         </div>
       </div>
     </section>

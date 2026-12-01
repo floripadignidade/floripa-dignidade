@@ -1,24 +1,26 @@
 /**
+ * @file libs/modules/identity/src/lib/constants/IdentitySecurityStandards.ts
  * @section User Management & Identity - Security Infrastructure Standards
- * @description Única Fuente de Verdad (SSOT) para la configuración física de
- * seguridad del ecosistema Floripa Dignidade. Implementa la instancia
- * por defecto validada por el búnker de contratos.
+ * @description Única Fuente de Verdad (SSOT) para la configuración base de políticas
+ * de credenciales, sesiones, protección contra fuerza bruta y MFA del ecosistema.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica), ISO/IEC 25010 e ISO/IEC 27001.
+ *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/* 1. ADN ESTRUCTURAL (Consumo desde SSOT Contracts) */
-import { IdentitySecurityStandardsSchema } from '@floripa-dignidade/contracts';
-import type { IIdentitySecurityStandards } from '@floripa-dignidade/contracts';
+import {
+  IdentitySecurityStandardsSchema,
+  type IIdentitySecurityStandards,
+} from '@floripa-dignidade/contracts';
 
 /**
  * @name IDENTITY_SECURITY_STANDARDS
  * @description Instancia inmutable de los estándares de seguridad institucionales.
- * Actúa como la configuración base para el orquestador de autenticación.
  */
-export const IDENTITY_SECURITY_STANDARDS: IIdentitySecurityStandards =
+export const IDENTITY_SECURITY_STANDARDS: IIdentitySecurityStandards = Object.freeze(
   IdentitySecurityStandardsSchema.parse({
     credentialPolicy: {
       minimumPasswordLengthQuantity: 12,
@@ -43,4 +45,5 @@ export const IDENTITY_SECURITY_STANDARDS: IIdentitySecurityStandards =
       isMandatoryForStandardRolesBoolean: false,
       allowedMfaMethodsCollection: ['TOTP', 'WEB_AUTHN'],
     },
-  });
+  }),
+);

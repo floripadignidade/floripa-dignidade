@@ -1,23 +1,24 @@
 /**
+ * @file libs/modules/reputation-engine/src/lib/logic/atomic/SealSubmissionResult.ts
  * @section Reputation Logic - Submission Result Sealer (Atom)
- * @description Átomo de lógica pura encargado del ensamblaje y sellado inmutable
- * del resultado de evaluación. Implementa el patrón de inyección condicional
- * para satisfacer restricciones estrictas de tipos opcionales (TS2379).
+ * @description Átomo de lógica pura encargado del ensamblaje, validación Zod y
+ * sellado inmutable del resultado de evaluación pública, satisfaciendo
+ * `exactOptionalPropertyTypes: true`.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & Type Sovereignty.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad).
+ *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { PublicEvaluationSubmissionResultSchema } from './schemas/ProcessPublicEvaluationSubmission.schema';
 import type { IPublicEvaluationPulse } from '../../schemas/PublicEvaluationPulse.schema';
 import type { IVeracityAnalysis } from '../../schemas/VeracityAnalysis.schema';
-import type { IPublicEvaluationSubmissionResult } from './schemas/ProcessPublicEvaluationSubmission.schema';
+import {
+  type IPublicEvaluationSubmissionResult,
+  PublicEvaluationSubmissionResultSchema,
+} from './schemas/ProcessPublicEvaluationSubmission.schema';
 
-/**
- * @interface ISealerParameters
- * @description Contrato inmutable para el ensamblaje del resultado final.
- */
 interface ISealerParameters {
   readonly validatedPulseSnapshot: IPublicEvaluationPulse;
   readonly veracityAuditMetadata: IVeracityAnalysis | undefined;
@@ -25,10 +26,10 @@ interface ISealerParameters {
 }
 
 /**
- * Ensambla, valida mediante Zod y sella el artefacto de resultado de sumisión.
+ * Ensambla, valida mediante Zod y congela el resultado de la sumisión de evaluación.
  *
- * @param parametersSnapshot - Diccionario conteniendo las piezas del resultado.
- * @returns {IPublicEvaluationSubmissionResult} Artefacto validado e inmutable.
+ * @param parametersSnapshot - Componentes validados del resultado.
+ * @returns {IPublicEvaluationSubmissionResult} Resultado certificado e inmutable.
  */
 export const SealSubmissionResult = (
   parametersSnapshot: ISealerParameters,
@@ -36,21 +37,11 @@ export const SealSubmissionResult = (
   const { validatedPulseSnapshot, veracityAuditMetadata, correlationIdentifier } =
     parametersSnapshot;
 
-  /**
-   * @section Inyección Soberana de Opcionales
-   * 🛡️ LEY ZENITH (Fix TS2379): Utilizamos la dispersión de objetos condicional
-   * para evitar inyectar la llave si el valor es 'undefined', cumpliendo con
-   * el rigor de 'exactOptionalPropertyTypes: true'.
-   */
   const finalPayloadSnapshot = {
     validatedPulseSnapshot,
     correlationIdentifier,
     ...(veracityAuditMetadata !== undefined && { veracityAuditMetadata }),
   };
 
-  /**
-   * @section Aduana de ADN Final
-   * Validamos el ensamble completo contra el esquema de salida del búnker.
-   */
-  return PublicEvaluationSubmissionResultSchema.parse(finalPayloadSnapshot);
+  return Object.freeze(PublicEvaluationSubmissionResultSchema.parse(finalPayloadSnapshot));
 };

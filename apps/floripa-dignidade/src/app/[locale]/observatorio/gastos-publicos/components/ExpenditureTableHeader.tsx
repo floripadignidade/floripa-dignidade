@@ -1,19 +1,45 @@
 /**
- * @section UI Atom - Expenditure Table Header
- * @description Renderiza la cabecera técnica de la tabla forense.
- * Protocolo OEDP-V17.0 - Functional Atomicity.
+ * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/components/ExpenditureTableHeader.tsx
+ * @section Observatory UI - Expenditure Table Header (Atom)
+ * @description Encabezado accesible (`<th scope="col">`) con columnas localizadas
+ * dinámicamente desde `ObservatoryI18nSchema`.
+ *
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y WCAG 2.2 AAA.
+ *
+ * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
-import React from 'react';
+import type { IObservatoryI18n } from '../../i18n/ObservatoryI18n.schema';
 
-export const ExpenditureTableHeader: React.FC = () => (
-  <thead>
-    <tr className="bg-slate-50/80 text-slate-400 text-[10px] uppercase tracking-widest font-black">
-      <th className="p-6">Identificador Soberano</th>
-      <th className="p-6">Fornecedor / Identidade Fiscal</th>
-      <th className="p-6">Objeto do Contrato</th>
-      <th className="p-6 text-right">Valor Líquido Executado</th>
-      <th className="p-6 text-center">Saúde Cognitiva</th>
-    </tr>
-  </thead>
-);
+interface IExpenditureTableHeaderProperties {
+  readonly tableLabels: IObservatoryI18n['table'];
+}
+
+/**
+ * Renderiza el encabezado semántico de la tabla de ejecución presupuestaria.
+ */
+export const ExpenditureTableHeader = ({ tableLabels }: IExpenditureTableHeaderProperties) => {
+  return (
+    <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-600">
+      <tr>
+        <th scope="col" className="px-6 py-4">
+          {tableLabels.columnOrganizationLiteral}
+        </th>
+        <th scope="col" className="px-6 py-4">
+          {tableLabels.columnDocumentLiteral}
+        </th>
+        <th scope="col" className="px-6 py-4">
+          {tableLabels.columnCategoryLiteral}
+        </th>
+        <th scope="col" className="px-6 py-4 text-right">
+          {tableLabels.columnValueLiteral}
+        </th>
+        <th scope="col" className="px-6 py-4 text-center">
+          {tableLabels.columnAuditStatusLiteral}
+        </th>
+      </tr>
+    </thead>
+  );
+};

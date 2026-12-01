@@ -1,33 +1,61 @@
 /**
- * @section State Slice - Reputation & Impact Cache
- * @description Orquesta la identidad bayesiana del actor y la memoria de corto
- * plazo para evitar pantallas en blanco mediante el patrón 'Stale-While-Revalidate'.
+ * @file libs/shared/state-store/src/lib/slices/createReputationSlice.ts
+ * @section Shared State Store - Reputation and Impact Cache Slice
+ * @description Gestiona la identidad de reputación del actor y la caché local de indicadores
+ * de impacto bajo validación estricta de rango `[0, 1]` para preservar la integridad de
+ * rehidratación (ADR 0025).
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & ISO Technical Naming.
- * SANEADO Zenith: Alineación estricta de propiedades con el ADN Soberano (Fix TS2345).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Confiabilidad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import { z } from 'zod';
 import type { StateCreator } from 'zustand';
+
+import {
+  EmitTelemetrySignal,
+  GenerateCorrelationIdentifier,
+  type ModuleIdentifier,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+} from '@floripa-dignidade/telemetry';
+
 import type { IGlobalStateADN } from '../schemas/GlobalState.schema';
+
+const REPUTATION_SLICE_MODULE_IDENTIFIER: ModuleIdentifier =
+  ModuleIdentifierSchema.parse('STATE_REPUTATION_SLICE');
+
+const emitReputationWarningAction = (
+  operationCodeLiteral: string,
+  messageContentLiteral: string,
+  metadataSnapshot: Readonly<Record<string, unknown>>,
+): void => {
+  void EmitTelemetrySignal({
+    occurrenceTimestampISO: new Date().toISOString(),
+    severityLevelLiteral: 'WARNING',
+    moduleIdentifierLiteral: REPUTATION_SLICE_MODULE_IDENTIFIER,
+    operationCodeLiteral: OperationCodeSchema.parse(operationCodeLiteral),
+    correlationIdentifier: GenerateCorrelationIdentifier(),
+    messageContentLiteral,
+    semanticIntentTag: 'STATE_MUTATION_CONTRACT_WARNING',
+    contextMetadataSnapshot: Object.freeze(metadataSnapshot),
+  });
+};
+
+const clampUnitIntervalScoreAction = (rawScoreNumeric: number): number =>
+  Math.min(1, Math.max(0, rawScoreNumeric));
 
 /**
  * @interface IReputationActions
- * @description Contrato inmutable para las operaciones de mutación de credibilidad.
+ * @description Contrato inmutable para las operaciones de mutación de reputación y caché.
  */
 export interface IReputationActions {
-  /**
-   * Actualiza el peso de autoridad del ciudadano, infiriendo automáticamente
-   * su estatus de verificación humana.
-   */
+  /** Actualiza el peso de autoridad acotado a `[0, 1]` e infiere verificación (`>= 0.5`). */
   readonly UpdateActorAuthorityWeightAction: (weightNumeric: number) => void;
-
-  /**
-   * Registra un snapshot del termómetro popular en la memoria de corto plazo
-   * para acelerar el renderizado en futuras visitas al mismo territorio.
-   */
+  /** Registra en caché local un indicador de impacto validando finitud y acotando a `[0, 1]`. */
   readonly CacheImpactIndicatorAction: (
     entityIdentifierLiteral: string,
     weightedTrustScoreNumeric: number,
@@ -44,46 +72,82 @@ export type TReputationSlice = IGlobalStateADN['identity'] &
   IReputationActions;
 
 /**
- * Generador atómico de la rebanada de Reputación Bayesiana.
+ * Crea el segmento de reputación y caché de indicadores de impacto para Zustand.
+ *
+ * @param set - Mutador atómico proporcionado por Zustand.
+ * @returns {TReputationSlice} Estado inicial y acciones validadas de reputación.
  */
 export const createReputationSlice: StateCreator<TReputationSlice, [], [], TReputationSlice> = (
   set,
 ) => ({
-  // --- 1. ESTADO INICIAL (ADN Soberano) ---
   actorAuthorityWeightNumeric: 0.1,
   isVerifiedHumanBoolean: false,
   lastViewedIndicatorsMapping: {},
 
-  // --- 2. ACCIONES DE MUTACIÓN (Sovereign Motors) ---
+  UpdateActorAuthorityWeightAction: (weightNumeric: number): void => {
+    const validationResult = z.number().finite().min(0).max(1).safeParse(weightNumeric);
+    if (!validationResult.success) {
+      emitReputationWarningAction(
+        'REPUTATION_AUTHORITY_WEIGHT_VIOLATION',
+        'Peso de autoridad fuera de rango [0, 1]; mutación descartada.',
+        { validationIssuesCollection: validationResult.error.flatten().formErrors },
+      );
+      return;
+    }
 
-  UpdateActorAuthorityWeightAction: (weightNumeric) =>
+    const validatedWeightNumeric = validationResult.data;
     set({
-      actorAuthorityWeightNumeric: weightNumeric,
-      /**
-       * 🛡️ Regla de Negocio SRE:
-       * Si el peso bayesiano alcanza 0.5 (50%), se considera que la entidad
-       * ha superado el umbral de validación humana institucional.
-       */
-      isVerifiedHumanBoolean: weightNumeric >= 0.5,
-    }),
+      actorAuthorityWeightNumeric: validatedWeightNumeric,
+      isVerifiedHumanBoolean: validatedWeightNumeric >= 0.5,
+    });
+  },
 
   CacheImpactIndicatorAction: (
-    entityIdentifierLiteral,
-    weightedTrustScoreNumeric,
-    communityConsensusIndexNumeric,
-  ) =>
+    entityIdentifierLiteral: string,
+    weightedTrustScoreNumeric: number,
+    communityConsensusIndexNumeric: number,
+  ): void => {
+    const normalizedEntityIdentifierLiteral =
+      typeof entityIdentifierLiteral === 'string' ? entityIdentifierLiteral.trim() : '';
+
+    const isInputValidBoolean =
+      normalizedEntityIdentifierLiteral.length > 0 &&
+      Number.isFinite(weightedTrustScoreNumeric) &&
+      Number.isFinite(communityConsensusIndexNumeric);
+
+    if (!isInputValidBoolean) {
+      emitReputationWarningAction(
+        'IMPACT_CACHE_CONTRACT_VIOLATION',
+        'Indicador de impacto inválido o no finito; escritura en caché descartada.',
+        { entityIdentifierLiteral: normalizedEntityIdentifierLiteral || 'EMPTY_IDENTIFIER' },
+      );
+      return;
+    }
+
+    const normalizedTrustScoreNumeric = clampUnitIntervalScoreAction(weightedTrustScoreNumeric);
+    const normalizedConsensusIndexNumeric = clampUnitIntervalScoreAction(
+      communityConsensusIndexNumeric,
+    );
+
+    if (
+      normalizedTrustScoreNumeric !== weightedTrustScoreNumeric ||
+      normalizedConsensusIndexNumeric !== communityConsensusIndexNumeric
+    ) {
+      emitReputationWarningAction(
+        'IMPACT_CACHE_SCORE_CLAMPED',
+        'Indicador de impacto acotado automáticamente al rango [0, 1] para preservar persistencia.',
+        { entityIdentifierLiteral: normalizedEntityIdentifierLiteral },
+      );
+    }
+
     set((state) => ({
-      /**
-       * 🛡️ SANEADO Zenith (Fix TS2345):
-       * Las llaves inyectadas ahora cumplen de forma absoluta con el estándar
-       * ISO exigido por el 'ImpactCacheStateSchema'. Cero abreviaturas.
-       */
       lastViewedIndicatorsMapping: {
         ...state.lastViewedIndicatorsMapping,
-        [entityIdentifierLiteral]: {
-          weightedTrustScoreNumeric,
-          communityConsensusIndexNumeric,
+        [normalizedEntityIdentifierLiteral]: {
+          weightedTrustScoreNumeric: normalizedTrustScoreNumeric,
+          communityConsensusIndexNumeric: normalizedConsensusIndexNumeric,
         },
       },
-    })),
+    }));
+  },
 });

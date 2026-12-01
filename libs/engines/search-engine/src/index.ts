@@ -1,61 +1,64 @@
 /**
+ * @file libs/engines/search-engine/src/index.ts
  * @section Search Engine - Package Entry Point (Barrel)
- * @description Único punto de exportación autorizado para el búnker de búsqueda
- * difusa institucional. Orquesta la visibilidad de los contratos de ADN,
- * esquemas de validación y lógica de descubrimiento con control de acceso (RBAC).
+ * @description Único punto de exportación autorizado para el módulo de búsqueda difusa
+ * institucional (`@floripa-dignidade/search-engine`). Expone contratos Zod, opciones de
+ * configuración, esquema lingüístico y el orquestador con filtrado RBAC previo bajo
+ * arquitectura Source-First (encapsulando `ExecuteTechnicalFuzzySearch`).
  *
- * Protocolo OEDP-V17.0 - Single Source Resolution & ISO Technical Naming.
- * SANEADO Zenith: Elevación a v1.3.0, sincronización asíncrona y purga de rastro muerto.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Rendimiento).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-/**
- * @version 1.3.0
- * Estatus: Nivelación Zenith completada. Motor de búsqueda transformado a
- * flujo asíncrono con observabilidad omnisciente y blindaje de tipos ambientales.
- */
+/** Versión técnica sincronizada con `package.json`. */
 export const MODULE_SEARCH_ENGINE_VERSION = '1.3.0';
 
 /**
- * @section Capa 1: ADN Estructural (Schemas & Types)
- * @description Exportación de contratos inmutables para la indexación y
- * recuperación de entidades.
+ * @section 1. Contratos Estructurales de Indexación y Descubrimiento (SSOT)
  */
 export {
-  SearchIndexSchema,
-  SearchResponseSchema,
+  LegacySearchAuthorityRoleAliasSchema,
   SearchAuthorityRoleSchema,
   SearchEntityCategorySchema,
+  SearchIndexSchema,
+  SearchResponseSchema,
   SearchableEntityIdentifierSchema,
 } from './lib/schemas/SearchEngine.schema';
 
 export type {
-  ISearchableEntity,
   ISearchResponse,
+  ISearchableEntity,
   SearchAuthorityRole,
   SearchEntityCategory,
   SearchableEntityIdentifier,
+  TCanonicalSearchAuthorityRole,
 } from './lib/schemas/SearchEngine.schema';
 
+export {
+  ExecuteFuzzySearchParametersSchema,
+  MAXIMUM_SEARCH_QUERY_LENGTH_QUANTITY,
+} from './lib/logic/atomic/schemas/ExecuteFuzzySearch.schema';
+
+export type {
+  IExecuteFuzzySearchInput,
+  IExecuteFuzzySearchParameters,
+} from './lib/logic/atomic/schemas/ExecuteFuzzySearch.schema';
+
+export { GLOBAL_FUSE_CONFIGURATION_OPTIONS } from './lib/constants/SearchEngineConfiguration';
+
 /**
- * @section Capa 2: Almas Lingüísticas (i18n)
- * @description Esquemas de traducción para la interfaz de búsqueda.
+ * @section 2. Contratos Lingüísticos (i18n)
  */
 export { SearchEngineI18nSchema } from './lib/i18n/SearchEngineI18n.schema';
 
 export type { ISearchEngineI18n } from './lib/i18n/SearchEngineI18n.schema';
 
 /**
- * @section Capa 3: Lógica de Descubrimiento (Discovery Logic)
- * @description Orquestador soberano para el hallazgo de información institucional.
+ * @section 3. Orquestador de Búsqueda con Filtrado RBAC
  */
 export { ExecuteFuzzySearch } from './lib/logic/ExecuteFuzzySearch';
 
-/**
- * 🛡️ NOTA DE ARQUITECTURA:
- * El átomo 'ExecuteTechnicalFuzzySearch' permanece encapsulado dentro del búnker
- * para forzar que toda búsqueda externa pase por la aduana de seguridad (RBAC)
- * definida en el orquestador 'ExecuteFuzzySearch'.
- */
+export type { IExecuteFuzzySearchOptions } from './lib/logic/ExecuteFuzzySearch';

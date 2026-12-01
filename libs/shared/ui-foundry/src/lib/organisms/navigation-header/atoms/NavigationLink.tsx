@@ -1,6 +1,7 @@
 'use client';
 
 /**
+ * @file libs/shared/ui-foundry/src/lib/organisms/navigation-header/atoms/NavigationLink.tsx
  * @section Shared UI Foundry - Navigation Link (Atom)
  * @description Elemento de enlace para la barra de navegación institucional en escritorio.
  * Resuelve rutas localizadas BCP 47 mediante `ResolveLocalizedNavigationPath`, garantiza
@@ -25,7 +26,9 @@ import {
   EmitTelemetrySignal,
   GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
 } from '@floripa-dignidade/telemetry';
 
 import { ResolveLocalizedNavigationPath } from '../logic/ResolveLocalizedNavigationPath';
@@ -49,7 +52,11 @@ export const NavigationLinkPropertiesSchema = z
 
 export type INavigationLinkProperties = z.infer<typeof NavigationLinkPropertiesSchema>;
 
-const ATOM_MODULE_IDENTIFIER = 'NAVIGATION_LINK_ATOM' as ModuleIdentifier;
+const ATOM_MODULE_IDENTIFIER: ModuleIdentifier =
+  ModuleIdentifierSchema.parse('NAVIGATION_LINK_ATOM');
+
+const NAVIGATION_LINK_CLICKED_OPERATION_CODE: OperationCode =
+  OperationCodeSchema.parse('NAVIGATION_LINK_CLICKED');
 
 /**
  * Enlace de navegación atómico con accesibilidad WAI-ARIA y preservación de idioma activo.
@@ -58,18 +65,31 @@ const ATOM_MODULE_IDENTIFIER = 'NAVIGATION_LINK_ATOM' as ModuleIdentifier;
  * @returns {React.ReactElement} Elemento de navegación institucional interactivo.
  */
 export const NavigationLink: React.FC<INavigationLinkProperties> = (rawProperties) => {
-  const {
-    hrefLiteral,
-    labelLiteral,
-    linkIdentifierLiteral = 'GENERIC_NAV_LINK',
-    externalClassName,
-  } = NavigationLinkPropertiesSchema.parse(rawProperties);
+  const { hrefLiteral, labelLiteral, linkIdentifierLiteral, externalClassName } = rawProperties;
+
+  const validatedPropertiesSnapshot = useMemo(
+    () =>
+      NavigationLinkPropertiesSchema.parse({
+        hrefLiteral,
+        labelLiteral,
+        linkIdentifierLiteral,
+        externalClassName,
+      }),
+    [hrefLiteral, labelLiteral, linkIdentifierLiteral, externalClassName],
+  );
+
+  const resolvedLinkIdentifierLiteral =
+    validatedPropertiesSnapshot.linkIdentifierLiteral ?? 'GENERIC_NAV_LINK';
 
   const currentPathnameLiteral = usePathname();
 
   const localizedDestinationPathnameLiteral = useMemo(
-    () => ResolveLocalizedNavigationPath(hrefLiteral, currentPathnameLiteral),
-    [hrefLiteral, currentPathnameLiteral],
+    () =>
+      ResolveLocalizedNavigationPath(
+        validatedPropertiesSnapshot.hrefLiteral,
+        currentPathnameLiteral,
+      ),
+    [validatedPropertiesSnapshot.hrefLiteral, currentPathnameLiteral],
   );
 
   const isLinkActiveBoolean = useMemo(() => {
@@ -81,29 +101,37 @@ export const NavigationLink: React.FC<INavigationLinkProperties> = (rawPropertie
       return true;
     }
 
-    if (hrefLiteral.trim() === '/') {
+    if (validatedPropertiesSnapshot.hrefLiteral.trim() === '/') {
       return false;
     }
 
     return currentPathnameLiteral.startsWith(`${localizedDestinationPathnameLiteral}/`);
-  }, [currentPathnameLiteral, localizedDestinationPathnameLiteral, hrefLiteral]);
+  }, [
+    currentPathnameLiteral,
+    localizedDestinationPathnameLiteral,
+    validatedPropertiesSnapshot.hrefLiteral,
+  ]);
 
   const handleNavigationTriggerAction = useCallback((): void => {
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'INFO',
       moduleIdentifierLiteral: ATOM_MODULE_IDENTIFIER,
-      operationCodeLiteral: 'NAVIGATION_LINK_CLICKED' as OperationCode,
+      operationCodeLiteral: NAVIGATION_LINK_CLICKED_OPERATION_CODE,
       correlationIdentifier: GenerateCorrelationIdentifier(),
       messageContentLiteral: `Navegación de escritorio hacia: [${localizedDestinationPathnameLiteral}]`,
       semanticIntentTag: 'UI_NAVIGATION_LINK_CLICK',
-      contextMetadataSnapshot: {
+      contextMetadataSnapshot: Object.freeze({
         destinationPathLiteral: localizedDestinationPathnameLiteral,
-        labelLiteral,
-        linkIdentifierLiteral,
-      },
+        labelLiteral: validatedPropertiesSnapshot.labelLiteral,
+        linkIdentifierLiteral: resolvedLinkIdentifierLiteral,
+      }),
     });
-  }, [localizedDestinationPathnameLiteral, labelLiteral, linkIdentifierLiteral]);
+  }, [
+    localizedDestinationPathnameLiteral,
+    validatedPropertiesSnapshot.labelLiteral,
+    resolvedLinkIdentifierLiteral,
+  ]);
 
   const composedLinkStylesLiteral = useMemo(
     () =>
@@ -112,9 +140,9 @@ export const NavigationLink: React.FC<INavigationLinkProperties> = (rawPropertie
         isLinkActiveBoolean
           ? 'text-navy-900'
           : 'text-slate-500 hover:text-navy-800 focus-visible:text-navy-900',
-        externalClassName,
+        validatedPropertiesSnapshot.externalClassName,
       ),
-    [isLinkActiveBoolean, externalClassName],
+    [isLinkActiveBoolean, validatedPropertiesSnapshot.externalClassName],
   );
 
   return (
@@ -129,7 +157,7 @@ export const NavigationLink: React.FC<INavigationLinkProperties> = (rawPropertie
           onClick={handleNavigationTriggerAction}
           aria-current={isLinkActiveBoolean ? 'page' : undefined}
         >
-          <span>{labelLiteral}</span>
+          <span>{validatedPropertiesSnapshot.labelLiteral}</span>
 
           <span
             className={GlobalStyleClassMerger(

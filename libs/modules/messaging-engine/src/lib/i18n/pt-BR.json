@@ -5,6 +5,7 @@
     "markAllAsReadActionLiteral": "Marcar todas como lidas",
     "unreadMessagesCountLiteral": "notificações não lidas",
     "replyActionLiteral": "Responder",
+    "directMessageHeadlineLiteral": "Mensagem Direta",
     "presenceStates": {
       "ONLINE": "Online",
       "AWAY": "Ausente",

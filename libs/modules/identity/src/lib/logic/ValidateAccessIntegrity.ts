@@ -1,34 +1,17 @@
-// libs/modules/identity/src/lib/logic/ValidateAccessIntegrity.ts
-
 /**
- * @section User Management & Identity - Identity Logic Orchestrators
- * @description Orquestador supremo encargado de certificar la legitimidad de la
- * identidad ciudadana y validar la jurisdicción institucional (Multi-tenancy). Actúa como
- * el guardián de control de acceso perimetral, impidiendo transacciones fuera de la
- * jerarquía de autoridad permitida y protegiendo el aislamiento de datos entre organizaciones.
+ * @file libs/modules/identity/src/lib/logic/ValidateAccessIntegrity.ts
+ * @section User Management & Identity - Multi-Tenant Access Integrity Guard
+ * @description Orquestador de control de acceso perimetral encargado de validar el perfil
+ * ciudadano y la solicitud contra contratos Zod, verificar aislamiento organizacional
+ * (multi-tenancy) con bypass exclusivo del auditor administrativo y evaluar jerarquía RBAC.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Seguridad y Modularidad).
- *
- * SANEADO Zenith:
- * 1. Purgado de la función no utilizada 'GenerateCorrelationIdentifier'.
- * 2. Mantenimiento del bypass administrativo para 'INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR'.
- * 3. Trazabilidad forense inalterable y tipado nominal en telemetría SRE.
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y LGPD (Lei 13.709/2018).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { ValidationException } from '@floripa-dignidade/exceptions';
-
-import {
-  EmitTelemetrySignal,
-  type ModuleIdentifier,
-  type OperationCode,
-  TraceExecutionTime,
-} from '@floripa-dignidade/telemetry';
-
-/* 1. Contratos Centralizados de Dominio (Single Source of Truth) */
 import {
   AccessIntegrityRequestSchema,
   type IAccessIntegrityRequest,
@@ -36,55 +19,68 @@ import {
   type IUserIdentity,
   UserIdentitySchema,
 } from '@floripa-dignidade/contracts';
+import { ValidationException } from '@floripa-dignidade/exceptions';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ReportForensicException,
+  ResolveCorrelationIdentifier,
+  TraceExecutionTime,
+} from '@floripa-dignidade/telemetry';
 
-/* 2. Enjambre Atómico Local (Internal Swarm - Clean Paths) */
 import { EvaluateIdentityAuthorityHierarchy } from './atomic/EvaluateIdentityAuthorityHierarchy';
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ORCHESTRATOR_IDENTIFIER = 'ACCESS_INTEGRITY_ORCHESTRATOR' as ModuleIdentifier;
+const ORCHESTRATOR_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse(
+  'ACCESS_INTEGRITY_ORCHESTRATOR',
+);
+const AUDIT_TRACE_OPERATION_CODE = OperationCodeSchema.parse('EXECUTE_MULTI_TENANT_ACCESS_AUDIT');
+const CROSS_TENANT_OPERATION_CODE = OperationCodeSchema.parse('CROSS_TENANT_ACCESS_VIOLATION');
+const ACCESS_GRANTED_OPERATION_CODE = OperationCodeSchema.parse('ACCESS_GRANTED_NOMINAL');
+
+const maskOpaqueUuidLiteral = (rawIdentifierLiteral: string): string =>
+  rawIdentifierLiteral.length >= 12
+    ? `${rawIdentifierLiteral.slice(0, 8)}...${rawIdentifierLiteral.slice(-4)}`
+    : 'ID_PROTECTED';
 
 /**
  * Valida integralmente el acceso de una identidad a un recurso de una organización específica.
- * Implementa el patrón "Multi-tenant Access Guard" con rastro de auditoría forense inalterable.
  *
- * @param unvalidatedIdentitySnapshot - Rastro de identidad no purificado (Sesión, Token o API Payload).
- * @param accessRequestSnapshot - Requisitos mínimos de acceso y jurisdicción institucional de destino.
- * @returns {Promise<IUserIdentity>} Identidad purificada y validada tras superar todas las aduanas perimetrales.
- * @throws {ValidationException} Si se detecta violación de contrato de datos, autoridad insuficiente o acceso cruzado entre tenants no autorizado.
+ * @param unvalidatedIdentitySnapshot - Perfil candidato a validar contra `UserIdentitySchema`.
+ * @param accessRequestSnapshot - Requisitos de acceso y jurisdicción de destino.
+ * @returns {Promise<IUserIdentity>} Perfil validado tras superar aislamiento y RBAC.
+ * @throws {ValidationException} Si falla la estructura, jurisdicción o jerarquía RBAC.
  */
 export const ValidateAccessIntegrity = async (
   unvalidatedIdentitySnapshot: unknown,
   accessRequestSnapshot: IAccessIntegrityRequest,
 ): Promise<IUserIdentity> => {
-  const { correlationIdentifier } = accessRequestSnapshot;
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    accessRequestSnapshot?.correlationIdentifier,
+  );
 
   return await TraceExecutionTime(
-    ORCHESTRATOR_IDENTIFIER,
-    'EXECUTE_MULTI_TENANT_ACCESS_AUDIT' as OperationCode,
+    ORCHESTRATOR_MODULE_IDENTIFIER,
+    AUDIT_TRACE_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<IUserIdentity> => {
-      // --- FASE 1: INTEGRIDAD ESTRUCTURAL (Aduana de ADN) ---
       const identityValidationResult = UserIdentitySchema.safeParse(unvalidatedIdentitySnapshot);
       const requestValidationResult = AccessIntegrityRequestSchema.safeParse(accessRequestSnapshot);
 
       if (!identityValidationResult.success || !requestValidationResult.success) {
-        throw new ValidationException('ACCESS_REQUEST_DNA_CORRUPTED', {
+        const validationException = new ValidationException('ACCESS_REQUEST_DNA_CORRUPTED', {
           identityValidationIssuesCollection: identityValidationResult.error?.flatten(),
           requestValidationIssuesCollection: requestValidationResult.error?.flatten(),
           correlationIdentifier,
         });
+        ReportForensicException(validationException, correlationIdentifier);
+        throw validationException;
       }
 
       const authenticatedIdentitySnapshot = identityValidationResult.data;
       const validatedAccessRequest = requestValidationResult.data;
+      const activeCorrelationIdentifier = validatedAccessRequest.correlationIdentifier;
 
-      // --- FASE 2: EVALUACIÓN DE JURISDICCIÓN INSTITUCIONAL (Multi-tenancy Enforcement) ---
-      /**
-       * 🛡️ LEY DE SEGURIDAD SRE:
-       * Un usuario solo puede actuar sobre los recursos de su propia organización.
-       * El rol de auditor administrativo de infraestructura posee bypass de jurisdicción global
-       * para fines de fiscalización técnica y recuperación del sistema.
-       */
       const isAdministrativeAuditorBoolean =
         authenticatedIdentitySnapshot.assignedAuthorityRoleLiteral ===
         IDENTITY_ACCESS_ROLES_COLLECTION.INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR;
@@ -97,54 +93,64 @@ export const ValidateAccessIntegrity = async (
         void EmitTelemetrySignal({
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'CRITICAL',
-          moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-          operationCodeLiteral: 'CROSS_TENANT_ACCESS_VIOLATION' as OperationCode,
-          correlationIdentifier,
+          moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
+          operationCodeLiteral: CROSS_TENANT_OPERATION_CODE,
+          correlationIdentifier: activeCorrelationIdentifier,
           messageContentLiteral:
-            'Bloqueo de seguridad perimetral: Intento de acceso detectado fuera de la jurisdicción institucional permitida.',
+            'Bloqueo de seguridad perimetral: Intento de acceso fuera de la jurisdicción permitida.',
           semanticIntentTag: 'SECURITY_BREACH_PREVENTION',
-          contextMetadataSnapshot: {
+          contextMetadataSnapshot: Object.freeze({
             identityOrganizationIdentifier: authenticatedIdentitySnapshot.organizationIdentifier,
             targetOrganizationIdentifier: validatedAccessRequest.targetOrganizationIdentifier,
-          },
+          }),
         });
 
-        throw new ValidationException('INVALID_INSTITUTIONAL_JURISDICTION', {
-          correlationIdentifier,
+        const tenantException = new ValidationException('INVALID_INSTITUTIONAL_JURISDICTION', {
+          correlationIdentifier: activeCorrelationIdentifier,
           identityOrganizationIdentifier: authenticatedIdentitySnapshot.organizationIdentifier,
           targetOrganizationIdentifier: validatedAccessRequest.targetOrganizationIdentifier,
         });
+        ReportForensicException(tenantException, activeCorrelationIdentifier);
+        throw tenantException;
       }
 
-      // --- FASE 3: EVALUACIÓN DE JERARQUÍA INSTITUCIONAL (RBAC Enforcement) ---
-      const isAuthorizedBoolean = await EvaluateIdentityAuthorityHierarchy({
-        activeRoleLiteral: authenticatedIdentitySnapshot.assignedAuthorityRoleLiteral,
-        requiredRoleLiteral: validatedAccessRequest.requiredAccessRoleLiteral,
-      });
-
-      if (!isAuthorizedBoolean) {
-        throw new ValidationException('INSUFFICIENT_AUTHORITY_FOR_JURISDICTION', {
-          correlationIdentifier,
+      const isAuthorizedBoolean = await EvaluateIdentityAuthorityHierarchy(
+        {
           activeRoleLiteral: authenticatedIdentitySnapshot.assignedAuthorityRoleLiteral,
           requiredRoleLiteral: validatedAccessRequest.requiredAccessRoleLiteral,
-        });
+        },
+        activeCorrelationIdentifier,
+      );
+
+      if (!isAuthorizedBoolean) {
+        const authorityException = new ValidationException(
+          'INSUFFICIENT_AUTHORITY_FOR_JURISDICTION',
+          {
+            correlationIdentifier: activeCorrelationIdentifier,
+            activeRoleLiteral: authenticatedIdentitySnapshot.assignedAuthorityRoleLiteral,
+            requiredRoleLiteral: validatedAccessRequest.requiredAccessRoleLiteral,
+          },
+        );
+        ReportForensicException(authorityException, activeCorrelationIdentifier);
+        throw authorityException;
       }
 
-      // --- FASE 4: REPORTE DE ÉXITO Y VISIBILIDAD FORENSE ---
       void EmitTelemetrySignal({
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: 'INFO',
-        moduleIdentifierLiteral: ORCHESTRATOR_IDENTIFIER,
-        operationCodeLiteral: 'ACCESS_GRANTED_NOMINAL' as OperationCode,
-        correlationIdentifier,
+        moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
+        operationCodeLiteral: ACCESS_GRANTED_OPERATION_CODE,
+        correlationIdentifier: activeCorrelationIdentifier,
         messageContentLiteral:
           'Autorización institucional y de jurisdicción multi-tenant concedida nominalmente.',
         semanticIntentTag: 'ACCESS_CONTROL_NOMINAL',
-        contextMetadataSnapshot: {
-          identityIdentifier: authenticatedIdentitySnapshot.identityIdentifier,
+        contextMetadataSnapshot: Object.freeze({
+          identityMaskLiteral: maskOpaqueUuidLiteral(
+            authenticatedIdentitySnapshot.identityIdentifier,
+          ),
           organizationIdentifier: authenticatedIdentitySnapshot.organizationIdentifier,
           assignedAuthorityRoleLiteral: authenticatedIdentitySnapshot.assignedAuthorityRoleLiteral,
-        },
+        }),
       });
 
       return authenticatedIdentitySnapshot;

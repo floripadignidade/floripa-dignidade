@@ -1,4 +1,5 @@
 /**
+ * @file libs/engines/health-analysis/src/lib/providers/atoms/NormalizeHuggingFaceNetworkError.ts
  * @section AI Providers - Hugging Face Network Error Normalizer (Atom)
  * @description Átomo encargado de clasificar fallos ocurridos durante la invocación a
  * Hugging Face Router (validación, timeout HTTP 504 o colapso de red HTTP 500), emitir
@@ -34,10 +35,6 @@ const NETWORK_COLLAPSE_OPERATION_CODE: OperationCode = OperationCodeSchema.parse
   'HUGGING_FACE_ROUTER_NETWORK_COLLAPSE',
 );
 
-/**
- * @interface INormalizeHuggingFaceNetworkErrorParameters
- * @description Contexto inmutable requerido para normalizar y reportar un fallo de red/payload.
- */
 export interface INormalizeHuggingFaceNetworkErrorParameters {
   readonly caughtExecutionError: unknown;
   readonly moduleIdentifierLiteral: ModuleIdentifier;
@@ -139,6 +136,7 @@ export const NormalizeHuggingFaceNetworkError = (
     detectedAnomaliesCollection: [normalizedException.operationalErrorCodeLiteral],
     metadataSnapshot: {
       isFaultyBoolean: true,
+      providerIdentifierLiteral: 'HUGGING_FACE',
       httpStatusCodeNumeric: normalizedException.httpStatusCodeNumeric,
       modelIdentifierLiteral,
       errorDescriptionLiteral: normalizedException.message,

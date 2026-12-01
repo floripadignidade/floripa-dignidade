@@ -3,6 +3,7 @@
  * @section Supabase Auditor - Shared Audit Helpers (Atom SSOT)
  * @description Átomo de Única Fuente de Verdad (SSOT) encargado de centralizar la
  * resolución segura de identificadores de correlación distribuida (`CorrelationIdentifier`)
+ * mediante `@floripa-dignidade/telemetry` con telemetría de advertencia de dominio,
  * y el catálogo inmutable de esquemas gestionados excluidos en introspección PostgreSQL.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
@@ -16,13 +17,12 @@ import { z } from 'zod';
 
 import {
   type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
+  ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
 const HELPERS_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
@@ -76,8 +76,8 @@ export const EXCLUDED_MANAGED_SCHEMAS_SQL: string = EXCLUDED_MANAGED_SCHEMAS_COL
 ).join(',');
 
 /**
- * Valida un identificador de correlación candidato contra `CorrelationIdentifierSchema` o
- * genera un nuevo UUID v4 nominal cuando está ausente o malformado, emitiendo aviso SRE
+ * Valida un identificador de correlación candidato delegando en `ResolveCorrelationIdentifier`
+ * o genera un nuevo UUID v4 nominal cuando está ausente o malformado, emitiendo aviso SRE
  * si se recibió un valor no vacío inválido.
  *
  * @param candidateIdentifier - Identificador UUID candidato opcional propagado desde el llamador.
@@ -86,30 +86,29 @@ export const EXCLUDED_MANAGED_SCHEMAS_SQL: string = EXCLUDED_MANAGED_SCHEMAS_COL
 export const ResolveSafeCorrelationIdentifier = (
   candidateIdentifier?: string | undefined,
 ): CorrelationIdentifier => {
-  if (candidateIdentifier === undefined || candidateIdentifier.trim() === '') {
-    return GenerateCorrelationIdentifier();
+  const trimmedCandidateLiteral = candidateIdentifier?.trim() ?? '';
+  if (trimmedCandidateLiteral.length === 0) {
+    return ResolveCorrelationIdentifier();
   }
 
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier.trim());
-  if (validationResult.success) {
-    return validationResult.data;
+  const resolvedCorrelationIdentifier = ResolveCorrelationIdentifier(trimmedCandidateLiteral);
+  const wasCandidateInvalidBoolean = resolvedCorrelationIdentifier !== trimmedCandidateLiteral;
+
+  if (wasCandidateInvalidBoolean) {
+    void EmitTelemetrySignal({
+      occurrenceTimestampISO: new Date().toISOString(),
+      severityLevelLiteral: 'WARNING',
+      moduleIdentifierLiteral: HELPERS_MODULE_IDENTIFIER,
+      operationCodeLiteral: INVALID_CORRELATION_OPERATION_CODE,
+      correlationIdentifier: resolvedCorrelationIdentifier,
+      messageContentLiteral:
+        'Identificador de correlación inválido recibido en auditoría Supabase; generando nuevo UUID.',
+      semanticIntentTag: 'SUPABASE_AUDIT_CORRELATION_FALLBACK',
+      contextMetadataSnapshot: Object.freeze({
+        attemptedLengthQuantity: candidateIdentifier?.length ?? 0,
+      }),
+    });
   }
 
-  const fallbackCorrelationIdentifier = GenerateCorrelationIdentifier();
-
-  void EmitTelemetrySignal({
-    occurrenceTimestampISO: new Date().toISOString(),
-    severityLevelLiteral: 'WARNING',
-    moduleIdentifierLiteral: HELPERS_MODULE_IDENTIFIER,
-    operationCodeLiteral: INVALID_CORRELATION_OPERATION_CODE,
-    correlationIdentifier: fallbackCorrelationIdentifier,
-    messageContentLiteral:
-      'Identificador de correlación inválido recibido en auditoría Supabase; generando nuevo UUID.',
-    semanticIntentTag: 'SUPABASE_AUDIT_CORRELATION_FALLBACK',
-    contextMetadataSnapshot: Object.freeze({
-      attemptedLengthQuantity: candidateIdentifier.length,
-    }),
-  });
-
-  return fallbackCorrelationIdentifier;
+  return resolvedCorrelationIdentifier;
 };

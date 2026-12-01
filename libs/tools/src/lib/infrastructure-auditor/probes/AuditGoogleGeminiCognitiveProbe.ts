@@ -1,4 +1,5 @@
 /**
+ * @file libs/tools/src/lib/infrastructure-auditor/probes/AuditGoogleGeminiCognitiveProbe.ts
  * @section Tools & Infrastructure - Google Gemini AI Cognitive Probe (Orchestrator)
  * @description Sonda de conectividad y autenticación de red encargada de auditar físicamente
  * la clave de API oficial de Google AI Studio (`GOOGLE_GEMINI_API_KEY`) y la disponibilidad
@@ -15,14 +16,12 @@
 
 import { GatherEnvironmentMetadata } from '@floripa-dignidade/environment-validator';
 import {
-  type CorrelationIdentifier,
-  CorrelationIdentifierSchema,
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
   type ModuleIdentifier,
   ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
@@ -50,13 +49,6 @@ const CANONICAL_GEMINI_API_BASE_URL_LITERAL =
 const CANONICAL_GEMINI_DEFAULT_MODEL_LITERAL = 'gemini-3.8-flash';
 const MAXIMUM_GEMINI_GATEWAY_TIMEOUT_IN_MILLISECONDS_QUANTITY = 5000;
 
-const resolveSafeCorrelationIdentifier = (
-  candidateIdentifier: string | undefined,
-): CorrelationIdentifier => {
-  const validationResult = CorrelationIdentifierSchema.safeParse(candidateIdentifier);
-  return validationResult.success ? validationResult.data : GenerateCorrelationIdentifier();
-};
-
 const resolveTargetGeminiEndpointLiteral = (
   environmentSnapshot: Readonly<Record<string, string | undefined>>,
 ): { readonly endpointUrlLiteral: string; readonly modelIdentifierLiteral: string } => {
@@ -81,9 +73,9 @@ const resolveTargetGeminiEndpointLiteral = (
  * @returns {Promise<IIndividualProviderAuditSnapshot>} Snapshot inmutable con el diagnóstico de la API de Google Gemini.
  */
 export const AuditGoogleGeminiCognitiveProbe = async (
-  correlationIdentifierFallback: string = GenerateCorrelationIdentifier(),
+  correlationIdentifierFallback?: string,
 ): Promise<IIndividualProviderAuditSnapshot> => {
-  const correlationIdentifier = resolveSafeCorrelationIdentifier(correlationIdentifierFallback);
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
   const environmentMetadataSnapshot = GatherEnvironmentMetadata();
   const rawGeminiApiKeySecret = environmentMetadataSnapshot['GOOGLE_GEMINI_API_KEY'];
 

@@ -1,11 +1,13 @@
 /**
- * @section Territorial DNA - Normalized Internal Schema
- * @description Define la estructura soberana de las entidades geográficas.
- * Transforma datos crudos del IBGE en nodos de identidad con alta precisión técnica.
- * Actúa como la Única Fuente de Verdad (SSOT) para el mapeo de impacto social.
+ * @file libs/modules/territorial-engine/src/lib/schemas/TerritorialEntity.schema.ts
+ * @section Territorial Contracts - Normalized Entity Schema (SSOT)
+ * @description Define el contrato maestro inmutable para las entidades geográficas
+ * normalizadas del ecosistema, reutilizando `TerritorialTechnicalIdentifierSchema` de
+ * `@floripa-dignidade/contracts` y manteniendo paridad estricta de longitudes con
+ * `public.territorial_master_data`.
  *
- * Protocolo OEDP-V17.0 - ISO Standard Naming & Branded Identity.
- * SANEADO Zenith: Inyección de jerarquía relacional y descriptores ontológicos para IA.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad e Integridad).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -13,38 +15,34 @@
 
 import { z } from 'zod';
 
+import {
+  TerritorialTechnicalIdentifierSchema,
+  type TTerritorialTechnicalIdentifier,
+} from '@floripa-dignidade/contracts';
+
+export { TerritorialTechnicalIdentifierSchema };
+export type { TTerritorialTechnicalIdentifier };
+
 /**
- * @section IDENTIDADES SOBERANAS (Branded Types)
- * @description Sello de marca nominal que protege la integridad de los IDs geográficos.
- * Evita la colisión de ADN entre códigos IBGE y otros identificadores del sistema.
+ * Identificador territorial acotado a `VARCHAR(32)` de `public.territorial_master_data`.
  */
-export const TerritorialTechnicalIdentifierSchema = z
-  .string()
-  .min(3)
-  .describe('Identificador técnico único (IBGE Standard) con sello de soberanía institucional.')
-  .brand<'TerritorialTechnicalIdentifier'>();
-
-/** 🛡️ ADN Tipado: Exportación nominal para integración total con el enjambre. */
-export type TTerritorialTechnicalIdentifier = z.infer<typeof TerritorialTechnicalIdentifierSchema>;
+export const BoundedTerritorialTechnicalIdentifierSchema =
+  TerritorialTechnicalIdentifierSchema.refine(
+    (identifierLiteral: string) => identifierLiteral.length <= 32,
+    { message: 'TERRITORIAL_IDENTIFIER_EXCEEDS_MAX_LENGTH' },
+  );
 
 /**
- * @section COMPONENTES ATÓMICOS
- */
-
-/**
- * Jerarquía Administrativa del Territorio (Ontología de Jurisdicción).
- * Define el ámbito de actuación del registro.
+ * Jerarquía administrativa de jurisdicción territorial.
  */
 export const AdministrativeHierarchySchema = z
   .enum(['MUNICIPALITY', 'DISTRICT', 'NEIGHBORHOOD'])
   .describe('Nivel de jurisdicción administrativa del nodo territorial.');
 
-/** Representación literal del nivel jerárquico. */
 export type TAdministrativeHierarchy = z.infer<typeof AdministrativeHierarchySchema>;
 
 /**
- * Coordenadas Geográficas de Precisión (Swiss-Watch Standard).
- * Utilizado para el renderizado de Mapas de Calor e Impacto Regional.
+ * Coordenadas geográficas decimales inmutables del centroide territorial.
  */
 export const GeographicCoordinatesSchema = z
   .object({
@@ -59,58 +57,44 @@ export const GeographicCoordinatesSchema = z
       .max(180)
       .describe('Longitud decimal capturada para el centroide del territorio.'),
   })
-  .readonly();
+  .readonly()
+  .describe('Coordenadas geográficas decimales inmutables.');
 
-/** Interfaz inmutable de coordenadas. */
 export type TGeographicCoordinates = z.infer<typeof GeographicCoordinatesSchema>;
 
 /**
- * @name TerritorialEntitySchema
- * @description Contrato maestro para la gestión de búnkeres geográficos.
- * Estructura la memoria inmutable del territorio para auditoría y analítica.
+ * Contrato maestro inmutable para entidades territoriales normalizadas.
  */
 export const TerritorialEntitySchema = z
   .object({
-    /** Identidad Brindada: ID técnico del IBGE o Hash Soberano. */
-    territorialTechnicalIdentifier: TerritorialTechnicalIdentifierSchema,
-
-    /**
-     * Referencia al ancestro inmediato para navegación de grafo.
-     * Permite reconstruir la cadena: Barrio -> Distrito -> Municipio.
-     */
-    parentTerritoryIdentifier: TerritorialTechnicalIdentifierSchema.nullable().describe(
+    territorialTechnicalIdentifier: BoundedTerritorialTechnicalIdentifierSchema.describe(
+      'Identificador técnico IBGE acotado a 32 caracteres.',
+    ),
+    parentTerritoryIdentifier: BoundedTerritorialTechnicalIdentifierSchema.nullable().describe(
       'Referencia al territorio superior en la jerarquía administrativa.',
     ),
-
-    /** Nombre oficial purificado (Upper Case, Sin Abreviaturas). */
     officialTerritoryNameLiteral: z
       .string()
-      .min(2, { message: 'IDENTITY.ERRORS.INVALID_TERRITORY_NAME' })
-      .transform((value) => value.toUpperCase().trim())
-      .describe('Denominación oficial saneada para búsqueda y visualización.'),
-
-    /** Clasificación técnica de la capa administrativa. */
+      .trim()
+      .min(2, { message: 'TERRITORIAL_INVALID_TERRITORY_NAME' })
+      .max(160, { message: 'TERRITORIAL_NAME_EXCEEDS_MAX_LENGTH' })
+      .transform((valueLiteral: string) => valueLiteral.toUpperCase())
+      .describe('Denominación oficial normalizada en mayúsculas ASCII (máx. 160 caracteres).'),
     administrativeHierarchyLevel: AdministrativeHierarchySchema,
-
-    /** Centroide para Mapas de Calor e Impacto Analytics. */
-    geographicCentroidMetadata: GeographicCoordinatesSchema.optional(),
-
-    /** 🛡️ SANEADO Zenith: Huella digital de contenido para detección de mutaciones. */
+    geographicCentroidMetadata: GeographicCoordinatesSchema.optional().describe(
+      'Centroide geográfico opcional para mapas de calor e impacto.',
+    ),
     contentIntegrityHashFingerprint: z
       .string()
       .length(64)
       .optional()
-      .describe(
-        'Firma SHA-256 del registro para garantizar la soberanía del dato ante el Sentinel.',
-      ),
-
-    /** Fecha de la última validación de soberanía contra el IBGE. */
-    lastSovereignSyncTimestampISO: z
+      .describe('Huella SHA-256 opcional de integridad del registro territorial.'),
+    lastSynchronizationTimestampISO: z
       .string()
       .datetime()
-      .describe('Marca temporal inmutable de la última sincronización con la base gubernamental.'),
+      .describe('Marca temporal ISO 8601 de la última sincronización con la base gubernamental.'),
   })
-  .readonly(); // Inmutabilidad absoluta del rastro geográfico.
+  .readonly()
+  .describe('Contrato maestro inmutable de una entidad territorial normalizada.');
 
-/** 🛡️ ADN Tipado para exportación Verbatim */
 export type ITerritorialEntity = z.infer<typeof TerritorialEntitySchema>;

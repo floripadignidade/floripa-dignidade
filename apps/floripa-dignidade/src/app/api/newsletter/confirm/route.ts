@@ -1,12 +1,12 @@
 /**
+ * @file apps/floripa-dignidade/src/app/api/newsletter/confirm/route.ts
  * @section API Route Handler - Newsletter Confirmation Gateway
- * @description Orquestador Edge para la confirmación Double Opt-In y transición de
- * suscripciones ciudadanas de estado pendiente a activo. Extrae el token, ejecuta la
- * activación en la nube mediante `@floripa-dignidade/newsletter`, resuelve la ruta de
- * destino localizada y emite señales SRE conformes a `TelemetrySignalSchema`.
+ * @description Orquestador Edge para la confirmación Double Opt-In de suscripciones
+ * ciudadanas, con trazabilidad distribuida `X-Floripa-Correlation-ID` propagada hacia
+ * `ActivateCloudSubscription` y redirección segura localizada.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Runtime).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -14,53 +14,63 @@
 
 import { type NextRequest, NextResponse } from 'next/server';
 
-/* 1. Infraestructura Core de Telemetría */
+import { ActivateCloudSubscription } from '@floripa-dignidade/newsletter';
 import {
   EmitTelemetrySignal,
-  GenerateCorrelationIdentifier,
-  type ModuleIdentifier,
-  type OperationCode,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 2. Lógica de Dominio */
-import { ActivateCloudSubscription } from '@floripa-dignidade/newsletter';
-
-/* 3. Enjambre Atómico Local (Clean Paths) */
 import { CalculateConfirmationRedirect } from './logic/CalculateConfirmationRedirect';
 import { ExtractConfirmationToken } from './logic/ExtractConfirmationToken';
 import { HandleConfirmationGatewayError } from './logic/HandleConfirmationGatewayError';
 import { ResolveConfirmationLocale } from './logic/ResolveConfirmationLocale';
 
-/** Ejecución Stateless en el Edge Runtime de Vercel para latencia mínima. */
+/** Ejecución Stateless en Edge Runtime de Vercel para latencia mínima. */
 export const runtime = 'edge';
 
-const GATEWAY_MODULE_IDENTIFIER = 'API_NEWSLETTER_CONFIRM_GATEWAY' as ModuleIdentifier;
+const GATEWAY_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('API_NEWSLETTER_CONFIRM_GATEWAY');
+const GATEWAY_ORCHESTRATION_OPERATION_CODE = OperationCodeSchema.parse(
+  'GATEWAY_CONFIRMATION_ORCHESTRATION',
+);
+const ACTIVATION_SUCCESS_OPERATION_CODE = OperationCodeSchema.parse('ACTIVATION_SUCCESS');
+const ACTIVATION_FAILED_OPERATION_CODE = OperationCodeSchema.parse('ACTIVATION_FAILED');
 
 /**
- * Manejador GET: Valida el token de confirmación, activa la suscripción y redirige al ciudadano.
+ * Manejador GET: Valida token, activa suscripción propagando correlación y redirige.
  *
  * @param incomingRequest - Solicitud HTTP GET entrante desde el enlace de verificación.
- * @returns {Promise<NextResponse>} Redirección localizada con cabecera de correlación forense.
+ * @returns {Promise<NextResponse>} Redirección localizada con cabecera de correlación.
  */
 export const GET = async (incomingRequest: NextRequest): Promise<NextResponse> => {
-  const correlationIdentifier = GenerateCorrelationIdentifier();
+  const correlationIdentifier = ResolveCorrelationIdentifier(
+    incomingRequest.headers.get('x-floripa-correlation-id'),
+  );
   const { searchParams } = new URL(incomingRequest.url);
   const resolvedLocaleIdentifier = ResolveConfirmationLocale(searchParams, incomingRequest.headers);
 
   return await TraceExecutionTime(
     GATEWAY_MODULE_IDENTIFIER,
-    'GATEWAY_CONFIRMATION_ORCHESTRATION' as OperationCode,
+    GATEWAY_ORCHESTRATION_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<NextResponse> => {
       try {
-        const verificationTokenLiteral = ExtractConfirmationToken(searchParams);
-        const activationResult = await ActivateCloudSubscription(verificationTokenLiteral);
+        const verificationTokenLiteral = ExtractConfirmationToken(
+          searchParams,
+          correlationIdentifier,
+        );
+        const activationResult = await ActivateCloudSubscription(
+          verificationTokenLiteral,
+          correlationIdentifier,
+        );
 
         const targetRedirectUrl = CalculateConfirmationRedirect(
           activationResult,
           resolvedLocaleIdentifier,
           incomingRequest.url,
+          correlationIdentifier,
         );
 
         const isActivationSuccessfulBoolean = activationResult.isActivationSuccessfulBoolean;
@@ -69,9 +79,9 @@ export const GET = async (incomingRequest: NextRequest): Promise<NextResponse> =
           occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: isActivationSuccessfulBoolean ? 'INFO' : 'WARNING',
           moduleIdentifierLiteral: GATEWAY_MODULE_IDENTIFIER,
-          operationCodeLiteral: (isActivationSuccessfulBoolean
-            ? 'ACTIVATION_SUCCESS'
-            : 'ACTIVATION_FAILED') as OperationCode,
+          operationCodeLiteral: isActivationSuccessfulBoolean
+            ? ACTIVATION_SUCCESS_OPERATION_CODE
+            : ACTIVATION_FAILED_OPERATION_CODE,
           correlationIdentifier,
           messageContentLiteral: `Resultado de activación procesado para [${resolvedLocaleIdentifier}].`,
           semanticIntentTag: isActivationSuccessfulBoolean
@@ -84,6 +94,7 @@ export const GET = async (incomingRequest: NextRequest): Promise<NextResponse> =
         });
 
         const redirectResponse = NextResponse.redirect(targetRedirectUrl);
+        redirectResponse.headers.set('Cache-Control', 'no-store');
         redirectResponse.headers.set('X-Floripa-Correlation-ID', correlationIdentifier);
 
         return redirectResponse;

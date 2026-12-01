@@ -1,80 +1,92 @@
 'use client';
 
 /**
- * @section Shared UI Foundry - Navigation Actions Swarm (Molecule)
- * @description Ensamble de descubrimiento y conversión para el encabezado.
- * Orquesta la búsqueda universal y el llamado a la acción primario.
+ * @file libs/shared/ui-foundry/src/lib/organisms/navigation-header/molecules/NavigationActionsSwarm.tsx
+ * @section UI Foundry - Header Actions Group (Molecule)
+ * @description Agrupación interactiva derecha del encabezado: campo de búsqueda conectado a
+ * `/api/search`, selector dinámico de idioma (`LanguageSwitcher`), CTA principal enlazado
+ * vía `<Link>` (`externalClassName`) y disparador accesible de menú móvil.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Rendimiento).
- * SANEADO Turbopack: Erradicación definitiva de extensiones '.js' a favor de Rutas Limpias (Extensionless).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
  *
- * @author Neural Sentinel (IA) en colaboración con Raz Podestá
+ * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
+import Link from 'next/link';
 import React from 'react';
-import { Heart } from 'lucide-react';
 
-/* 1. Átomos y Moléculas Locales (Clean Paths) */
+import type { TSupportedLocale } from '@floripa-dignidade/contracts';
+import type { IGlobalSearchWidgetPropertiesInput } from '@floripa-dignidade/shared-ui-contracts';
+
 import { GlobalActionButton } from '../../../atoms/GlobalActionButton';
 import { GlobalSearchWidget } from '../../../molecules/GlobalSearchWidget';
+import { LanguageSwitcher } from '../atoms/LanguageSwitcher';
+import { NavigationMobileTrigger } from '../atoms/NavigationMobileTrigger';
+import { ResolveLocalizedNavigationPath } from '../logic/ResolveLocalizedNavigationPath';
 
-/* 2. Planos y Contratos (Blueprints Layer) */
-import type { IMainNavigationHeaderI18n } from '@floripa-dignidade/shared-ui-contracts';
-
-/**
- * @interface INavigationActionsProperties
- * @description Contrato inmutable para los gatillos de conversión del encabezado.
- * Sigue la norma ISO de Objeto + Propiedad + Representación.
- */
-interface INavigationActionsProperties {
-  /** Fragmento del diccionario lingüístico dedicado a las acciones institucionales. */
-  readonly actionsDictionary: IMainNavigationHeaderI18n['actions'];
+export interface INavigationActionsSwarmProperties {
+  readonly activeLocaleIdentifier: TSupportedLocale;
+  readonly searchConfiguration: IGlobalSearchWidgetPropertiesInput;
+  readonly donateButtonLabelLiteral: string;
+  readonly donateButtonHrefLiteral?: string;
+  readonly mobileTriggerLabelLiteral: string;
+  readonly isScrolledBoolean: boolean;
+  readonly isMobileMenuOpenBoolean: boolean;
+  readonly onToggleMobileMenuAction: () => void;
+  readonly onActionTelemetry: (actionIdentifierLiteral: string) => void;
 }
 
 /**
- * Aparato encargado de agrupar las herramientas de interacción rápida en Desktop.
- * Implementa el patrón de ensamble atómico preservando la accesibilidad WAI-ARIA.
- *
- * @param propertiesSnapshot - Snapshot de literales de texto e identificadores.
- * @returns {React.ReactElement} Enjambre de herramientas de búsqueda y conversión.
+ * Agrupación derecha del encabezado de navegación con búsqueda, idioma y CTA ciudadano.
  */
-export const NavigationActionsSwarm: React.FC<INavigationActionsProperties> = (
-  propertiesSnapshot,
-) => {
-  const { actionsDictionary } = propertiesSnapshot;
+export const NavigationActionsSwarm: React.FC<INavigationActionsSwarmProperties> = ({
+  activeLocaleIdentifier,
+  searchConfiguration,
+  donateButtonLabelLiteral,
+  donateButtonHrefLiteral = '/denuncia',
+  mobileTriggerLabelLiteral,
+  isScrolledBoolean,
+  isMobileMenuOpenBoolean,
+  onToggleMobileMenuAction,
+  onActionTelemetry,
+}) => {
+  const localizedDonateHref = ResolveLocalizedNavigationPath(
+    donateButtonHrefLiteral,
+    activeLocaleIdentifier,
+  );
 
   return (
-    <div className="hidden lg:flex items-center gap-8">
-      {/* 1. MOTOR DE DESCUBRIMIENTO (Search Widget Orchestrator) */}
-      <div className="w-80">
+    <div className="flex items-center gap-2.5 lg:gap-3">
+      <div className="hidden md:block">
         <GlobalSearchWidget
-          forensicTestIdentifier="HEADER_SEARCH_WIDGET"
-          labels={{
-            inputPlaceholderLiteral: actionsDictionary.searchPlaceholder,
-            accessibilityLabelLiteral: actionsDictionary.searchPlaceholder,
-            searchingStatusLiteral: 'EXPLORANDO...',
-          }}
+          {...searchConfiguration}
+          activeLocaleIdentifier={activeLocaleIdentifier}
         />
       </div>
 
-      {/* 2. GATILLO DE CONVERSIÓN PRIMARIA (Donation Call-To-Action) */}
-      <GlobalActionButton
-        visualIntentConfigurationLiteral="CONVERSION"
-        actionIdentifierLiteral="HEADER_DONATE_CTA"
-        className="px-10"
-        isPolymorphicBoolean={false}
-        forensicTestIdentifier="CTA_HEADER_DONATE"
-        accessibilityConfiguration={{
-          accessibilityLabelLiteral: actionsDictionary.donateCallToAction,
-        }}
-      >
-        <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
-        <span className="uppercase tracking-widest text-xs font-black">
-          {actionsDictionary.donateCallToAction}
-        </span>
-      </GlobalActionButton>
+      <div className="hidden lg:block">
+        <LanguageSwitcher activeLocaleIdentifier={activeLocaleIdentifier} />
+      </div>
+
+      <div className="hidden sm:block">
+        <GlobalActionButton
+          visualIntentConfigurationLiteral="CONVERSION"
+          isPolymorphicBoolean={true}
+          onClick={() => onActionTelemetry('HEADER_DONATE_CTA')}
+          externalClassName="px-5 py-2.5 text-xs font-bold tracking-tight shadow-sm"
+        >
+          <Link href={{ pathname: localizedDonateHref }}>{donateButtonLabelLiteral}</Link>
+        </GlobalActionButton>
+      </div>
+
+      <NavigationMobileTrigger
+        isOpenBoolean={isMobileMenuOpenBoolean}
+        isScrolledBoolean={isScrolledBoolean}
+        toggleAction={onToggleMobileMenuAction}
+        ariaLabelLiteral={mobileTriggerLabelLiteral}
+      />
     </div>
   );
 };

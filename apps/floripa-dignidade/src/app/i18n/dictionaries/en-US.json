@@ -32,6 +32,80 @@
       }
     }
   },
+  "apps/floripa-dignidade/denuncia": {
+    "denuncia": {
+      "hero": {
+        "badgeLabelLiteral": "Civic Protection • LGPD Privacy • Florianópolis",
+        "headlineMainLiteral": "Safe channel for",
+        "headlineAccentLiteral": "reporting and rights defense",
+        "leadDescriptionLiteral": "Dedicated space for documenting human rights violations, institutional abuses, and critical municipal service failures under strict identity protection."
+      },
+      "privacyShield": {
+        "headlineLiteral": "Identity Shielding and LGPD Compliance",
+        "descriptionLiteral": "Our architecture applies proactive personal data masking and trace minimization from the very first interaction.",
+        "guaranteesCollection": [
+          {
+            "identifier": "PII_MASKING",
+            "titleLiteral": "Immediate PII Masking",
+            "descriptionLiteral": "Civil IDs, phone numbers, and email addresses are obfuscated before any operational telemetry record is written."
+          },
+          {
+            "identifier": "MERKLE_AUDIT",
+            "titleLiteral": "Tamper-Evident Chain of Custody",
+            "descriptionLiteral": "Every evidence record receives a SHA-256 cryptographic fingerprint to preserve documentary authenticity."
+          },
+          {
+            "identifier": "ZERO_RETAIL_TRACKING",
+            "titleLiteral": "Zero Commercial Tracking",
+            "descriptionLiteral": "We never share whistleblower records with third parties or deploy advertising trackers on the portal."
+          }
+        ]
+      },
+      "intakeChannels": {
+        "sectionHeadingLiteral": "Protection Protocols and Pathways",
+        "sectionSubtitleLiteral": "While we finalize activation of the encrypted web intake vault, use these verified resources to document incidents and inspect linked public contracts.",
+        "channelsCollection": [
+          {
+            "channelIdentifier": "EVIDENCE_CHECKLIST",
+            "titleLiteral": "Safe Evidence Preservation",
+            "descriptionLiteral": "Record the date, approximate area (district or landmark), and agency or contract involved while avoiding exposing faces or personal IDs on open networks.",
+            "statusBadgeLiteral": "Active Guidance",
+            "actionLabelLiteral": "Explore Our Governance",
+            "targetPathLiteral": "/identidad"
+          },
+          {
+            "channelIdentifier": "FISCAL_CROSSCHECK",
+            "titleLiteral": "Contract and Spending Verification",
+            "descriptionLiteral": "If the incident involves contracted services, public shelters, or food programs, cross-check amounts and responsible organizations in the Observatory.",
+            "statusBadgeLiteral": "Available Now",
+            "actionLabelLiteral": "Open Expenditure Observatory",
+            "targetPathLiteral": "/observatorio/gastos-publicos"
+          },
+          {
+            "channelIdentifier": "CIVIC_GAZETTE_LINK",
+            "titleLiteral": "Departmental Monitoring",
+            "descriptionLiteral": "Follow priority civic alerts and published technical notes covering sanitation, shelter, and public health in Florianópolis.",
+            "statusBadgeLiteral": "Updated",
+            "actionLabelLiteral": "View Secretariat Desks",
+            "targetPathLiteral": "/transparencia"
+          }
+        ]
+      },
+      "roadmapNotice": {
+        "titleLiteral": "Direct Encrypted Submission Pipeline Under Deployment",
+        "descriptionLiteral": "Protected web submission with direct S3 evidence vault storage and WhatsApp Business triage is in final operational provisioning.",
+        "legalBasisLiteral": "Law 13.709/2018 (LGPD) • Law 12.527/2011 (FOIA) • MROSC Framework"
+      },
+      "actions": {
+        "primaryCtaLabelLiteral": "View Departmental Transparency",
+        "secondaryCtaLabelLiteral": "Open Expenditure Observatory"
+      },
+      "metadata": {
+        "pageTitleLiteral": "Civic Reporting and Protection Channel",
+        "pageDescriptionLiteral": "Identity protection standards, evidence preservation guidance, and safe pathways for human rights reporting in Florianópolis."
+      }
+    }
+  },
   "apps/floripa-dignidade/error": {
     "error": {
       "hero": {
@@ -172,6 +246,65 @@
       "restrictAccessToggle": "Filter by Severity"
     }
   },
+  "apps/floripa-dignidade/prensa": {
+    "press": {
+      "hero": {
+        "badgeLabelLiteral": "Press & Dignity Voice • Civic Journalism • Florianópolis",
+        "headlineMainLiteral": "Independent reporting backed by",
+        "headlineAccentLiteral": "verifiable public records",
+        "leadDescriptionLiteral": "Technical notes, official releases, and investigative briefings produced from municipal contracts, official gazettes, and territorial indicators."
+      },
+      "featuredBriefings": {
+        "sectionHeadingLiteral": "Recent Releases and Briefings",
+        "sectionSubtitleLiteral": "Every publication links directly to public source records for independent fact-checking by journalists, researchers, and citizens.",
+        "sourcePrefixLiteral": "Source:",
+        "accessLabelLiteral": "Inspect",
+        "briefingsCollection": [
+          {
+            "briefingIdentifier": "press-acolhimento-orcamento-2026",
+            "categoryBadgeLiteral": "Technical Note • Budget",
+            "publishedDateIsoLiteral": "2026-11-12",
+            "headlineLiteral": "Dossier cross-checks social assistance disbursements against shelter targets in Florianópolis",
+            "summaryLiteral": "Review examines active collaboration terms, shelter capacity logs, and monthly spending disclosed on transparency portals.",
+            "sourceReferenceLiteral": "PMF Portal • Floripa Dignidade Observatory",
+            "targetPathLiteral": "/observatorio/gastos-publicos"
+          },
+          {
+            "briefingIdentifier": "press-cadernos-secretarias-2026",
+            "categoryBadgeLiteral": "Civic Edition • Transparency",
+            "publishedDateIsoLiteral": "2026-11-09",
+            "headlineLiteral": "Secretariat Gazette consolidates oversight across social assistance, health, and sanitation",
+            "summaryLiteral": "Departmental desks compile periodic executive summaries and priority alerts grounded in Brazil's Freedom of Information Law.",
+            "sourceReferenceLiteral": "Law 12.527/2011 (FOIA) • 2026 Edition",
+            "targetPathLiteral": "/transparencia"
+          },
+          {
+            "briefingIdentifier": "press-protecao-denunciantes-2026",
+            "categoryBadgeLiteral": "Human Rights • LGPD",
+            "publishedDateIsoLiteral": "2026-11-02",
+            "headlineLiteral": "Confidentiality protocols safeguard whistleblower identity in urban rights reporting",
+            "summaryLiteral": "Platform enforces immediate civil data masking and tamper-evident preservation without exposing reporting citizens.",
+            "sourceReferenceLiteral": "Law 13.709/2018 (LGPD) • Civic Architecture",
+            "targetPathLiteral": "/denuncia"
+          }
+        ]
+      },
+      "pressKit": {
+        "headlineLiteral": "Newsroom, Open Data and Verification",
+        "descriptionLiteral": "Our briefings rely on primary municipal records, open IBGE territorial datasets, and statistical auditing against automated manipulation.",
+        "verificationStandardLiteral": "Legal Basis: FOIA (12.527/2011) • MROSC (13.019/2014) • LGPD (13.709/2018)",
+        "contactNoticeLiteral": "Subscribe to public alerts to receive newly audited reports and press briefings upon release."
+      },
+      "actions": {
+        "primaryCtaLabelLiteral": "Open Transparency Gazette",
+        "secondaryCtaLabelLiteral": "Receive Email Alerts"
+      },
+      "metadata": {
+        "pageTitleLiteral": "Press and Dignity Voice",
+        "pageDescriptionLiteral": "Official press releases, technical briefs, and independent public-interest reporting in Florianópolis."
+      }
+    }
+  },
   "apps/floripa-dignidade/transparencia": {
     "transparency": {
       "hero": {
@@ -179,48 +312,51 @@
         "editionLabelLiteral": "Civic Gazette by Secretariat",
         "headlineMainLiteral": "Public transparency gazette:",
         "headlineAccentLiteral": "audited facts by secretariat",
-        "leadDescriptionLiteral": "Follow journalistic briefings, executive summaries, and civic oversight alerts covering municipal contracts, social shelters, and public services in Florianópolis.",
+        "leadDescriptionLiteral": "Follow journalistic briefings, executive summaries, and civic oversight alerts covering municipal contracts and services in Florianópolis.",
         "primaryCtaLabelLiteral": "Open Expenditure Observatory",
         "secondaryCtaLabelLiteral": "Submit Protected Report"
       },
       "heroCarousel": {
-        "carouselAriaLabelLiteral": "Editorial highlights of the Proactive Transparency Civic Gazette",
+        "carouselAriaLabelLiteral": "Featured briefings from the public transparency gazette",
         "carouselRoleDescriptionLiteral": "carousel",
         "slideRoleDescriptionLiteral": "slide",
-        "pauseRotationLabelLiteral": "Pause automatic rotation of highlights",
-        "resumeRotationLabelLiteral": "Resume automatic rotation of highlights",
-        "previousSlideLabelLiteral": "Previous slide",
-        "nextSlideLabelLiteral": "Next slide",
-        "readMoreLabelLiteral": "Read more",
-        "viewInObservatoryLabelLiteral": "Inspect in Observatory",
+        "pauseRotationLabelLiteral": "Pause automatic slide rotation",
+        "resumeRotationLabelLiteral": "Resume automatic slide rotation",
+        "previousSlideLabelLiteral": "Previous featured briefing",
+        "nextSlideLabelLiteral": "Next featured briefing",
+        "readMoreLabelLiteral": "Read full dossier",
+        "viewInObservatoryLabelLiteral": "Audit in Observatory",
         "slidePositionTemplateLiteral": "Slide {current} of {total}",
-        "dotNavigationAriaLabelLiteral": "Select highlight by position",
+        "dotNavigationAriaLabelLiteral": "Choose featured briefing slide",
         "featuredSlidesCollection": [
           {
-            "articleIdentifier": "hero-passarela-acolhimento-2026",
+            "articleIdentifier": "lead-passarela-acolhimento-2026",
             "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-            "headlineLiteral": "Civic audit tracks municipal shelter agreements and food security execution across the capital",
-            "summaryLiteral": "Documentary review cross-checks municipal collaboration contracts for Passarela da Cidadania and solidarity kitchens against territorial service goals, ensuring visibility into nutritional standards and human dignity.",
+            "slugLiteral": "auditoria-acolhimento-seguranca-alimentar-2026",
+            "headlineLiteral": "Civic audit tracks municipal shelter agreements and food security execution",
+            "summaryLiteral": "Documentary review cross-checks Passarela da Cidadania agreements and solidarity kitchens against territorial goals.",
             "publishedDateIsoLiteral": "2026-11-12",
-            "sourceReferenceLiteral": "PMF Transparency Portal • Collaboration Terms 2026",
+            "sourceReferenceLiteral": "PMF Transparency Portal • Terms 2026",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
             "targetActionPathLiteral": "/observatorio/gastos-publicos"
           },
           {
-            "articleIdentifier": "hero-consultorio-rua-2026",
+            "articleIdentifier": "sau-consultorio-rua-2026",
             "secretariatIdentifier": "PUBLIC_HEALTH",
-            "headlineLiteral": "Expanded mobile clinical outreach lowers access barriers for citizens lacking civil documents",
-            "summaryLiteral": "Multidisciplinary Street Outreach Clinic teams broadened clinical follow-ups and mental health referrals without requiring prior proof of fixed residence.",
+            "slugLiteral": "monitoramento-consultorio-rua-atencao-primaria-2026",
+            "headlineLiteral": "Mobile outreach expands healthcare access for undocumented citizens",
+            "summaryLiteral": "Multidisciplinary teams reinforce clinical follow-ups and supply delivery without requiring proof of fixed address.",
             "publishedDateIsoLiteral": "2026-11-09",
             "sourceReferenceLiteral": "SMS Technical Bulletin • Primary Care",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
             "targetActionPathLiteral": "/observatorio/gastos-publicos"
           },
           {
-            "articleIdentifier": "hero-agua-pontos-criticos-2026",
+            "articleIdentifier": "inf-agua-pontos-criticos-2026",
             "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
-            "headlineLiteral": "Technical note stresses urgency for public drinking water stations and accessible restrooms downtown",
-            "summaryLiteral": "Territorial indicators recommend priority installation along high-traffic urban corridors to prevent sanitation health hazards and protect human dignity.",
+            "slugLiteral": "nota-tecnica-agua-potavel-saneamento-2026",
+            "headlineLiteral": "Technical note stresses urgency for public drinking water stations and sanitation",
+            "summaryLiteral": "Territorial indicators recommend priority installation along central urban corridors and protection against forced evictions.",
             "publishedDateIsoLiteral": "2026-11-02",
             "sourceReferenceLiteral": "Territorial Diagnosis • Floripa Dignidade",
             "verificationStatusLiteral": "CRITICAL_ALERT",
@@ -240,10 +376,11 @@
         "article": {
           "articleIdentifier": "lead-passarela-acolhimento-2026",
           "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-          "headlineLiteral": "Civic audit tracks municipal shelter agreements and food security execution across the capital",
-          "summaryLiteral": "Documentary review cross-checks municipal collaboration contracts for Passarela da Cidadania and solidarity kitchens against territorial service goals, ensuring visibility into nutritional standards and human dignity.",
+          "slugLiteral": "auditoria-acolhimento-seguranca-alimentar-2026",
+          "headlineLiteral": "Civic audit tracks municipal shelter agreements and food security execution",
+          "summaryLiteral": "Documentary review cross-checks Passarela da Cidadania agreements and solidarity kitchens against territorial goals.",
           "publishedDateIsoLiteral": "2026-11-12",
-          "sourceReferenceLiteral": "PMF Transparency Portal • Collaboration Terms 2026",
+          "sourceReferenceLiteral": "PMF Transparency Portal • Terms 2026",
           "verificationStatusLiteral": "VERIFIED_AUDIT",
           "targetActionPathLiteral": "/observatorio/gastos-publicos"
         }
@@ -258,86 +395,63 @@
         "sectionSubtitleLiteral": "Each municipal department compiles a period executive summary alongside news briefings linked to official records and public contracts.",
         "summaryHeadingLiteral": "Secretariat Executive Summary",
         "sourcePrefixLiteral": "Source:",
+        "articleAccessLabelLiteral": "Access",
         "secretariatsCollection": [
           {
             "secretariatIdentifier": "SOCIAL_ASSISTANCE",
             "secretariatNameLiteral": "Social Assistance and Human Rights",
-            "executiveSummaryLiteral": "Focused on monitoring municipal shelters, street outreach teams, and continuous meal distribution for unsheltered citizens.",
+            "executiveSummaryLiteral": "Monitoring municipal shelters, street outreach teams, and continuous meal distribution.",
             "keyFocusAreaLiteral": "Special Social Protection and Food Security",
             "articlesCollection": [
               {
                 "articleIdentifier": "soc-acolhimento-inverno-2026",
                 "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-                "headlineLiteral": "Report assesses bed capacity and dignified shelter protocols across municipal facilities",
-                "summaryLiteral": "The review consolidates occupancy logs, basic hygiene availability, and MROSC compliance across partnered units in the Downtown and Mainland districts.",
+                "slugLiteral": "capacidade-vagas-protocolos-acolhimento-2026",
+                "headlineLiteral": "Report assesses bed capacity and dignified shelter protocols",
+                "summaryLiteral": "Review consolidates occupancy logs and MROSC compliance across Downtown and Mainland units.",
                 "publishedDateIsoLiteral": "2026-11-10",
-                "sourceReferenceLiteral": "Municipal Official Gazette • MROSC Agreements",
+                "sourceReferenceLiteral": "Municipal Official Gazette • MROSC",
                 "verificationStatusLiteral": "VERIFIED_AUDIT",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               },
               {
-                "articleIdentifier": "soc-abordagem-direitos-2026",
+                "articleIdentifier": "soc-cozinhas-solidarias-2026",
                 "secretariatIdentifier": "SOCIAL_ASSISTANCE",
-                "headlineLiteral": "Civic channel logs requests to safeguard personal belongings during urban outreach sweeps",
-                "summaryLiteral": "Affected citizens and support networks reported irregular seizures in central areas; the observatory requested formal clarification on the applied protocol.",
-                "publishedDateIsoLiteral": "2026-11-08",
-                "sourceReferenceLiteral": "Civic Reporting Network • LGPD Protocol",
-                "verificationStatusLiteral": "CRITICAL_ALERT",
-                "targetActionPathLiteral": "/denuncia"
-              }
-            ]
-          },
-          {
-            "secretariatIdentifier": "PUBLIC_HEALTH",
-            "secretariatNameLiteral": "Public Health and Primary Care",
-            "executiveSummaryLiteral": "Tracking essential medicine stocks, mobile street clinic shifts, and primary healthcare coverage across island and mainland neighborhoods.",
-            "keyFocusAreaLiteral": "Street Outreach Clinics and Primary Health Units",
-            "articlesCollection": [
-              {
-                "articleIdentifier": "sau-consultorio-rua-2026",
-                "secretariatIdentifier": "PUBLIC_HEALTH",
-                "headlineLiteral": "Expanded mobile clinical outreach lowers access barriers for citizens lacking civil documents",
-                "summaryLiteral": "Multidisciplinary teams broadened clinical follow-ups and mental health referrals without requiring prior proof of fixed residence.",
-                "publishedDateIsoLiteral": "2026-11-09",
-                "sourceReferenceLiteral": "SMS Technical Bulletin • Primary Care",
-                "verificationStatusLiteral": "VERIFIED_AUDIT",
-                "targetActionPathLiteral": "/observatorio/gastos-publicos"
-              },
-              {
-                "articleIdentifier": "sau-insumos-basicos-2026",
-                "secretariatIdentifier": "PUBLIC_HEALTH",
-                "headlineLiteral": "Monitoring reviews restocking timelines across district pharmacies in Northern and Southern Island",
-                "summaryLiteral": "Active emergency supply contracts are tracked for delivery timeliness to prevent shortages at high-demand neighborhood clinics.",
-                "publishedDateIsoLiteral": "2026-11-05",
-                "sourceReferenceLiteral": "E-Pública Portal • Health Contracts",
+                "slugLiteral": "execucao-cozinhas-solidarias-contratos-2026",
+                "headlineLiteral": "Oversight of grants supporting community kitchens and solidarity meal programs",
+                "summaryLiteral": "Dashboard tracks daily meal delivery consistency and public contract accountability criteria.",
+                "publishedDateIsoLiteral": "2026-11-06",
+                "sourceReferenceLiteral": "PMF Collaboration Term • 2026",
                 "verificationStatusLiteral": "MONITORING_ACTIVE",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               }
             ]
           },
           {
-            "secretariatIdentifier": "EDUCATION_CITIZENSHIP",
-            "secretariatNameLiteral": "Education and Community Inclusion",
-            "executiveSummaryLiteral": "Oversight of school nutrition programs, neighborhood daycare capacity, and youth and adult literacy initiatives in vulnerable territories.",
-            "keyFocusAreaLiteral": "School Nutrition and Early Childhood Seats",
+            "secretariatIdentifier": "PUBLIC_HEALTH",
+            "secretariatNameLiteral": "Public Health and Primary Care",
+            "executiveSummaryLiteral": "Tracking essential medicine stocks, mobile street clinics, and primary care coverage.",
+            "keyFocusAreaLiteral": "Street Outreach Clinics and Primary Care Units",
             "articlesCollection": [
               {
-                "articleIdentifier": "edu-merenda-agricultura-2026",
-                "secretariatIdentifier": "EDUCATION_CITIZENSHIP",
-                "headlineLiteral": "Family farming procurement secures regional nutrition across municipal education centers",
-                "summaryLiteral": "Supply tender auditing confirms compliance with statutory sourcing thresholds from regional agricultural cooperatives.",
-                "publishedDateIsoLiteral": "2026-11-07",
-                "sourceReferenceLiteral": "School Nutrition Tender • PMF",
+                "articleIdentifier": "sau-consultorio-rua-2026",
+                "secretariatIdentifier": "PUBLIC_HEALTH",
+                "slugLiteral": "atendimento-itinerante-sem-documentacao-2026",
+                "headlineLiteral": "Mobile outreach lowers access barriers for undocumented citizens",
+                "summaryLiteral": "Multidisciplinary teams reinforce clinical follow-ups without requiring proof of fixed address.",
+                "publishedDateIsoLiteral": "2026-11-09",
+                "sourceReferenceLiteral": "SMS Technical Bulletin • Primary Care",
                 "verificationStatusLiteral": "VERIFIED_AUDIT",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               },
               {
-                "articleIdentifier": "edu-vagas-territoriais-2026",
-                "secretariatIdentifier": "EDUCATION_CITIZENSHIP",
-                "headlineLiteral": "Survey maps early childhood waitlist demand across high-growth districts",
-                "summaryLiteral": "Open datasets highlight demand concentration in the Northern Island and Mainland, guiding civic budget expansion recommendations.",
-                "publishedDateIsoLiteral": "2026-11-03",
-                "sourceReferenceLiteral": "Open Education Dashboard • IBGE/PMF",
+                "articleIdentifier": "sau-insumos-ubs-2026",
+                "secretariatIdentifier": "PUBLIC_HEALTH",
+                "slugLiteral": "estoque-medicamentos-essenciais-ubs-2026",
+                "headlineLiteral": "Monitoring essential medicine inventory across primary healthcare units",
+                "summaryLiteral": "Territorial survey tracks replenishment schedules and active clinical supply contracts.",
+                "publishedDateIsoLiteral": "2026-11-04",
+                "sourceReferenceLiteral": "SMS Portal • Primary Pharmacy",
                 "verificationStatusLiteral": "MONITORING_ACTIVE",
                 "targetActionPathLiteral": "/observatorio/gastos-publicos"
               }
@@ -346,28 +460,30 @@
           {
             "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
             "secretariatNameLiteral": "Infrastructure, Housing and Sanitation",
-            "executiveSummaryLiteral": "Inspection of drainage works, clean drinking water access, safe public lighting, and prevention of forced evictions without housing alternatives.",
+            "executiveSummaryLiteral": "Inspection of drainage, clean drinking water access, and prevention of forced evictions.",
             "keyFocusAreaLiteral": "Basic Sanitation and Right to the City",
             "articlesCollection": [
               {
-                "articleIdentifier": "inf-saneamento-tapera-2026",
-                "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
-                "headlineLiteral": "Communities track sewage network and stormwater drainage schedule in Tapera",
-                "summaryLiteral": "The briefing summarizes physical field milestones against disbursed funds alongside local community leaders.",
-                "publishedDateIsoLiteral": "2026-11-06",
-                "sourceReferenceLiteral": "Public Works Schedule • PMF",
-                "verificationStatusLiteral": "MONITORING_ACTIVE",
-                "targetActionPathLiteral": "/observatorio/gastos-publicos"
-              },
-              {
                 "articleIdentifier": "inf-agua-pontos-criticos-2026",
                 "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
-                "headlineLiteral": "Technical note stresses urgency for public drinking water stations and accessible restrooms",
-                "summaryLiteral": "Territorial indicators recommend priority installation along high-traffic urban corridors to prevent sanitation health hazards.",
+                "slugLiteral": "nota-tecnica-agua-potavel-saneamento-2026",
+                "headlineLiteral": "Technical note stresses urgency for public drinking water stations",
+                "summaryLiteral": "Territorial indicators recommend priority installation along central urban corridors.",
                 "publishedDateIsoLiteral": "2026-11-02",
                 "sourceReferenceLiteral": "Territorial Diagnosis • Floripa Dignidade",
                 "verificationStatusLiteral": "CRITICAL_ALERT",
                 "targetActionPathLiteral": "/denuncia"
+              },
+              {
+                "articleIdentifier": "inf-drenagem-moradia-2026",
+                "secretariatIdentifier": "INFRASTRUCTURE_SANITATION",
+                "slugLiteral": "drenagem-prevencao-remocoes-2026",
+                "headlineLiteral": "Community inspection tracks drainage works and safe housing guarantees",
+                "summaryLiteral": "Technical log documents flood-prone areas and municipal civil defense response protocols.",
+                "publishedDateIsoLiteral": "2026-10-28",
+                "sourceReferenceLiteral": "Territorial Report • Civil Defense SC",
+                "verificationStatusLiteral": "MONITORING_ACTIVE",
+                "targetActionPathLiteral": "/identidad"
               }
             ]
           }
@@ -375,12 +491,12 @@
       },
       "methodologyBanner": {
         "headlineLiteral": "Editorial Methodology and Civic Independence",
-        "descriptionLiteral": "Every briefing published in this gazette links back to official public records or community testimonies anonymized under LGPD standards, with zero partisan funding.",
-        "legalBasisLiteral": "Federal Law 12.527/2011 (FOIA) • Law 13.019/2014 (MROSC) • Law 13.709/2018 (LGPD)"
+        "descriptionLiteral": "Every published briefing links back to official public records or testimonies anonymized under LGPD.",
+        "legalBasisLiteral": "Law 12.527/2011 (FOIA) • Law 13.019/2014 (MROSC) • Law 13.709/2018 (LGPD)"
       },
       "metadata": {
         "pageTitleLiteral": "Proactive Transparency and Secretariat Gazette",
-        "pageDescriptionLiteral": "Civic newspaper featuring summarized news briefings, documentary audits, and executive summaries organized by municipal secretariats in Florianópolis."
+        "pageDescriptionLiteral": "Civic gazette with summarized news briefings and audits organized by municipal secretariats in Florianópolis."
       }
     }
   },
@@ -428,7 +544,7 @@
       "UNAUTHORIZED_IDENTITY_PROVIDER": "The requested identity provider does not have an institutional trust seal."
     },
     "authorityRoles": {
-      "INFRASTRUCTURE_CORE_AUDITOR": "Core Infrastructure Auditor (SRE)",
+      "INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR": "Administrative Infrastructure Auditor (SRE)",
       "PLATFORM_GLOBAL_MANAGER": "Global Platform Manager",
       "ORGANIZATION_ADMINISTRATOR": "Organization Administrator",
       "ORGANIZATION_OPERATOR": "Social Impact Operator",

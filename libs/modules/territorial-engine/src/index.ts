@@ -1,9 +1,8 @@
 /**
+ * @file libs/modules/territorial-engine/src/index.ts
  * @section Territorial Module - Master Entry Point (Barrel)
- * @description Único punto de exportación autorizado para el módulo de inteligencia
- * territorial. Centraliza contratos de entidades geográficas, protocolos del IBGE,
- * contratos lingüísticos, utilidades de normalización toponímica y el orquestador
- * de sincronización bajo arquitectura Source-First.
+ * @description Único punto de exportación nominal autorizado para el módulo de
+ * inteligencia territorial y sincronización geográfica del IBGE hacia PostgreSQL.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Modularidad).
@@ -12,7 +11,7 @@
  * @license UNLICENSED
  */
 
-/** Versión técnica sincronizada tras la nivelación de rutas limpias para Turbopack. */
+/** Versión técnica sincronizada con `package.json`. */
 export const TERRITORIAL_ENGINE_VERSION = '1.2.1';
 
 /**
@@ -20,16 +19,14 @@ export const TERRITORIAL_ENGINE_VERSION = '1.2.1';
  */
 export {
   AdministrativeHierarchySchema,
+  BoundedTerritorialTechnicalIdentifierSchema,
   GeographicCoordinatesSchema,
   TerritorialEntitySchema,
   TerritorialTechnicalIdentifierSchema,
-} from './lib/schemas/TerritorialEntity.schema';
-
-export type {
-  ITerritorialEntity,
-  TAdministrativeHierarchy,
-  TGeographicCoordinates,
-  TTerritorialTechnicalIdentifier,
+  type ITerritorialEntity,
+  type TAdministrativeHierarchy,
+  type TGeographicCoordinates,
+  type TTerritorialTechnicalIdentifier,
 } from './lib/schemas/TerritorialEntity.schema';
 
 /**
@@ -38,22 +35,34 @@ export type {
 export {
   IbgeDistrictCollectionSchema,
   IbgeDistrictRawResponseSchema,
-} from './lib/schemas/IbgeTerritorialProtocols.schema';
-
-export type {
-  IIbgeDistrictCollection,
-  IIbgeDistrictRawResponse,
+  type IIbgeDistrictCollection,
+  type IIbgeDistrictRawResponse,
 } from './lib/schemas/IbgeTerritorialProtocols.schema';
 
 /**
- * @section 3. Contratos Lingüísticos (i18n)
+ * @section 3. Contratos y Resolución Lingüística (i18n)
  */
-export { TerritorialEngineI18nSchema } from './lib/i18n/TerritorialEngineI18n.schema';
-
-export type { ITerritorialEngineI18n } from './lib/i18n/TerritorialEngineI18n.schema';
+export {
+  TerritorialEngineI18nSchema,
+  type ITerritorialEngineI18n,
+} from './lib/i18n/TerritorialEngineI18n.schema';
+export { ResolveTerritorialDictionary } from './lib/i18n/ResolveTerritorialDictionary';
 
 /**
- * @section 4. Utilidades Atómicas y Orquestadores
+ * @section 4. Átomos Puros y Orquestadores de Dominio
  */
+export {
+  AssembleTerritorialEntity,
+  type ITerritorialAssemblerParameters,
+} from './lib/logic/atomic/AssembleTerritorialEntity';
+export { MapIbgeToTerritorialEntity } from './lib/logic/atomic/MapIbgeToTerritorialEntity';
+export {
+  MapTerritoryToCloudLedger,
+  type ITerritorialCloudLedgerRecord,
+} from './lib/logic/atomic/MapTerritoryToCloudLedger';
+export {
+  ProcessTerritorialBatch,
+  type IBatchProcessingResult,
+} from './lib/logic/atomic/ProcessTerritorialBatch';
 export { SanitizeTerritoryName } from './lib/logic/atomic/SanitizeTerritoryName';
 export { SyncFlorianopolisTerritorialData } from './lib/logic/SyncFlorianopolisTerritorialData';

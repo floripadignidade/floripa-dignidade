@@ -1,10 +1,14 @@
 /**
+ * @file libs/engines/impact-analytics-engine/src/lib/logic/atomic/AccumulatePulseMetrics.ts
  * @section Impact Analytics - Pulse Metrics Accumulator
- * @description Átomo de lógica pura encargado de la reducción de datos. Transforma
- * una colección de entradas agnósticas en sumatorias acumuladas.
+ * @description Átomo de lógica pura encargado de reducir una colección de evaluaciones
+ * agnósticas en sumatorias ponderadas de confianza y desglose de participación.
  *
- * Protocolo OEDP-V17.0 - Functional Atomicity & Boundary Fix.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Exactitud).
+ *
  * @author Raz Podestá - MetaShark Tech
+ * @license UNLICENSED
  */
 
 import type { IEvaluationInput } from '../../schemas/EvaluationInput.schema';
@@ -12,7 +16,7 @@ import { MapEvaluationAuthorityWeight } from './MapEvaluationAuthorityWeight';
 
 /**
  * @interface IAccumulatedMetricsResult
- * @description Snapshot técnico de los acumuladores para el cálculo bayesiano.
+ * @description Snapshot inmutable de los acumuladores para el cálculo bayesiano.
  */
 export interface IAccumulatedMetricsResult {
   readonly weightedTrustScoreSumAccumulator: number;
@@ -26,8 +30,8 @@ export interface IAccumulatedMetricsResult {
 /**
  * Procesa la colección de entradas y genera el resumen aritmético ponderado.
  *
- * @param evaluationInputsCollection - Lista de entradas validadas por el esquema agnóstico.
- * @returns {IAccumulatedMetricsResult} Resultados para la fórmula de Bayes.
+ * @param evaluationInputsCollection - Lista inmutable de entradas validadas.
+ * @returns {IAccumulatedMetricsResult} Resultados congelados para la fórmula bayesiana.
  */
 export const AccumulatePulseMetrics = (
   evaluationInputsCollection: readonly IEvaluationInput[],
@@ -38,19 +42,15 @@ export const AccumulatePulseMetrics = (
   let anonymousInteractionsQuantity = 0;
 
   for (const evaluationItem of evaluationInputsCollection) {
-    /**
-     * 🛡️ SANEADO: Determinación de peso basada en la identidad del contrato agnóstico.
-     */
     const currentInteractionWeightNumeric = MapEvaluationAuthorityWeight(
       evaluationItem.evaluatorIdentityIdentifier,
+      evaluationItem.identityTrustWeightScoreNumeric,
     );
 
-    // 1. Acumulación de Confianza Ponderada
     weightedTrustScoreSumAccumulator +=
       evaluationItem.quantitativeTrustScoreNumeric * currentInteractionWeightNumeric;
     totalTrustWeightAccumulator += currentInteractionWeightNumeric;
 
-    // 2. Triaje de Distribución
     if (!evaluationItem.evaluatorIdentityIdentifier) {
       anonymousInteractionsQuantity++;
     } else {
@@ -58,12 +58,12 @@ export const AccumulatePulseMetrics = (
     }
   }
 
-  return {
+  return Object.freeze({
     weightedTrustScoreSumAccumulator,
     totalTrustWeightAccumulator,
-    distributionMetadata: {
+    distributionMetadata: Object.freeze({
       verifiedCitizensQuantity,
       anonymousInteractionsQuantity,
-    },
-  };
+    }),
+  });
 };

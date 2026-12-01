@@ -1,0 +1,46 @@
+a4be68df82d6c98805d166b0b38c01d5
+/**
+ * @section Telemetry Logic - LocalStorage Retrieval Atom
+ * @description Átomo encargado de la extracción y validación de rastro desde el hardware.
+ *
+ * Protocolo OEDP-V17.0 - Zod Sovereign DNA.
+ */ "use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+Object.defineProperty(exports, "RetrieveTelemetryBatchFromLocalStorage", {
+    enumerable: true,
+    get: function() {
+        return RetrieveTelemetryBatchFromLocalStorage;
+    }
+});
+const _TelemetrySignalschema = require("../../schemas/TelemetrySignal.schema");
+const _GetLocalStorageSafeReference = require("./internal/GetLocalStorageSafeReference");
+const _SovereignStorageConfiguration = require("./internal/SovereignStorageConfiguration");
+const RetrieveTelemetryBatchFromLocalStorage = ()=>{
+    const localStorageReference = (0, _GetLocalStorageSafeReference.GetLocalStorageSafeReference)();
+    if (!localStorageReference) {
+        return [];
+    }
+    const rawVaultDataLiteral = localStorageReference.getItem(_SovereignStorageConfiguration.SOVEREIGN_STORAGE_CONFIGURATION.VAULT_KEY_LITERAL);
+    if (!rawVaultDataLiteral) {
+        return [];
+    }
+    try {
+        const parsedCollection = JSON.parse(rawVaultDataLiteral);
+        if (!Array.isArray(parsedCollection)) {
+            return [];
+        }
+        /**
+     * 🛡️ ADUANA DE ADN: Validamos cada registro recuperado del disco local
+     * para asegurar que el rastro no haya sido contaminado.
+     */ return parsedCollection.map((signalSnapshot)=>{
+            const result = _TelemetrySignalschema.TelemetrySignalSchema.safeParse(signalSnapshot);
+            return result.success ? result.data : null;
+        }).filter((item)=>item !== null);
+    } catch (_caughtParseError) {
+        return [];
+    }
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIkM6XFxVc2Vyc1xcVkFJT1xcYXBwc1xcYWFhLXByb3llY3Rvcy1wcm9waW9zXFxmbG9yaXBhLWRpZ25pZGFkZS1jb250YWluZXJcXGZsb3JpcGEtZGlnbmlkYWRlXFxsaWJzXFxjb3JlXFx0ZWxlbWV0cnlcXHNyY1xcbGliXFxsb2dpY1xcZHJpdmVyc1xcUmV0cmlldmVUZWxlbWV0cnlCYXRjaEZyb21Mb2NhbFN0b3JhZ2UudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBAc2VjdGlvbiBUZWxlbWV0cnkgTG9naWMgLSBMb2NhbFN0b3JhZ2UgUmV0cmlldmFsIEF0b21cbiAqIEBkZXNjcmlwdGlvbiDDgXRvbW8gZW5jYXJnYWRvIGRlIGxhIGV4dHJhY2Npw7NuIHkgdmFsaWRhY2nDs24gZGUgcmFzdHJvIGRlc2RlIGVsIGhhcmR3YXJlLlxuICpcbiAqIFByb3RvY29sbyBPRURQLVYxNy4wIC0gWm9kIFNvdmVyZWlnbiBETkEuXG4gKi9cblxuaW1wb3J0IHsgVGVsZW1ldHJ5U2lnbmFsU2NoZW1hIH0gZnJvbSAnLi4vLi4vc2NoZW1hcy9UZWxlbWV0cnlTaWduYWwuc2NoZW1hJztcbmltcG9ydCB0eXBlIHsgSVRlbGVtZXRyeVNpZ25hbCB9IGZyb20gJy4uLy4uL3NjaGVtYXMvVGVsZW1ldHJ5U2lnbmFsLnNjaGVtYSc7XG5pbXBvcnQgeyBHZXRMb2NhbFN0b3JhZ2VTYWZlUmVmZXJlbmNlIH0gZnJvbSAnLi9pbnRlcm5hbC9HZXRMb2NhbFN0b3JhZ2VTYWZlUmVmZXJlbmNlJztcbmltcG9ydCB7IFNPVkVSRUlHTl9TVE9SQUdFX0NPTkZJR1VSQVRJT04gfSBmcm9tICcuL2ludGVybmFsL1NvdmVyZWlnblN0b3JhZ2VDb25maWd1cmF0aW9uJztcblxuLyoqXG4gKiBSZWN1cGVyYSB0b2RhcyBsYXMgc2XDsWFsZXMgcGVuZGllbnRlcyBkZSBsYSBiw7N2ZWRhIGxvY2FsLlxuICpcbiAqIEByZXR1cm5zIHtJVGVsZW1ldHJ5U2lnbmFsW119IENvbGVjY2nDs24gZGUgc2XDsWFsZXMgdmFsaWRhZGFzIHBvciBsYSBBZHVhbmEgWm9kLlxuICovXG5leHBvcnQgY29uc3QgUmV0cmlldmVUZWxlbWV0cnlCYXRjaEZyb21Mb2NhbFN0b3JhZ2UgPSAoKTogSVRlbGVtZXRyeVNpZ25hbFtdID0+IHtcbiAgY29uc3QgbG9jYWxTdG9yYWdlUmVmZXJlbmNlID0gR2V0TG9jYWxTdG9yYWdlU2FmZVJlZmVyZW5jZSgpO1xuXG4gIGlmICghbG9jYWxTdG9yYWdlUmVmZXJlbmNlKSB7XG4gICAgcmV0dXJuIFtdO1xuICB9XG5cbiAgY29uc3QgcmF3VmF1bHREYXRhTGl0ZXJhbCA9IGxvY2FsU3RvcmFnZVJlZmVyZW5jZS5nZXRJdGVtKFxuICAgIFNPVkVSRUlHTl9TVE9SQUdFX0NPTkZJR1VSQVRJT04uVkFVTFRfS0VZX0xJVEVSQUwsXG4gICk7XG5cbiAgaWYgKCFyYXdWYXVsdERhdGFMaXRlcmFsKSB7XG4gICAgcmV0dXJuIFtdO1xuICB9XG5cbiAgdHJ5IHtcbiAgICBjb25zdCBwYXJzZWRDb2xsZWN0aW9uID0gSlNPTi5wYXJzZShyYXdWYXVsdERhdGFMaXRlcmFsKTtcblxuICAgIGlmICghQXJyYXkuaXNBcnJheShwYXJzZWRDb2xsZWN0aW9uKSkge1xuICAgICAgcmV0dXJuIFtdO1xuICAgIH1cblxuICAgIC8qKlxuICAgICAqIPCfm6HvuI8gQURVQU5BIERFIEFETjogVmFsaWRhbW9zIGNhZGEgcmVnaXN0cm8gcmVjdXBlcmFkbyBkZWwgZGlzY28gbG9jYWxcbiAgICAgKiBwYXJhIGFzZWd1cmFyIHF1ZSBlbCByYXN0cm8gbm8gaGF5YSBzaWRvIGNvbnRhbWluYWRvLlxuICAgICAqL1xuICAgIHJldHVybiBwYXJzZWRDb2xsZWN0aW9uXG4gICAgICAubWFwKChzaWduYWxTbmFwc2hvdCkgPT4ge1xuICAgICAgICBjb25zdCByZXN1bHQgPSBUZWxlbWV0cnlTaWduYWxTY2hlbWEuc2FmZVBhcnNlKHNpZ25hbFNuYXBzaG90KTtcbiAgICAgICAgcmV0dXJuIHJlc3VsdC5zdWNjZXNzID8gcmVzdWx0LmRhdGEgOiBudWxsO1xuICAgICAgfSlcbiAgICAgIC5maWx0ZXIoKGl0ZW0pOiBpdGVtIGlzIElUZWxlbWV0cnlTaWduYWwgPT4gaXRlbSAhPT0gbnVsbCk7XG4gIH0gY2F0Y2ggKF9jYXVnaHRQYXJzZUVycm9yOiB1bmtub3duKSB7XG4gICAgcmV0dXJuIFtdO1xuICB9XG59O1xuIl0sIm5hbWVzIjpbIlJldHJpZXZlVGVsZW1ldHJ5QmF0Y2hGcm9tTG9jYWxTdG9yYWdlIiwibG9jYWxTdG9yYWdlUmVmZXJlbmNlIiwiR2V0TG9jYWxTdG9yYWdlU2FmZVJlZmVyZW5jZSIsInJhd1ZhdWx0RGF0YUxpdGVyYWwiLCJnZXRJdGVtIiwiU09WRVJFSUdOX1NUT1JBR0VfQ09ORklHVVJBVElPTiIsIlZBVUxUX0tFWV9MSVRFUkFMIiwicGFyc2VkQ29sbGVjdGlvbiIsIkpTT04iLCJwYXJzZSIsIkFycmF5IiwiaXNBcnJheSIsIm1hcCIsInNpZ25hbFNuYXBzaG90IiwicmVzdWx0IiwiVGVsZW1ldHJ5U2lnbmFsU2NoZW1hIiwic2FmZVBhcnNlIiwic3VjY2VzcyIsImRhdGEiLCJmaWx0ZXIiLCJpdGVtIiwiX2NhdWdodFBhcnNlRXJyb3IiXSwibWFwcGluZ3MiOiJBQUFBOzs7OztDQUtDOzs7OytCQVlZQTs7O2VBQUFBOzs7dUNBVnlCOzhDQUVPOytDQUNHO0FBT3pDLE1BQU1BLHlDQUF5QztJQUNwRCxNQUFNQyx3QkFBd0JDLElBQUFBLDBEQUE0QjtJQUUxRCxJQUFJLENBQUNELHVCQUF1QjtRQUMxQixPQUFPLEVBQUU7SUFDWDtJQUVBLE1BQU1FLHNCQUFzQkYsc0JBQXNCRyxPQUFPLENBQ3ZEQyw4REFBK0IsQ0FBQ0MsaUJBQWlCO0lBR25ELElBQUksQ0FBQ0gscUJBQXFCO1FBQ3hCLE9BQU8sRUFBRTtJQUNYO0lBRUEsSUFBSTtRQUNGLE1BQU1JLG1CQUFtQkMsS0FBS0MsS0FBSyxDQUFDTjtRQUVwQyxJQUFJLENBQUNPLE1BQU1DLE9BQU8sQ0FBQ0osbUJBQW1CO1lBQ3BDLE9BQU8sRUFBRTtRQUNYO1FBRUE7OztLQUdDLEdBQ0QsT0FBT0EsaUJBQ0pLLEdBQUcsQ0FBQyxDQUFDQztZQUNKLE1BQU1DLFNBQVNDLDRDQUFxQixDQUFDQyxTQUFTLENBQUNIO1lBQy9DLE9BQU9DLE9BQU9HLE9BQU8sR0FBR0gsT0FBT0ksSUFBSSxHQUFHO1FBQ3hDLEdBQ0NDLE1BQU0sQ0FBQyxDQUFDQyxPQUFtQ0EsU0FBUztJQUN6RCxFQUFFLE9BQU9DLG1CQUE0QjtRQUNuQyxPQUFPLEVBQUU7SUFDWDtBQUNGIn0=

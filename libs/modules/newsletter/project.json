@@ -3,7 +3,7 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/modules/newsletter/src",
   "projectType": "library",
-  "tags": ["scope:modules", "type:logic", "platform:isomorphic"],
+  "tags": ["scope:modules", "type:logic", "platform:node"],
   "targets": {
     "build": {
       "executor": "@nx/js:swc",
@@ -18,9 +18,8 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/libs/modules/newsletter"],
       "options": {
-        "command": "tsc -p libs/modules/newsletter/tsconfig.lib.json"
+        "command": "tsc -p libs/modules/newsletter/tsconfig.lib.json --noEmit"
       },
       "cache": true
     },

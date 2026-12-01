@@ -1,10 +1,13 @@
 /**
+ * @file libs/contracts/src/lib/identity/i18n/IdentityLinguistic.schema.ts
  * @section User Management & Identity - Linguistic Integrity Contracts
- * @description Define el contrato estructural para los diccionarios de identidad.
- * Garantiza que cada mensaje de error, rol de autoridad y rastro operativo posea
- * una representación validada para el ciudadano y los sistemas de auditoría.
+ * @description Define el contrato estructural para los diccionarios del dominio de identidad.
+ * Garantiza que cada mensaje de error, rol de autoridad y señal operativa posea
+ * una representación validada e inmutable para la interfaz y los sistemas de auditoría.
  *
- * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Mantenibilidad y Confiabilidad).
+ *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
@@ -13,8 +16,7 @@ import { z } from 'zod';
 
 /**
  * @name IdentityLinguisticDictionarySchema
- * @description Aduana de ADN para las almas lingüísticas del dominio de identidad.
- * Implementa inmutabilidad absoluta y descriptores para el Health Monitor (IA).
+ * @description Contrato Zod inmutable para validar los diccionarios del dominio de identidad.
  */
 export const IdentityLinguisticDictionarySchema = z
   .object({
@@ -50,7 +52,7 @@ export const IdentityLinguisticDictionarySchema = z
     /** @domain 4: JERARQUÍA DE AUTORIDAD (Public Roles) */
     authorityRoles: z
       .object({
-        INFRASTRUCTURE_CORE_AUDITOR: z.string(),
+        INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR: z.string(),
         PLATFORM_GLOBAL_MANAGER: z.string(),
         ORGANIZATION_ADMINISTRATOR: z.string(),
         ORGANIZATION_OPERATOR: z.string(),
@@ -61,5 +63,5 @@ export const IdentityLinguisticDictionarySchema = z
   })
   .readonly();
 
-/** 🛡️ ADN Tipado para el motor de traducción */
+/** Tipo inferido del diccionario lingüístico de identidad. */
 export type IIdentityLinguisticDictionary = z.infer<typeof IdentityLinguisticDictionarySchema>;

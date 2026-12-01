@@ -1,138 +1,102 @@
 /**
- * @section Messaging Logic - Presence Sync Transaction (Atom)
- * @description Átomo encargado de la ejecución física y reporte de la sincronización
- * de presencia ciudadana en la nube. Isola el rastro de red del ciclo de vida de la UI
- * y garantiza la integridad del despacho mediante la purificación de opcionales.
+ * @file libs/modules/messaging-engine/src/lib/logic/mutators/atomic/ExecutePresenceSyncTransaction.ts
+ * @section Messaging Logic - Presence Sync Transaction (Server Atom)
+ * @description Orquestador servidor encargado de enriquecer la plataforma detectada y
+ * delegar en `UpdateUserPresence` sin duplicar validaciones de entorno ni reportes forenses.
  *
- * Protocolo OEDP-V17.0 - High Performance SRE & Functional Atomicity.
- * SANEADO Zenith: Resolución de TS2379 (Exact Optional Types), erradicación de
- * importación circular y cumplimiento estricto de Prosa ISO 11179.
+ * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
- * @author  Raz Podestá - Metashark Tech
+ * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
-import { EmitTelemetrySignal, TraceExecutionTime } from '@floripa-dignidade/telemetry';
+import {
+  EmitTelemetrySignal,
+  ModuleIdentifierSchema,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
+  TraceExecutionTime,
+} from '@floripa-dignidade/telemetry';
 
-import { ValidateEnvironmentAduana } from '@floripa-dignidade/environment-validator';
-import { InternalSystemException } from '@floripa-dignidade/exceptions';
-
-/* 1. ADN Estructural y Enjambre de Dominio (Verbatim Module Syntax) */
-import { UpdateUserPresence } from '../UpdateUserPresence';
+import type { TAvailabilityStatus, TDevicePlatform } from '../../../schemas/UserPresence.schema';
 import { IdentifyHardwarePlatform } from '../../atomic/IdentifyHardwarePlatform';
-import type { TAvailabilityStatus } from '../../../schemas/UserPresence.schema';
+import { normalizeAndReportMessagingErrorAction } from '../../atomic/MessagingOrchestrationHelpers';
+import { UpdateUserPresence } from '../UpdateUserPresence';
 
 /**
- * @interface IPresenceSyncParameters
- * @description Contrato inmutable para la transacción de sincronización de pulso vital.
- * Implementa el estándar 'Exact Optional' para evitar ruidos de undefined en el Ledger.
+ * Contrato inmutable de entrada para la transacción servidor de sincronización de presencia.
  */
 export interface IPresenceSyncParameters {
-  /** UUID del ciudadano con rastro de identidad activo. */
   readonly citizenIdentifier: string;
-
-  /** Estado ontológico de disponibilidad (ONLINE | AWAY | etc). */
   readonly currentAvailabilityStatus: TAvailabilityStatus;
-
-  /** Mensaje de contexto lingüístico definido por el usuario (Opcional). */
   readonly customStatusMessageLiteral?: string;
-
-  /** Token secreto de hardware para el túnel de notificaciones (Opcional). */
   readonly activePushTokenSecret?: string;
-
-  /** Marca temporal ISO 8601 del último latido capturado por el sensor. */
+  readonly lastActivePlatformLiteral?: TDevicePlatform;
   readonly lastHeartbeatTimestampISO: string;
-
-  /** Identificador de seguimiento forense del hilo de ejecución. */
   readonly correlationIdentifier: string;
 }
 
-/** Identificador técnico del aparato para el Neural Sentinel. */
-const ATOM_IDENTIFIER = 'PRESENCE_SYNC_TRANSACTION_ATOM';
+const ATOM_IDENTIFIER = ModuleIdentifierSchema.parse('PRESENCE_SYNC_TRANSACTION_ATOM');
+const SYNC_TRACE_OPERATION_CODE = OperationCodeSchema.parse('EXECUTE_PRESENCE_SYNCHRONIZATION');
+const SYNC_SUCCESS_OPERATION_CODE = OperationCodeSchema.parse('PRESENCE_SYNC_SUCCESSFUL');
+const SYNC_FAILURE_OPERATION_CODE = OperationCodeSchema.parse('PRESENCE_SYNC_FAILURE');
 
 /**
- * Ejecuta la mutación de presencia en el Ledger y emite señales de trazabilidad.
- * Implementa el patrón "Clean Property Injection" para satisfacer exactOptionalPropertyTypes.
- *
- * @param parameters - Snapshot de identidad y estado de disponibilidad.
- * @returns {Promise<void>} Operación de tipo SRE (Site Reliability Engineering).
- * @throws {InternalSystemException} Si la infraestructura o la validación de ADN colapsan.
+ * Ejecuta en entorno servidor la mutación de presencia ciudadana hacia Supabase.
  */
 export const ExecutePresenceSyncTransaction = async (
   parameters: IPresenceSyncParameters,
 ): Promise<void> => {
-  /**
-   * 🛡️ LEY ZENITH: Validación de cimientos asíncrona obligatoria.
-   * Garantiza que los secretos del Tier de Datos estén disponibles.
-   */
-  await ValidateEnvironmentAduana();
+  const correlationIdentifier = ResolveCorrelationIdentifier(parameters?.correlationIdentifier);
 
   return await TraceExecutionTime(
     ATOM_IDENTIFIER,
-    'EXECUTE_PRESENCE_SYNCHRONIZATION',
-    parameters.correlationIdentifier,
-    async () => {
+    SYNC_TRACE_OPERATION_CODE,
+    correlationIdentifier,
+    async (): Promise<void> => {
       try {
-        // 1. CAPTURA DE PLATAFORMA (Hardware Sensor Isomórfico)
-        const platformIdentifierLiteral = IdentifyHardwarePlatform();
+        const platformIdentifierLiteral =
+          parameters.lastActivePlatformLiteral ?? IdentifyHardwarePlatform();
 
-        /**
-         * 2. PREPARACIÓN DE PAYLOAD (Aduana de Opcionales)
-         * 🛡️ SANEADO Zenith: Construcción dinámica para evitar claves con valor 'undefined'.
-         * Esto asegura que el esquema Zod en 'UpdateUserPresence' reciba un ADN puro.
-         */
-        const presenceUpdatePayloadSnapshot = {
-          citizenIdentifier: parameters.citizenIdentifier,
-          currentAvailabilityStatus: parameters.currentAvailabilityStatus,
-          lastActivePlatformLiteral: platformIdentifierLiteral,
-          lastHeartbeatTimestampISO: parameters.lastHeartbeatTimestampISO,
-          ...(parameters.customStatusMessageLiteral !== undefined && {
-            customStatusMessageLiteral: parameters.customStatusMessageLiteral,
-          }),
-          ...(parameters.activePushTokenSecret !== undefined && {
-            activePushTokenSecret: parameters.activePushTokenSecret,
-          }),
-        };
+        await UpdateUserPresence(
+          {
+            citizenIdentifier: parameters.citizenIdentifier,
+            currentAvailabilityStatus: parameters.currentAvailabilityStatus,
+            lastActivePlatformLiteral: platformIdentifierLiteral,
+            lastHeartbeatTimestampISO: parameters.lastHeartbeatTimestampISO,
+            ...(parameters.customStatusMessageLiteral !== undefined && {
+              customStatusMessageLiteral: parameters.customStatusMessageLiteral,
+            }),
+            ...(parameters.activePushTokenSecret !== undefined && {
+              activePushTokenSecret: parameters.activePushTokenSecret,
+            }),
+          },
+          correlationIdentifier,
+        );
 
-        // 3. DISPARO DE MUTACIÓN (Data Ingestion)
-        await UpdateUserPresence(presenceUpdatePayloadSnapshot);
-
-        // 4. REPORTE DE ÉXITO (Audit Trail)
         void EmitTelemetrySignal({
+          occurrenceTimestampISO: new Date().toISOString(),
           severityLevelLiteral: 'INFO',
           moduleIdentifierLiteral: ATOM_IDENTIFIER,
-          operationCodeLiteral: 'PRESENCE_SYNC_SUCCESSFUL',
-          correlationIdentifier: parameters.correlationIdentifier,
+          operationCodeLiteral: SYNC_SUCCESS_OPERATION_CODE,
+          correlationIdentifier,
           messageContentLiteral: 'Sincronización de presencia consolidada exitosamente en la nube.',
-          /** Clasificación ontológica para el análisis de salud algorítmica */
           semanticIntentTag: 'CITIZEN_HEARTBEAT_SYNC',
-          contextMetadataSnapshot: {
+          contextMetadataSnapshot: Object.freeze({
             platformLiteral: platformIdentifierLiteral,
             statusLiteral: parameters.currentAvailabilityStatus,
-          },
+          }),
         });
-      } catch (caughtError: unknown) {
-        // 5. GESTIÓN FORENSE DE FALLO (Resilience Layer)
-        const errorDescriptionLiteral =
-          caughtError instanceof Error ? caughtError.message : String(caughtError);
-
-        void EmitTelemetrySignal({
-          severityLevelLiteral: 'ERROR',
-          moduleIdentifierLiteral: ATOM_IDENTIFIER,
-          operationCodeLiteral: 'PRESENCE_SYNC_FAILURE',
-          correlationIdentifier: parameters.correlationIdentifier,
-          messageContentLiteral: 'Fallo crítico al intentar sincronizar la presencia ciudadana.',
-          semanticIntentTag: 'INFRASTRUCTURE_IO_FAULT',
-          contextMetadataSnapshot: {
-            errorTraceLiteral: errorDescriptionLiteral,
-            attemptedStatusLiteral: parameters.currentAvailabilityStatus,
-          },
-        });
-
-        throw new InternalSystemException('FALLO_EN_TRANSACCION_DE_PRESENCIA_SRE', {
-          originalErrorLiteral: errorDescriptionLiteral,
-          correlationIdentifier: parameters.correlationIdentifier,
-        });
+      } catch (caughtExecutionError: unknown) {
+        throw normalizeAndReportMessagingErrorAction(
+          caughtExecutionError,
+          ATOM_IDENTIFIER,
+          SYNC_FAILURE_OPERATION_CODE,
+          'FALLO_EN_TRANSACCION_DE_PRESENCIA_SRE',
+          correlationIdentifier,
+          { attemptedStatusLiteral: parameters.currentAvailabilityStatus },
+        );
       }
     },
   );
