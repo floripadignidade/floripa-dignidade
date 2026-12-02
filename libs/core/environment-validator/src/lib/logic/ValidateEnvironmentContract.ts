@@ -22,8 +22,8 @@ import {
 } from '@floripa-dignidade/telemetry';
 
 import { EnvironmentSchema, type IEnvironmentVariables } from '../schemas/Environment.schema';
-import { GatherEnvironmentMetadata } from './GatherEnvironmentMetadata';
 import { ReportEnvironmentIntegrityViolation } from './atomic/ReportEnvironmentIntegrityViolation';
+import { GatherEnvironmentMetadata } from './GatherEnvironmentMetadata';
 
 const ENVIRONMENT_VALIDATOR_IDENTIFIER = ModuleIdentifierSchema.parse(
   'ENVIRONMENT_INFRASTRUCTURE_VALIDATOR',
@@ -31,20 +31,25 @@ const ENVIRONMENT_VALIDATOR_IDENTIFIER = ModuleIdentifierSchema.parse(
 const AUDIT_OPERATION_CODE = OperationCodeSchema.parse('EXECUTE_ENVIRONMENT_AUDIT_TRANSACTION');
 const VERIFIED_OPERATION_CODE = OperationCodeSchema.parse('ENVIRONMENT_VERIFIED_SUCCESSFULLY');
 
+const isNonEmptyStringBoolean = (candidateValue: string | undefined): boolean =>
+  typeof candidateValue === 'string' && candidateValue.trim().length > 0;
+
 const resolveCognitiveProvidersAvailabilityAction = (
   environmentSnapshot: IEnvironmentVariables,
 ): {
+  readonly isGroqConfiguredBoolean: boolean;
+  readonly isOpenRouterConfiguredBoolean: boolean;
   readonly isGoogleGeminiConfiguredBoolean: boolean;
   readonly isHuggingFaceConfiguredBoolean: boolean;
 } => ({
-  isGoogleGeminiConfiguredBoolean:
-    typeof environmentSnapshot.GOOGLE_GEMINI_API_KEY === 'string' &&
-    environmentSnapshot.GOOGLE_GEMINI_API_KEY.trim().length > 0,
+  isGroqConfiguredBoolean: isNonEmptyStringBoolean(environmentSnapshot.GROQ_API_KEY),
+  isOpenRouterConfiguredBoolean: isNonEmptyStringBoolean(environmentSnapshot.OPENROUTER_API_KEY),
+  isGoogleGeminiConfiguredBoolean: isNonEmptyStringBoolean(
+    environmentSnapshot.GOOGLE_GEMINI_API_KEY,
+  ),
   isHuggingFaceConfiguredBoolean:
-    typeof environmentSnapshot.HUGGING_FACE_API_TOKEN === 'string' &&
-    typeof environmentSnapshot.HUGGING_FACE_MODEL_URL === 'string' &&
-    environmentSnapshot.HUGGING_FACE_API_TOKEN.trim().length > 0 &&
-    environmentSnapshot.HUGGING_FACE_MODEL_URL.trim().length > 0,
+    isNonEmptyStringBoolean(environmentSnapshot.HUGGING_FACE_API_TOKEN) &&
+    isNonEmptyStringBoolean(environmentSnapshot.HUGGING_FACE_MODEL_URL),
 });
 
 /**
@@ -81,8 +86,12 @@ export const ValidateEnvironmentContract = async (
       const validatedEnvironmentDataSnapshot: IEnvironmentVariables =
         environmentValidationResult.data;
 
-      const { isGoogleGeminiConfiguredBoolean, isHuggingFaceConfiguredBoolean } =
-        resolveCognitiveProvidersAvailabilityAction(validatedEnvironmentDataSnapshot);
+      const {
+        isGroqConfiguredBoolean,
+        isOpenRouterConfiguredBoolean,
+        isGoogleGeminiConfiguredBoolean,
+        isHuggingFaceConfiguredBoolean,
+      } = resolveCognitiveProvidersAvailabilityAction(validatedEnvironmentDataSnapshot);
 
       void EmitTelemetrySignal({
         occurrenceTimestampISO: new Date().toISOString(),
@@ -93,6 +102,8 @@ export const ValidateEnvironmentContract = async (
         messageContentLiteral: 'ENVIRONMENT.LOGS.VERIFICATION_SUCCESS',
         semanticIntentTag: 'INFRASTRUCTURE_VERIFICATION_NOMINAL',
         contextMetadataSnapshot: Object.freeze({
+          isGroqConfiguredBoolean,
+          isOpenRouterConfiguredBoolean,
           isGoogleGeminiConfiguredBoolean,
           isHuggingFaceConfiguredBoolean,
           executionEnvironmentLiteral: validatedEnvironmentDataSnapshot.NODE_ENV,

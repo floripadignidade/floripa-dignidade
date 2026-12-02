@@ -1,10 +1,9 @@
 /**
  * @file libs/engines/health-analysis/src/lib/logic/atomic/ExecuteInferenceWithFailover.ts
- * @section Cognitive Logic - Multi-Provider Failover Inference Executor (Atom)
- * @description Orquestador atómico puro encargado de ejecutar la inferencia sobre el
- * proveedor primario y conmutar automáticamente al proveedor secundario complementario
- * (`GOOGLE_GEMINI` <-> `HUGGING_FACE`) si la respuesta primaria resulta degradada
- * (`confidenceScore === 0`, `isFaultyBoolean: true`, `UNCONFIGURED_CREDENTIALS`) o lanza fallo.
+ * @section Cognitive Logic - Elastic Multi-Provider Failover Executor (Atom)
+ * @description Orquestador atómico encargado de ejecutar inferencia sobre el proveedor
+ * primario y recorrer la cadena dinámica de proveedores configurados (`GROQ`, `OPENROUTER`,
+ * `GOOGLE_GEMINI`, `HUGGING_FACE`) ante degradación o fallo.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Tolerancia a Fallos).
@@ -15,29 +14,26 @@
 
 import {
   type CorrelationIdentifier,
-  EmitTelemetrySignal,
-  type ModuleIdentifier,
-  ModuleIdentifierSchema,
   type OperationCode,
   OperationCodeSchema,
   ResolveCorrelationIdentifier,
 } from '@floripa-dignidade/telemetry';
 
+import type { IInferenceResponse, TAIProvider } from '../../schemas/Inference.schema';
 import {
-  type IInferenceResponse,
-  InferenceResponseSchema,
-  type TAIProvider,
-} from '../../schemas/Inference.schema';
-import {
-  DetermineIntelligenceDriver,
   type IInferenceExecutionOptions,
-  ResolveSecondaryFailoverProvider,
+  ResolveActiveCognitiveProvidersChain,
+  type TPhysicalCognitiveProvider,
 } from '../IntelligenceProviderFactory';
-import { ValidateCognitiveAdn } from './ValidateCognitiveAdn';
+import {
+  attemptSingleProviderAction,
+  buildSecondaryOptionsAction,
+  emitFailoverSignalAction,
+  enrichResponseMetadataAction,
+  type IProviderAttemptResult,
+  isDegradedInferenceResponseAction,
+} from './ExecuteFailoverHelpers';
 
-const FAILOVER_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
-  'COGNITIVE_FAILOVER_EXECUTOR',
-);
 const FAILOVER_TRIGGERED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
   'COGNITIVE_PROVIDER_FAILOVER_TRIGGERED',
 );
@@ -48,9 +44,6 @@ const FAILOVER_EXHAUSTED_OPERATION_CODE: OperationCode = OperationCodeSchema.par
   'COGNITIVE_PROVIDER_FAILOVER_EXHAUSTED',
 );
 
-/**
- * Parámetros inmutables para ejecutar inferencia cognitiva con conmutación automática.
- */
 export interface IExecuteInferenceWithFailoverParameters {
   readonly payloadSnapshot: unknown;
   readonly primaryProviderLiteral: TAIProvider;
@@ -58,221 +51,119 @@ export interface IExecuteInferenceWithFailoverParameters {
   readonly isFailoverEnabledBoolean?: boolean;
 }
 
-const isDegradedInferenceResponseAction = (responseSnapshot: IInferenceResponse): boolean =>
-  responseSnapshot.confidenceScore === 0 ||
-  responseSnapshot.metadata['isFaultyBoolean'] === true ||
-  responseSnapshot.metadata['statusLiteral'] === 'UNCONFIGURED_CREDENTIALS';
-
-const buildSecondaryPromptOptionsAction = (
-  optionsSnapshot: IInferenceExecutionOptions,
-): Pick<
-  IInferenceExecutionOptions,
-  'localeIdentifier' | 'systemInstructionPromptLiteral' | 'responseMimeTypeLiteral'
-> => ({
-  ...(optionsSnapshot.localeIdentifier !== undefined && {
-    localeIdentifier: optionsSnapshot.localeIdentifier,
-  }),
-  ...(optionsSnapshot.systemInstructionPromptLiteral !== undefined && {
-    systemInstructionPromptLiteral: optionsSnapshot.systemInstructionPromptLiteral,
-  }),
-  ...(optionsSnapshot.responseMimeTypeLiteral !== undefined && {
-    responseMimeTypeLiteral: optionsSnapshot.responseMimeTypeLiteral,
-  }),
-});
-
-const buildSecondaryTuningOptionsAction = (
-  optionsSnapshot: IInferenceExecutionOptions,
-): Pick<
-  IInferenceExecutionOptions,
-  'timeoutInMillisecondsQuantity' | 'maxOutputTokensQuantity' | 'temperatureNumeric'
-> => ({
-  ...(optionsSnapshot.timeoutInMillisecondsQuantity !== undefined && {
-    timeoutInMillisecondsQuantity: optionsSnapshot.timeoutInMillisecondsQuantity,
-  }),
-  ...(optionsSnapshot.maxOutputTokensQuantity !== undefined && {
-    maxOutputTokensQuantity: optionsSnapshot.maxOutputTokensQuantity,
-  }),
-  ...(optionsSnapshot.temperatureNumeric !== undefined && {
-    temperatureNumeric: optionsSnapshot.temperatureNumeric,
-  }),
-});
-
-const buildSecondaryOptionsAction = (
-  optionsSnapshot: IInferenceExecutionOptions | undefined,
-  correlationIdentifier: CorrelationIdentifier,
-): IInferenceExecutionOptions => {
-  if (!optionsSnapshot) {
-    return { correlationIdentifier };
+const resolveFailoverEnabledBooleanAction = (
+  parametersSnapshot: IExecuteInferenceWithFailoverParameters,
+): boolean => {
+  if (parametersSnapshot.isFailoverEnabledBoolean !== undefined) {
+    return parametersSnapshot.isFailoverEnabledBoolean;
   }
-
-  return {
-    ...buildSecondaryPromptOptionsAction(optionsSnapshot),
-    ...buildSecondaryTuningOptionsAction(optionsSnapshot),
-    correlationIdentifier,
-  };
+  if (parametersSnapshot.optionsSnapshot?.isFailoverEnabledBoolean !== undefined) {
+    return parametersSnapshot.optionsSnapshot.isFailoverEnabledBoolean;
+  }
+  return true;
 };
 
-const enrichResponseMetadataAction = (
-  responseSnapshot: IInferenceResponse,
-  additionalMetadataSnapshot: Readonly<Record<string, unknown>>,
-): IInferenceResponse =>
-  Object.freeze(
-    InferenceResponseSchema.parse({
-      analysisId: responseSnapshot.analysisId,
-      confidenceScore: responseSnapshot.confidenceScore,
-      observation: responseSnapshot.observation,
-      suggestedAction: responseSnapshot.suggestedAction,
-      detectedAnomalies: [...responseSnapshot.detectedAnomalies],
-      metadata: Object.freeze({
-        ...responseSnapshot.metadata,
-        ...additionalMetadataSnapshot,
-      }),
-    }),
+const resolvePrimaryFallbackOutcomeAction = (
+  primaryAttempt: IProviderAttemptResult,
+): IInferenceResponse => {
+  if (primaryAttempt.responseSnapshot !== undefined) {
+    return primaryAttempt.responseSnapshot;
+  }
+  throw primaryAttempt.caughtError;
+};
+
+const buildRecoveredFailoverResponseAction = (
+  recoveredResponse: IInferenceResponse,
+  effectivePrimaryProvider: TPhysicalCognitiveProvider,
+  candidateProviderLiteral: TPhysicalCognitiveProvider,
+  attemptedProvidersCollection: readonly string[],
+  correlationIdentifier: CorrelationIdentifier,
+): IInferenceResponse => {
+  emitFailoverSignalAction(
+    'INFO',
+    FAILOVER_RECOVERED_OPERATION_CODE,
+    correlationIdentifier,
+    `Conmutación cognitiva exitosa de [${effectivePrimaryProvider}] hacia [${candidateProviderLiteral}].`,
+    'AI_PROVIDER_FAILOVER_RECOVERED',
+    {
+      primaryProviderLiteral: effectivePrimaryProvider,
+      recoveredByProviderLiteral: candidateProviderLiteral,
+      attemptedProvidersCollection,
+    },
   );
 
-const invokeSingleProviderAction = async (
-  payloadSnapshot: unknown,
-  providerLiteral: TAIProvider,
-  optionsSnapshot: IInferenceExecutionOptions,
-  correlationIdentifier: CorrelationIdentifier,
-): Promise<IInferenceResponse> => {
-  const executeDriverAction = DetermineIntelligenceDriver(providerLiteral, correlationIdentifier);
-  const rawDriverResponse = await executeDriverAction(payloadSnapshot, optionsSnapshot);
-  return ValidateCognitiveAdn(rawDriverResponse, correlationIdentifier);
-};
-
-const emitFailoverSignalAction = (
-  severityLevelLiteral: 'WARNING' | 'INFO' | 'ERROR',
-  operationCodeLiteral: OperationCode,
-  correlationIdentifier: CorrelationIdentifier,
-  messageContentLiteral: string,
-  semanticIntentTag: string,
-  metadataSnapshot: Readonly<Record<string, unknown>>,
-): void => {
-  void EmitTelemetrySignal({
-    occurrenceTimestampISO: new Date().toISOString(),
-    severityLevelLiteral,
-    moduleIdentifierLiteral: FAILOVER_MODULE_IDENTIFIER,
-    operationCodeLiteral,
-    correlationIdentifier,
-    messageContentLiteral,
-    semanticIntentTag,
-    contextMetadataSnapshot: Object.freeze(metadataSnapshot),
+  return enrichResponseMetadataAction(recoveredResponse, {
+    isFailoverUsedBoolean: true,
+    failoverFromProviderLiteral: effectivePrimaryProvider,
+    failoverToProviderLiteral: candidateProviderLiteral,
+    attemptedProvidersCollection,
   });
 };
 
-const attemptPrimaryProviderAction = async (
+const executeFailoverChainAction = async (
   payloadSnapshot: unknown,
-  primaryProviderLiteral: TAIProvider,
-  primaryOptionsSnapshot: IInferenceExecutionOptions,
+  effectivePrimaryProvider: TPhysicalCognitiveProvider,
+  secondaryCandidatesCollection: readonly TPhysicalCognitiveProvider[],
+  optionsSnapshot: IInferenceExecutionOptions,
   correlationIdentifier: CorrelationIdentifier,
-): Promise<{
-  readonly responseSnapshot?: IInferenceResponse;
-  readonly caughtError?: unknown;
-}> => {
-  try {
-    const responseSnapshot = await invokeSingleProviderAction(
-      payloadSnapshot,
-      primaryProviderLiteral,
-      primaryOptionsSnapshot,
-      correlationIdentifier,
-    );
-    return { responseSnapshot };
-  } catch (caughtExecutionError: unknown) {
-    return { caughtError: caughtExecutionError };
-  }
-};
-
-const executeSecondaryFailoverAttemptAction = async (
-  payloadSnapshot: unknown,
-  primaryProviderLiteral: TAIProvider,
-  secondaryProviderLiteral: TAIProvider,
-  optionsSnapshot: IInferenceExecutionOptions | undefined,
-  correlationIdentifier: CorrelationIdentifier,
-  primaryResponseSnapshot: IInferenceResponse | undefined,
-  primaryCaughtError: unknown,
+  primaryAttempt: IProviderAttemptResult,
 ): Promise<IInferenceResponse> => {
   const secondaryOptionsSnapshot = buildSecondaryOptionsAction(
     optionsSnapshot,
     correlationIdentifier,
   );
+  const attemptedProvidersCollection: string[] = [effectivePrimaryProvider];
+  let latestDegradedResponse = primaryAttempt.responseSnapshot;
+  let latestCaughtError = primaryAttempt.caughtError;
 
-  try {
-    const secondaryResponseSnapshot = await invokeSingleProviderAction(
+  for (const candidateProviderLiteral of secondaryCandidatesCollection) {
+    attemptedProvidersCollection.push(candidateProviderLiteral);
+    const candidateAttempt = await attemptSingleProviderAction(
       payloadSnapshot,
-      secondaryProviderLiteral,
+      candidateProviderLiteral,
       secondaryOptionsSnapshot,
       correlationIdentifier,
     );
 
-    if (!isDegradedInferenceResponseAction(secondaryResponseSnapshot)) {
-      emitFailoverSignalAction(
-        'INFO',
-        FAILOVER_RECOVERED_OPERATION_CODE,
+    if (
+      candidateAttempt.responseSnapshot !== undefined &&
+      !isDegradedInferenceResponseAction(candidateAttempt.responseSnapshot)
+    ) {
+      return buildRecoveredFailoverResponseAction(
+        candidateAttempt.responseSnapshot,
+        effectivePrimaryProvider,
+        candidateProviderLiteral,
+        attemptedProvidersCollection,
         correlationIdentifier,
-        `Conmutación cognitiva exitosa de [${primaryProviderLiteral}] hacia [${secondaryProviderLiteral}].`,
-        'AI_PROVIDER_FAILOVER_RECOVERED',
-        { primaryProviderLiteral, secondaryProviderLiteral },
       );
-
-      return enrichResponseMetadataAction(secondaryResponseSnapshot, {
-        isFailoverUsedBoolean: true,
-        failoverFromProviderLiteral: primaryProviderLiteral,
-        failoverToProviderLiteral: secondaryProviderLiteral,
-        ...(primaryResponseSnapshot !== undefined && {
-          primaryAnomaliesCollection: primaryResponseSnapshot.detectedAnomalies,
-        }),
-      });
     }
 
-    emitFailoverSignalAction(
-      'ERROR',
-      FAILOVER_EXHAUSTED_OPERATION_CODE,
-      correlationIdentifier,
-      `Ambos proveedores cognitivos [${primaryProviderLiteral}] y [${secondaryProviderLiteral}] devolvieron estado degradado.`,
-      'AI_PROVIDER_FAILOVER_EXHAUSTED',
-      {
-        primaryProviderLiteral,
-        secondaryProviderLiteral,
-        secondaryAnomaliesCollection: secondaryResponseSnapshot.detectedAnomalies,
-      },
-    );
-
-    return enrichResponseMetadataAction(secondaryResponseSnapshot, {
-      isFailoverAttemptedBoolean: true,
-      failoverFromProviderLiteral: primaryProviderLiteral,
-      failoverToProviderLiteral: secondaryProviderLiteral,
-      ...(primaryResponseSnapshot !== undefined && {
-        primaryAnomaliesCollection: primaryResponseSnapshot.detectedAnomalies,
-      }),
-    });
-  } catch (secondaryCaughtError: unknown) {
-    if (primaryResponseSnapshot !== undefined) {
-      emitFailoverSignalAction(
-        'ERROR',
-        FAILOVER_EXHAUSTED_OPERATION_CODE,
-        correlationIdentifier,
-        `Conmutación hacia [${secondaryProviderLiteral}] falló tras degradación de [${primaryProviderLiteral}].`,
-        'AI_PROVIDER_FAILOVER_EXHAUSTED',
-        { primaryProviderLiteral, secondaryProviderLiteral },
-      );
-
-      return enrichResponseMetadataAction(primaryResponseSnapshot, {
-        isFailoverAttemptedBoolean: true,
-        failoverFromProviderLiteral: primaryProviderLiteral,
-        failoverToProviderLiteral: secondaryProviderLiteral,
-      });
-    }
-
-    throw secondaryCaughtError ?? primaryCaughtError;
+    latestDegradedResponse = candidateAttempt.responseSnapshot ?? latestDegradedResponse;
+    latestCaughtError = candidateAttempt.caughtError ?? latestCaughtError;
   }
+
+  emitFailoverSignalAction(
+    'ERROR',
+    FAILOVER_EXHAUSTED_OPERATION_CODE,
+    correlationIdentifier,
+    'Todos los proveedores cognitivos activos fallaron o devolvieron estado degradado.',
+    'AI_PROVIDER_FAILOVER_EXHAUSTED',
+    { primaryProviderLiteral: effectivePrimaryProvider, attemptedProvidersCollection },
+  );
+
+  if (latestDegradedResponse !== undefined) {
+    return enrichResponseMetadataAction(latestDegradedResponse, {
+      isFailoverAttemptedBoolean: true,
+      failoverFromProviderLiteral: effectivePrimaryProvider,
+      attemptedProvidersCollection,
+    });
+  }
+
+  throw latestCaughtError;
 };
 
 /**
- * Ejecuta la inferencia cognitiva con conmutación automática ante degradación o fallo del primario.
- *
- * @param parametersSnapshot - Payload, proveedor primario, opciones y bandera de failover.
- * @returns {Promise<IInferenceResponse>} Respuesta validada e inmutable del primario o failover.
+ * Ejecuta inferencia cognitiva con conmutación elástica sobre proveedores activos en entorno.
  */
 export const ExecuteInferenceWithFailover = async (
   parametersSnapshot: IExecuteInferenceWithFailoverParameters,
@@ -281,60 +172,48 @@ export const ExecuteInferenceWithFailover = async (
   const correlationIdentifier = ResolveCorrelationIdentifier(
     optionsSnapshot?.correlationIdentifier,
   );
-  const isFailoverActiveBoolean =
-    parametersSnapshot.isFailoverEnabledBoolean ??
-    optionsSnapshot?.isFailoverEnabledBoolean ??
-    true;
   const primaryOptionsSnapshot: IInferenceExecutionOptions = {
     ...optionsSnapshot,
     correlationIdentifier,
   };
 
-  const { responseSnapshot: primaryResponseSnapshot, caughtError: primaryCaughtError } =
-    await attemptPrimaryProviderAction(
-      payloadSnapshot,
-      primaryProviderLiteral,
-      primaryOptionsSnapshot,
-      correlationIdentifier,
-    );
+  const activeProvidersChain = ResolveActiveCognitiveProvidersChain(primaryProviderLiteral);
+  const effectivePrimaryProvider = activeProvidersChain[0] ?? 'GROQ';
+  const secondaryCandidatesCollection = activeProvidersChain.slice(1);
+  const primaryAttempt = await attemptSingleProviderAction(
+    payloadSnapshot,
+    primaryProviderLiteral,
+    primaryOptionsSnapshot,
+    correlationIdentifier,
+  );
 
   if (
-    primaryResponseSnapshot !== undefined &&
-    !isDegradedInferenceResponseAction(primaryResponseSnapshot)
+    primaryAttempt.responseSnapshot !== undefined &&
+    !isDegradedInferenceResponseAction(primaryAttempt.responseSnapshot)
   ) {
-    return primaryResponseSnapshot;
+    return primaryAttempt.responseSnapshot;
   }
 
-  if (!isFailoverActiveBoolean) {
-    if (primaryResponseSnapshot !== undefined) {
-      return primaryResponseSnapshot;
-    }
-    throw primaryCaughtError;
+  const isFailoverActiveBoolean = resolveFailoverEnabledBooleanAction(parametersSnapshot);
+  if (!isFailoverActiveBoolean || secondaryCandidatesCollection.length === 0) {
+    return resolvePrimaryFallbackOutcomeAction(primaryAttempt);
   }
 
-  const secondaryProviderLiteral = ResolveSecondaryFailoverProvider(primaryProviderLiteral);
   emitFailoverSignalAction(
     'WARNING',
     FAILOVER_TRIGGERED_OPERATION_CODE,
     correlationIdentifier,
-    `Proveedor [${primaryProviderLiteral}] degradado; activando failover hacia [${secondaryProviderLiteral}].`,
+    `Proveedor [${effectivePrimaryProvider}] degradado; activando failover sobre [${secondaryCandidatesCollection.join(', ')}].`,
     'AI_PROVIDER_FAILOVER_TRIGGERED',
-    {
-      primaryProviderLiteral,
-      secondaryProviderLiteral,
-      ...(primaryResponseSnapshot !== undefined && {
-        primaryAnomaliesCollection: primaryResponseSnapshot.detectedAnomalies,
-      }),
-    },
+    { primaryProviderLiteral: effectivePrimaryProvider, secondaryCandidatesCollection },
   );
 
-  return await executeSecondaryFailoverAttemptAction(
+  return await executeFailoverChainAction(
     payloadSnapshot,
-    primaryProviderLiteral,
-    secondaryProviderLiteral,
+    effectivePrimaryProvider,
+    secondaryCandidatesCollection,
     primaryOptionsSnapshot,
     correlationIdentifier,
-    primaryResponseSnapshot,
-    primaryCaughtError,
+    primaryAttempt,
   );
 };

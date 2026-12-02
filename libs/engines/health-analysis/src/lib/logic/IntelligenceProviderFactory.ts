@@ -1,19 +1,19 @@
 /**
  * @file libs/engines/health-analysis/src/lib/logic/IntelligenceProviderFactory.ts
  * @section Cognitive Logic - Intelligence Provider Factory (Atom)
- * @description Átomo encargado de la resolución y vinculación de drivers de inferencia
- * cognitiva. Desacopla a los orquestadores de la lógica física de cada proveedor de IA
- * (Google Gemini y Hugging Face Router), propagando opciones de inferencia y
- * `correlationIdentifier` con despacho determinista y failover secundario.
+ * @description Desacopla los orquestadores respecto a los drivers físicos (`GROQ`,
+ * `OPENROUTER`, `GOOGLE_GEMINI`, `HUGGING_FACE`) y propaga opciones tipadas y
+ * `correlationIdentifier`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad y Portabilidad).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Modularidad y Resiliencia).
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
  */
 
 import type { TSupportedLocale } from '@floripa-dignidade/contracts';
+import { GatherEnvironmentMetadata } from '@floripa-dignidade/environment-validator';
 import { InternalSystemException, ValidationException } from '@floripa-dignidade/exceptions';
 import {
   EmitTelemetrySignal,
@@ -26,22 +26,38 @@ import {
 
 import { ExecuteGoogleGeminiInference } from '../providers/GoogleGeminiInferenceDriver';
 import { ExecuteHuggingFaceInference } from '../providers/HuggingFaceInferenceDriver';
+import { ExecuteOpenAICompatibleInference } from '../providers/OpenAICompatibleInferenceDriver';
 import {
   AIProviderSchema,
   type IInferenceResponse,
   type TAIProvider,
 } from '../schemas/Inference.schema';
+import {
+  COGNITIVE_PHYSICAL_PROVIDER_PRIORITY,
+  IsCognitiveProviderConfigured,
+  isPhysicalCognitiveProviderAction,
+  ResolveActiveCognitiveProvidersChain,
+  ResolveDefaultCognitiveProvider,
+  ResolveEffectivePhysicalProvider,
+  ResolveSecondaryFailoverProvider,
+  type TPhysicalCognitiveProvider,
+} from './atomic/ResolveCognitiveProviderRouting';
+
+export {
+  COGNITIVE_PHYSICAL_PROVIDER_PRIORITY,
+  IsCognitiveProviderConfigured,
+  ResolveActiveCognitiveProvidersChain,
+  ResolveDefaultCognitiveProvider,
+  ResolveSecondaryFailoverProvider,
+  type TPhysicalCognitiveProvider,
+};
 
 const FACTORY_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
   'INTELLIGENCE_PROVIDER_FACTORY',
 );
-
 const ELASTIC_MAPPING_OPERATION_CODE: OperationCode =
   OperationCodeSchema.parse('ELASTIC_PROVIDER_MAPPED');
 
-/**
- * Opciones unificadas de ejecución propagadas hacia los drivers cognitivos.
- */
 export interface IInferenceExecutionOptions {
   readonly correlationIdentifier?: string;
   readonly localeIdentifier?: TSupportedLocale;
@@ -54,24 +70,35 @@ export interface IInferenceExecutionOptions {
   readonly isFailoverEnabledBoolean?: boolean;
 }
 
-/**
- * Firma técnica estandarizada para todos los drivers de inferencia cognitiva.
- */
 export type TInferenceDriverAction = (
   payloadSnapshot: unknown,
   optionsSnapshot?: IInferenceExecutionOptions,
 ) => Promise<IInferenceResponse>;
 
-const assignOptionalPropertyAction = <
-  TTarget extends Record<string, unknown>,
-  TKey extends keyof TTarget,
->(
-  targetSnapshot: TTarget,
-  keyLiteral: TKey,
-  valueCandidate: TTarget[TKey] | undefined,
+const OPTION_KEYS_TO_FORWARD = [
+  'localeIdentifier',
+  'systemInstructionPromptLiteral',
+  'responseMimeTypeLiteral',
+  'timeoutInMillisecondsQuantity',
+  'maxOutputTokensQuantity',
+  'temperatureNumeric',
+] as const;
+
+const assignCoreInvocationOptionsAction = (
+  targetRecord: Record<string, unknown>,
+  optionsSnapshot: IInferenceExecutionOptions,
+  shouldIncludePreferredModelBoolean: boolean,
 ): void => {
-  if (valueCandidate !== undefined) {
-    targetSnapshot[keyLiteral] = valueCandidate;
+  if (optionsSnapshot.correlationIdentifier !== undefined) {
+    targetRecord['correlationIdentifier'] = ResolveCorrelationIdentifier(
+      optionsSnapshot.correlationIdentifier,
+    );
+  }
+  if (
+    shouldIncludePreferredModelBoolean &&
+    optionsSnapshot.preferredModelIdentifier !== undefined
+  ) {
+    targetRecord['preferredModelIdentifier'] = optionsSnapshot.preferredModelIdentifier;
   }
 };
 
@@ -84,121 +111,67 @@ const buildDriverInvocationOptionsAction = (
   }
 
   const resolvedOptionsSnapshot: Record<string, unknown> = {};
-  const resolvedCorrelationIdentifier = optionsSnapshot.correlationIdentifier
-    ? ResolveCorrelationIdentifier(optionsSnapshot.correlationIdentifier)
-    : undefined;
+  assignCoreInvocationOptionsAction(
+    resolvedOptionsSnapshot,
+    optionsSnapshot,
+    shouldIncludePreferredModelBoolean,
+  );
 
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'correlationIdentifier',
-    resolvedCorrelationIdentifier,
-  );
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'localeIdentifier',
-    optionsSnapshot.localeIdentifier,
-  );
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'preferredModelIdentifier',
-    shouldIncludePreferredModelBoolean ? optionsSnapshot.preferredModelIdentifier : undefined,
-  );
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'systemInstructionPromptLiteral',
-    optionsSnapshot.systemInstructionPromptLiteral,
-  );
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'responseMimeTypeLiteral',
-    optionsSnapshot.responseMimeTypeLiteral,
-  );
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'timeoutInMillisecondsQuantity',
-    optionsSnapshot.timeoutInMillisecondsQuantity,
-  );
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'maxOutputTokensQuantity',
-    optionsSnapshot.maxOutputTokensQuantity,
-  );
-  assignOptionalPropertyAction(
-    resolvedOptionsSnapshot,
-    'temperatureNumeric',
-    optionsSnapshot.temperatureNumeric,
-  );
+  for (const optionKeyLiteral of OPTION_KEYS_TO_FORWARD) {
+    const candidateValue = optionsSnapshot[optionKeyLiteral];
+    if (candidateValue !== undefined) {
+      resolvedOptionsSnapshot[optionKeyLiteral] = candidateValue;
+    }
+  }
 
   return resolvedOptionsSnapshot;
 };
 
-const invokeGeminiDriverAction: TInferenceDriverAction = (payloadSnapshot, optionsSnapshot) =>
-  ExecuteGoogleGeminiInference(
-    payloadSnapshot,
-    buildDriverInvocationOptionsAction(optionsSnapshot, true),
-  );
-
-const invokeHuggingFaceDriverAction: TInferenceDriverAction = (payloadSnapshot, optionsSnapshot) =>
-  ExecuteHuggingFaceInference(
-    payloadSnapshot,
-    buildDriverInvocationOptionsAction(optionsSnapshot, true),
-  );
-
-const invokeGeminiElasticAliasAction: TInferenceDriverAction = (payloadSnapshot, optionsSnapshot) =>
-  ExecuteGoogleGeminiInference(
-    payloadSnapshot,
-    buildDriverInvocationOptionsAction(optionsSnapshot, false),
-  );
-
-const invokeHuggingFaceElasticAliasAction: TInferenceDriverAction = (
-  payloadSnapshot,
-  optionsSnapshot,
-) =>
-  ExecuteHuggingFaceInference(
-    payloadSnapshot,
-    buildDriverInvocationOptionsAction(optionsSnapshot, false),
-  );
-
 const INTELLIGENCE_DRIVERS_REGISTRY: Readonly<Record<TAIProvider, TInferenceDriverAction>> =
   Object.freeze({
-    GOOGLE_GEMINI: invokeGeminiDriverAction,
-    HUGGING_FACE: invokeHuggingFaceDriverAction,
-    OPENAI: invokeGeminiElasticAliasAction,
-    ANTHROPIC: invokeGeminiElasticAliasAction,
-    LOCAL_SLM: invokeHuggingFaceElasticAliasAction,
+    GROQ: (payloadSnapshot, optionsSnapshot) =>
+      ExecuteOpenAICompatibleInference(
+        'GROQ',
+        payloadSnapshot,
+        buildDriverInvocationOptionsAction(optionsSnapshot, true),
+      ),
+    OPENROUTER: (payloadSnapshot, optionsSnapshot) =>
+      ExecuteOpenAICompatibleInference(
+        'OPENROUTER',
+        payloadSnapshot,
+        buildDriverInvocationOptionsAction(optionsSnapshot, true),
+      ),
+    GOOGLE_GEMINI: (payloadSnapshot, optionsSnapshot) =>
+      ExecuteGoogleGeminiInference(
+        payloadSnapshot,
+        buildDriverInvocationOptionsAction(optionsSnapshot, true),
+      ),
+    HUGGING_FACE: (payloadSnapshot, optionsSnapshot) =>
+      ExecuteHuggingFaceInference(
+        payloadSnapshot,
+        buildDriverInvocationOptionsAction(optionsSnapshot, true),
+      ),
+    OPENAI: (payloadSnapshot, optionsSnapshot) =>
+      ExecuteOpenAICompatibleInference(
+        'GROQ',
+        payloadSnapshot,
+        buildDriverInvocationOptionsAction(optionsSnapshot, false),
+      ),
+    ANTHROPIC: (payloadSnapshot, optionsSnapshot) =>
+      ExecuteOpenAICompatibleInference(
+        'OPENROUTER',
+        payloadSnapshot,
+        buildDriverInvocationOptionsAction(optionsSnapshot, false),
+      ),
+    LOCAL_SLM: (payloadSnapshot, optionsSnapshot) =>
+      ExecuteHuggingFaceInference(
+        payloadSnapshot,
+        buildDriverInvocationOptionsAction(optionsSnapshot, false),
+      ),
   });
-
-const ELASTIC_ALIAS_TARGET_MAPPING: Readonly<Partial<Record<TAIProvider, TAIProvider>>> =
-  Object.freeze({
-    OPENAI: 'GOOGLE_GEMINI',
-    ANTHROPIC: 'GOOGLE_GEMINI',
-    LOCAL_SLM: 'HUGGING_FACE',
-  });
-
-/**
- * Resuelve el proveedor físico secundario para conmutación automática ante fallo o ausencia de clave.
- *
- * @param primaryProviderLiteral - Proveedor primario evaluado inicialmente.
- * @returns {TAIProvider} Proveedor secundario complementario (`GOOGLE_GEMINI` o `HUGGING_FACE`).
- */
-export const ResolveSecondaryFailoverProvider = (
-  primaryProviderLiteral: TAIProvider,
-): TAIProvider => {
-  const effectivePhysicalProviderLiteral =
-    ELASTIC_ALIAS_TARGET_MAPPING[primaryProviderLiteral] ?? primaryProviderLiteral;
-
-  return effectivePhysicalProviderLiteral === 'GOOGLE_GEMINI' ? 'HUGGING_FACE' : 'GOOGLE_GEMINI';
-};
 
 /**
  * Determina y retorna el driver de inteligencia correspondiente al proveedor solicitado.
- * Implementa resolución Fail-Closed con validación de contrato Zod y propagación de correlación.
- *
- * @param providerIdentifierCandidate - Identificador del proveedor cognitivo solicitado.
- * @param correlationIdentifierFallback - Identificador UUID v4 opcional para trazabilidad SRE.
- * @returns {TInferenceDriverAction} Función pura de ejecución del driver de inferencia.
- * @throws {ValidationException} Si el proveedor solicitado no pertenece al catálogo autorizado.
- * @throws {InternalSystemException} Si no existe un driver asignado para el proveedor.
  */
 export const DetermineIntelligenceDriver = (
   providerIdentifierCandidate: unknown,
@@ -224,8 +197,12 @@ export const DetermineIntelligenceDriver = (
     });
   }
 
-  const mappedTargetProviderLiteral = ELASTIC_ALIAS_TARGET_MAPPING[validatedProviderLiteral];
-  if (mappedTargetProviderLiteral) {
+  if (!isPhysicalCognitiveProviderAction(validatedProviderLiteral)) {
+    const mappedTargetProviderLiteral = ResolveEffectivePhysicalProvider(
+      validatedProviderLiteral,
+      GatherEnvironmentMetadata(),
+    );
+
     void EmitTelemetrySignal({
       occurrenceTimestampISO: new Date().toISOString(),
       severityLevelLiteral: 'INFO',
@@ -239,13 +216,11 @@ export const DetermineIntelligenceDriver = (
         mappedTargetProviderLiteral,
       }),
     });
+
+    return INTELLIGENCE_DRIVERS_REGISTRY[mappedTargetProviderLiteral];
   }
 
   return resolvedDriverAction;
 };
 
-/**
- * @name determineIntelligenceDriver
- * @description Alias institucional en camelCase para compatibilidad con código existente.
- */
 export const determineIntelligenceDriver = DetermineIntelligenceDriver;

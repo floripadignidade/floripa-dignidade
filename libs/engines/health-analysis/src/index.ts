@@ -1,9 +1,9 @@
 /**
+ * @file libs/engines/health-analysis/src/index.ts
  * @section Cognitive Health Analysis - Master Entry Point (Barrel)
- * @description Único punto de exportación autorizado para el motor de inferencia
- * cognitiva y análisis de salud algorítmica. Orquesta la visibilidad de los contratos
- * Zod de entrada y salida, el orquestador cerebral de razonamiento y el validador
- * de consistencia estructural bajo arquitectura Source-First.
+ * @description Único punto de exportación nominal autorizado para el motor de inferencia
+ * cognitiva multi-proveedor (`GROQ`, `OPENROUTER`, `GOOGLE_GEMINI`, `HUGGING_FACE`) y
+ * análisis de salud algorítmica bajo arquitectura Source-First.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Rendimiento).
@@ -12,27 +12,49 @@
  * @license UNLICENSED
  */
 
-/** Versión técnica sincronizada tras la purga de extensiones sintéticas para Turbopack. */
-export const MODULE_HEALTH_ANALYSIS_ENGINE_VERSION = '1.5.1';
+export const MODULE_HEALTH_ANALYSIS_ENGINE_VERSION = '1.6.0';
 
-/**
- * @section 1. Contratos Estructurales de Inferencia (SSOT)
- */
 export { AIProviderSchema, InferenceResponseSchema } from './lib/schemas/Inference.schema';
-
 export type { IInferenceResponse, TAIProvider } from './lib/schemas/Inference.schema';
 
 export { InferenceRequestSchema } from './lib/schemas/InferenceRequest.schema';
-
 export type { IInferenceRequest } from './lib/schemas/InferenceRequest.schema';
 
-/**
- * @section 2. Orquestadores Cognitivos y Motores de Razonamiento
- */
-export { BrainOrchestrator } from './lib/logic/BrainOrchestrator';
-export { AnalyzeSystemHealthInference } from './lib/logic/AnalyzeSystemHealthInference';
+export {
+  OpenAICompatibleDriverOptionsSchema,
+  OpenAICompatibleProviderSchema,
+} from './lib/providers/schemas/OpenAICompatibleInferenceDriver.schema';
+export type {
+  IOpenAICompatibleDriverOptions,
+  IOpenAICompatibleDriverOptionsInput,
+  IOpenAICompatibleRateLimitSnapshot,
+  IOpenAICompatibleTokenUsageSnapshot,
+  TOpenAICompatibleProvider,
+} from './lib/providers/schemas/OpenAICompatibleInferenceDriver.schema';
 
-/**
- * @section 3. Átomos de Verificación de Integridad
- */
+export { BrainOrchestrator, CognitiveReasoningOrchestrator } from './lib/logic/BrainOrchestrator';
+export {
+  AnalyzeSystemHealthInference,
+  analyzeSystemHealthInference,
+} from './lib/logic/AnalyzeSystemHealthInference';
+
+export {
+  ExecuteInferenceWithFailover,
+  type IExecuteInferenceWithFailoverParameters,
+} from './lib/logic/atomic/ExecuteInferenceWithFailover';
+
+export {
+  COGNITIVE_PHYSICAL_PROVIDER_PRIORITY,
+  DetermineIntelligenceDriver,
+  determineIntelligenceDriver,
+  IsCognitiveProviderConfigured,
+  ResolveActiveCognitiveProvidersChain,
+  ResolveDefaultCognitiveProvider,
+  ResolveSecondaryFailoverProvider,
+  type IInferenceExecutionOptions,
+  type TInferenceDriverAction,
+  type TPhysicalCognitiveProvider,
+} from './lib/logic/IntelligenceProviderFactory';
+
 export { ValidateCognitiveAdn } from './lib/logic/atomic/ValidateCognitiveAdn';
+export { ExecuteOpenAICompatibleInference } from './lib/providers/OpenAICompatibleInferenceDriver';

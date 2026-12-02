@@ -1,4 +1,5 @@
 /**
+ * @file libs/core/environment-validator/src/index.ts
  * @section Core Infrastructure - Environment Validator Master Barrel (Entry Point)
  * @description Único punto de exportación autorizado para el módulo de auditoría de infraestructura
  * y validación estricta de variables de entorno. Centraliza contratos criptográficos con tipado
@@ -49,9 +50,12 @@ export {
   S3SecretAccessKeySchema,
 
   // Inferencia Cognitiva Multi-Proveedor (AI Engine)
+  CognitiveModelIdentifierSchema,
   GoogleGeminiApiKeySecretSchema,
+  GroqApiKeySecretSchema,
   HuggingFaceApiTokenSecretSchema,
   HuggingFaceModelUrlSchema,
+  OpenRouterApiKeySecretSchema,
 
   // Topología y Red
   SiteUniformResourceLocatorSchema,
@@ -60,22 +64,25 @@ export {
 
 export type {
   IEnvironmentVariables,
-  TResendApiKeySecret,
-  TSupabaseUniformResourceLocator,
-  TSupabaseServiceKeySecret,
-  TPostgresUniformResourceLocator,
-  TWhatsAppSecret,
-  TWhatsAppVerifyTokenSecret,
-  TPayloadSecret,
+  TCognitiveModelIdentifier,
   TEmergencySecurityToken,
-  TS3EndpointUniformResourceLocator,
-  TS3AccessKeyIdentifier,
-  TS3SecretAccessKey,
   TGoogleGeminiApiKeySecret,
+  TGroqApiKeySecret,
   THuggingFaceApiTokenSecret,
   THuggingFaceModelUrl,
-  TSiteUniformResourceLocator,
   TNxCloudAccessSecurityToken,
+  TOpenRouterApiKeySecret,
+  TPayloadSecret,
+  TPostgresUniformResourceLocator,
+  TResendApiKeySecret,
+  TS3AccessKeyIdentifier,
+  TS3EndpointUniformResourceLocator,
+  TS3SecretAccessKey,
+  TSiteUniformResourceLocator,
+  TSupabaseServiceKeySecret,
+  TSupabaseUniformResourceLocator,
+  TWhatsAppSecret,
+  TWhatsAppVerifyTokenSecret,
 } from './lib/schemas/Environment.schema';
 
 /**

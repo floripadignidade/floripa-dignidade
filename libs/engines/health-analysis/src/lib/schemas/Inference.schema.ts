@@ -1,8 +1,10 @@
 /**
  * @file libs/engines/health-analysis/src/lib/schemas/Inference.schema.ts
  * @section Health Analysis - Cognitive Inference Schema
- * @description Contrato SSOT inmutable para el catálogo de proveedores cognitivos
- * autorizados y la estructura de respuestas del motor de análisis de salud.
+ * @description Contrato inmutable de Única Fuente de Verdad para el catálogo de
+ * proveedores cognitivos autorizados y la estructura de respuestas del motor de
+ * análisis de salud. Incorpora Groq Cloud y OpenRouter junto a Google Gemini,
+ * Hugging Face y los alias de compatibilidad elástica.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Multi-Cloud).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Portabilidad).
@@ -13,11 +15,18 @@
 
 import { z } from 'zod';
 
-/** Catálogo oficial de proveedores de inferencia cognitiva autorizados. */
+/**
+ * @name AIProviderSchema
+ * @description Catálogo oficial de proveedores de inferencia cognitiva autorizados.
+ */
 export const AIProviderSchema = z
-  .enum(['OPENAI', 'ANTHROPIC', 'HUGGING_FACE', 'LOCAL_SLM', 'GOOGLE_GEMINI'])
+  .enum(['GROQ', 'OPENROUTER', 'GOOGLE_GEMINI', 'HUGGING_FACE', 'OPENAI', 'ANTHROPIC', 'LOCAL_SLM'])
   .describe('Identificadores de proveedores de inferencia cognitiva autorizados.');
 
+/**
+ * @name TAIProvider
+ * @description Unión nominal derivada de los proveedores cognitivos autorizados.
+ */
 export type TAIProvider = z.infer<typeof AIProviderSchema>;
 
 /**
@@ -58,4 +67,8 @@ export const InferenceResponseSchema = z
   .readonly()
   .describe('Contrato maestro inmutable de respuesta de inferencia cognitiva.');
 
+/**
+ * @name IInferenceResponse
+ * @description Interfaz inmutable inferida para la respuesta certificada de inferencia cognitiva.
+ */
 export type IInferenceResponse = z.infer<typeof InferenceResponseSchema>;

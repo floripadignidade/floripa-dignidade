@@ -379,3 +379,233 @@ pnpm build:cms
 - [ ] Desplegar en Vercel con builds verdes (`floripa-dignidade-portal` y `content-manager-system`)
       y ejecutar smoke testing funcional en producción (`pt-BR`, `es-ES`, `en-US`, newsletter +
       Resend, Observatorio, CMS `/admin` + S3, handshake WhatsApp).
+
+SECCIÓN I: NIVELACIÓN DOCUMENTAL Y GOBERNANZA (.docs/ y .docs-projects/) FASE 0: CIMIENTOS Y
+ARCHIVOS RESTAURADOS (COMPLETADA — 5/5)
+
+0.1. .docs/05-prompts-actualizacion-ia/00_prompt_maestro_auditoria_documental.md
+
+0.2.
+.docs/01-arquitectura-tecnica/nucleo-monorepo/02_arquitectura_contexto_granular_y_consolidacion.md
+
+0.3. .docs/04-registro-historico/session-ledger.jsonl
+
+0.4. .docs/04-registro-historico/BITACORA_HIDRATACION.md
+
+0.5. .docs/TODO-DOCS.md FASE 1: PROMPTS GRANULARES DE AUDITORÍA (.docs/05-prompts-actualizacion-ia/)
+(COMPLETADA — 7/7)
+
+1.1. 01_prompt_actualizar_gobernanza_y_calidad.md
+
+1.2. 02_prompt_actualizar_nucleo_monorepo_y_contexto.md
+
+1.3. 03_prompt_actualizar_infraestructura_telemetria_y_persistencia.md
+
+1.4. 04_prompt_actualizar_seguridad_autenticacion_y_cookies.md
+
+1.5. 05_prompt_actualizar_frontend_i18n_branding_y_seo.md
+
+1.6. 06_prompt_actualizar_dominio_editorial_transparencia_y_territorial.md
+
+1.7. 07_prompt_actualizar_estrategia_backlogs_y_bitacora.md FASE 2: GOBERNANZA, CO-CREACIÓN IA Y
+CALIDAD DE ENTREGAS (.docs/00-gobernanza-y-calidad/) (COMPLETADA — 4/4)
+
+2.1. 00_directiva_maestra_gobernanza_documental.md
+
+2.2. 01_manual_co_creacion_y_prompt_operativo_ia.md
+
+2.3. 02_estandar_calidad_entregas_y_auditoria_git.md
+
+2.4. 03_estandar_nomenclatura_iso_atomicidad_y_contratos_zod.md FASE 3: ARQUITECTURA TÉCNICA
+TRANSVERSAL (.docs/01-arquitectura-tecnica/) (COMPLETADA — 8/8)
+
+3.1.1. nucleo-monorepo/01_arquitectura_monorepo_source_first_y_limites_nx.md
+
+3.1.2. nucleo-monorepo/02_arquitectura_contexto_granular_y_consolidacion.md
+
+3.2.1. infraestructura-y-observabilidad/01_observabilidad_telemetria_e_infraestructura_cloud.md
+
+3.2.2. infraestructura-y-observabilidad/02_persistencia_cliente_y_sincronizacion_tanstack.md
+
+3.3.1. seguridad-y-acceso/01_autenticacion_sesiones_y_gobernanza_cms.md
+
+3.3.2. seguridad-y-acceso/02_aislamiento_cookies_y_dominios_seguridad.md
+
+3.4.1. frontend-e-internacionalizacion/01_internacionalizacion_universal_y_compilador_weaver.md
+
+3.4.2. frontend-e-internacionalizacion/02_identidad_visual_activos_publicos_responsivo_y_seo.md FASE
+4: ESPECIFICACIONES FUNCIONALES Y DE DOMINIO (.docs/02-especificaciones-de-dominio/) (COMPLETADA —
+3/3)
+
+4.1. 01_arquitectura_editorial_blog_cms_y_portal.md
+
+4.2. 02_periodico_transparencia_secretarias_y_carrusel_hero.md
+
+4.3. 03_inteligencia_territorial_y_registro_ciudadano.md FASE 5: ESTRATEGIA INSTITUCIONAL, BACKLOGS
+Y REGISTRO HISTÓRICO (COMPLETADA — 8/8)
+
+5.1.1. institucional/01_evolucion_institucional_osc_mrosc.md
+
+5.1.2. institucional/02_requerimientos_tecnicos_y_financiamiento.md
+
+5.1.3. institucional/03_integracion_oidc_gov_br.md
+
+5.2.1. backlogs-y-evolucion/01_backlog_operativo_pre_vuelo.md
+
+5.2.2. backlogs-y-evolucion/02_plan_provisionamiento_base_de_datos_supabase.md
+
+5.2.3. backlogs-y-evolucion/03_mejoras_evolutivas_futuras.md
+
+5.3.1. 04-registro-historico/BITACORA.md
+
+5.3.2. Cierre y migración coordinada de Bitácora de Hidratación + CONTINUIDAD_NUEVO_HILO_FASE_6.md
+FASE 6: RECONCILIACIÓN DE MEMORIA CONCEPTUAL Y QA (COMPLETADA — 2/2)
+
+6.1. Reconciliación 34/34 de .docs-projects/ (INDEX-ECOSYSTEM.md + CONTEXT-\*.md + updates/).
+
+6.2. Consolidación de tests/ (@floripa-dignidade/qa-mirror, 13 specs / 69 casos). FASE 7: PURGA
+FÍSICA DE CUARENTENA (COMPLETADA — 27/27)
+
+7.1. a 7.26. Eliminados físicamente los 26 archivos de .docs/99-archivo-legado-para-purga/.
+
+7.27. Eliminada físicamente la carpeta raíz heredada \_docs/ (43 archivos).
+
+7.28. Eliminada físicamente la nota temporal .docs/hacer-y-borrar.md. SECCIÓN II: PLAN "RELOJ SUIZO"
+— REFACTORIZACIÓN SERIAL DE CÓDIGO (NIVEL 1) OLA 1: CIMIENTOS Y CONTRATOS SSOT (libs/contracts)
+(COMPLETADA — 7/7)
+
+1.1. libs/contracts/package.json (zod, sideEffects: false, nx.tags)
+
+1.2. ProfileSessionPolicy.schema.ts
+
+1.3. IdentityAccessRole.schema.ts & UserAccessRole.schema.ts
+
+1.4. identity/i18n/ (INFRASTRUCTURE_ADMINISTRATIVE_AUDITOR)
+
+1.5. PublicExpenditure.schema.ts (ProviderTaxIdentifier)
+
+1.6. IdentityAuthorityAudit.schema.ts & IdentityOperations.schema.ts
+
+1.7. tsconfig.json & README.md NIVELACIÓN PRE-OLA 2 DE BUILD (COMPLETADA — 8/8)
+
+2.0.1 – 2.0.8: Limpieza de barriles contracts, VerifyPortalSessionToken, LogTransportDriver,
+AnalyticsEventIngestRequest.schema.ts y LogTransportDriver.spec.ts. OLA 2: NÚCLEO TRANSVERSAL
+(libs/core/, 6 PAQUETES) (COMPLETADA — 45/45)
+
+2.1. @floripa-dignidade/telemetry (18/18)
+
+2.2. @floripa-dignidade/exceptions (5/5)
+
+2.3. @floripa-dignidade/environment-validator (6/6)
+
+2.4. @floripa-dignidade/analytics (5/5)
+
+2.5. @floripa-dignidade/resend-provider (5/5)
+
+2.6. @floripa-dignidade/routing (6/6) OLA 3: COMPONENTES Y UTILIDADES COMPARTIDAS (libs/shared/, 5
+PAQUETES) (COMPLETADA — 20/20)
+
+3.1. @floripa-dignidade/shared-design-system (4/4)
+
+3.2. @floripa-dignidade/shared-ui-contracts (4/4)
+
+3.3. @floripa-dignidade/shared-ui-foundry (6/6)
+
+3.4. @floripa-dignidade/shared-state-store (3/3)
+
+3.5. @floripa-dignidade/shared-utility (3/3, incluye entrypoint ./server) OLA 4: MOTORES
+ALGORÍTMICOS Y COGNITIVOS (libs/engines/, 8 PAQUETES) (COMPLETADA — 8/8)
+
+4.1. @floripa-dignidade/data-ingestion-engine
+
+4.2. @floripa-dignidade/financial-ingestion-engine
+
+4.3. @floripa-dignidade/impact-analytics-engine
+
+4.4. @floripa-dignidade/health-analysis-engine
+
+4.5. @floripa-dignidade/health-monitor
+
+4.6. @floripa-dignidade/search-engine
+
+4.7. @floripa-dignidade/adversarial-simulation-engine
+
+4.8. @floripa-dignidade/context-snapshot-engine OLA 5: MÓDULOS DE DOMINIO CÍVICO Y TERRITORIAL
+(libs/modules/, 8 PAQUETES) (COMPLETADA — 8/8)
+
+5.1. @floripa-dignidade/identity
+
+5.2. @floripa-dignidade/interaction-engine
+
+5.3. @floripa-dignidade/messaging-engine
+
+5.4. @floripa-dignidade/reputation-engine
+
+5.5. @floripa-dignidade/territorial-engine
+
+5.6. @floripa-dignidade/newsletter
+
+5.7. @floripa-dignidade/whatsapp-communication-service
+
+5.8. @floripa-dignidade/social-media OLA 6: APLICACIONES, GATEWAYS EDGE, QA-MIRROR Y RAÍZ
+(COMPLETADA — 100%) 6.1. apps/floripa-dignidade
+
+ValidateObservatoryAccess.ts: Verificación \_\_Host-fd_portal_session.
+
+Gateways Edge (analytics/events, telemetry/ingest, presence/sync, search,
+newsletter/{subscribe,confirm}, whatsapp/webhook): EdgeIngestSecurityGuard + ReadBoundedJsonBody +
+X-Floripa-Correlation-ID.
+
+pnpm weaver:build: 30 módulos consolidados (prensa y denuncia integrados).
+
+ObservatoryInteractiveHeader.tsx, ObservatoryMetricsGrid.tsx, ExpenditureTable.tsx,
+ExpenditureTableRow.tsx, CalculateObservatoryMetrics.ts, page.tsx, sitemap.ts, manifest.webmanifest,
+GlobalPortalFooter.tsx, CreateResilientDictionaryLoader.ts, ObservatoryFallbackDictionaries.ts y
+LanguageSwitcher.tsx.
+
+typecheck y lint en verde (exit code 0). 6.2. apps/content-manager-system
+
+Seguridad RBAC y políticas (OrganizationsAccessPolicy.ts filtrado ACTIVE, OrganizationsValidators.ts
+Módulo 11 CNPJ, CitizenUsersForensicHooks.ts, MediaVaultAccessPolicy.ts).
+
+Hardening HTTP (next.config.js con GlobalSecurityHeaders.json y whitelist HTTPS),
+PostgresDatabaseAdapter.ts, payload.config.ts, CmsAuthenticatedDashboard.tsx,
+ResolveCmsSessionSnapshot.ts, LexicalRichTextEditor.ts y typecheck + lint en verde. 6.3. tests/
+(@floripa-dignidade/qa-mirror)
+
+Eliminado target build y alineado typecheck (tests/tsconfig.spec.json --noEmit).
+
+13 suites espejo en verde (69 casos unitarios e integración pasando nominalmente).
+
+Eliminado el duplicado antiguo de ExtractTelemetryIngestBatch.spec.ts. 6.4. Gobernanza en Raíz y
+Herramientas
+
+.github/workflows/ci.yml actualizado (33/33, EMERGENCY_SECURITY_TOKEN, step.if válido).
+
+Purgado \_/husky.sh en .husky/; migrado .lintstagedrc.json a pnpm exec.
+
+Eliminado físicamente .github/workflows/articulo-discursos-odio.md y las 4 carpetas antiguas vacías
+(territorial, communication-providers/others, contracts/src/lib/{pmf,social}).
+
+Saneados scripts/src/purge-rogue-emissions.ts ([MAINTENANCE_SENTRY]), audit-exceptions.ts y
+libs/tools/src/index.ts. PRE-VUELO CLOUD, AUDITORÍA ACTIVA Y CERTIFICACIÓN EN PRODUCCIÓN (100%
+VERDE)
+
+Migraciones maestras 00_migration_master_schema.sql, 02_ecosystem_operational_ledgers.sql y
+03_payload_cms_schema.sql aplicadas en Supabase PostgreSQL 17 (sa-east-1).
+
+Catálogo SupabaseExpectedResourcesCatalog.ts actualizado a 21 tablas con RLS Fail-Closed.
+
+Capas 1–3 de IA Multi-Proveedor integradas: Groq Cloud (openai/gpt-oss-120b, 780 ms,
+NOMINAL_OPERATIONAL), OpenRouter, Google Gemini y Hugging Face Router.
+
+Sonda de infraestructura en vivo certificada (pnpm audit:infrastructure, exit code 0, 0 servicios
+comprometidos).
+
+Batería completa de verificación local certificada:
+
+pnpm format:check pnpm preflight
+
+Sellar sesión final mediante pnpm journal:log.
+
+Desplegar en Vercel (git push origin main), bootstrap en CMS /admin y smoke testing HTTP en vivo.

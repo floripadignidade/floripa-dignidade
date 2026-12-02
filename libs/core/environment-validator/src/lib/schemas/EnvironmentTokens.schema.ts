@@ -1,9 +1,10 @@
 /**
+ * @file libs/core/environment-validator/src/lib/schemas/EnvironmentTokens.schema.ts
  * @section Environment Configuration - Cryptographic Tokens & Branded Types (Atom)
  * @description Registro atómico de contratos criptográficos y tipos nominales (Branded Types)
  * para los secretos de infraestructura del ecosistema Floripa Dignidade. Aplica saneamiento
- * `.trim()` preventivo, cumplimiento TLS (ADR 0015) y soporte multi-formato para claves
- * de Google AI Studio (`AIza*` y `AQ.*`).
+ * `.trim()` preventivo, cumplimiento TLS (ADR 0015) y soporte multi-proveedor para claves
+ * de Google AI Studio (`AIza*`/`AQ.*`), Groq (`gsk_*`), OpenRouter (`sk-or-*`) y Hugging Face (`hf_*`).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -164,6 +165,36 @@ export const GoogleGeminiApiKeySecretSchema = z
   .brand<'GoogleGeminiApiKeySecret'>();
 
 export type TGoogleGeminiApiKeySecret = z.infer<typeof GoogleGeminiApiKeySecretSchema>;
+
+export const GroqApiKeySecretSchema = z
+  .string()
+  .trim()
+  .startsWith('gsk_', { message: 'LA_CLAVE_DE_GROQ_DEBE_INICIAR_CON_EL_PREFIJO_gsk_' })
+  .min(20, { message: 'LA_CLAVE_DE_GROQ_DEBE_CONTENER_AL_MENOS_20_CARACTERES' })
+  .describe('Clave de API secreta para inferencia cognitiva en Groq Cloud (gsk_*).')
+  .brand<'GroqApiKeySecret'>();
+
+export type TGroqApiKeySecret = z.infer<typeof GroqApiKeySecretSchema>;
+
+export const OpenRouterApiKeySecretSchema = z
+  .string()
+  .trim()
+  .startsWith('sk-or-', { message: 'LA_CLAVE_OPENROUTER_DEBE_INICIAR_CON_sk-or-' })
+  .min(20, { message: 'LA_CLAVE_OPENROUTER_DEBE_CONTENER_AL_MENOS_20_CARACTERES' })
+  .describe('Clave de API secreta para enrutamiento de modelos en OpenRouter (sk-or-*).')
+  .brand<'OpenRouterApiKeySecret'>();
+
+export type TOpenRouterApiKeySecret = z.infer<typeof OpenRouterApiKeySecretSchema>;
+
+export const CognitiveModelIdentifierSchema = z
+  .string()
+  .trim()
+  .min(2, { message: 'EL_IDENTIFICADOR_DEL_MODELO_COGNITIVO_NO_PUEDE_ESTAR_VACIO' })
+  .max(160, { message: 'EL_IDENTIFICADOR_DEL_MODELO_COGNITIVO_EXCEDE_160_CARACTERES' })
+  .describe('Identificador nominal opcional de modelo asignado al proveedor cognitivo activo.')
+  .brand<'CognitiveModelIdentifier'>();
+
+export type TCognitiveModelIdentifier = z.infer<typeof CognitiveModelIdentifierSchema>;
 
 export const HuggingFaceApiTokenSecretSchema = z
   .string()
