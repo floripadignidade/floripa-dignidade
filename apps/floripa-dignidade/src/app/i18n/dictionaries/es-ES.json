@@ -9,6 +9,7 @@
         "primaryActionLabelLiteral": "Apoyar Causa",
         "secondaryActionLabelLiteral": "Ver Transparencia"
       },
+      "featuresSectionAriaLabelLiteral": "Pilares estratégicos e impacto social",
       "features": [
         {
           "identifier": "TRANSPARENCY",
@@ -27,6 +28,7 @@
         }
       ],
       "newsletter": {
+        "badgeLabelLiteral": "Transparencia en tiempo real",
         "sectionHeadlineLiteral": "Recibe alertas de transparencia",
         "sectionDescriptionLiteral": "Únete a la red ciudadana y recibe reportes auditados directamente en tu correo."
       }
@@ -224,26 +226,46 @@
     }
   },
   "apps/floripa-dignidade/observatorio": {
-    "metadata": {
-      "pageTitleLiteral": "Observatorio de Gastos Públicos",
-      "pageDescriptionLiteral": "Auditoría algorítmica y transparencia activa de la ejecución presupuestaria municipal de Florianópolis."
-    },
-    "dashboard": {
-      "totalInvestedLabel": "Total Auditado",
-      "anomalyCountLabel": "Anomalías Sospechosas",
-      "territorialReachLabel": "Distritos Cubiertos",
-      "aiAuditStatusLabel": "Integridad de la IA"
-    },
-    "table": {
-      "columnEntity": "Gastos Públicos y Contratos",
-      "columnAmount": "Valor Ejecutado",
-      "columnIntegrityHash": "Identificador Forense",
-      "columnAiScore": "Salud Cognitiva"
-    },
-    "actions": {
-      "exportCsvLabel": "Exportar Reporte",
-      "printReportLabel": "Imprimir Certificado",
-      "restrictAccessToggle": "Filtrar por Severidad"
+    "observatory": {
+      "hero": {
+        "headlineTitleLiteral": "Observatorio de Gastos Públicos",
+        "subtitleDescriptionLiteral": "Auditoría ciudadana y transparencia en tiempo real para Florianópolis.",
+        "exportButtonLabelLiteral": "Exportar Reporte"
+      },
+      "metrics": {
+        "dashboardAriaLabelLiteral": "Panel de indicadores de auditoría fiscal",
+        "totalVolumeLabelLiteral": "Volumen Fiscalizado",
+        "territorialCoverageLabelLiteral": "Cobertura Territorial",
+        "territorialCoverageTemplateLiteral": "{count} territorios",
+        "algorithmHealthLabelLiteral": "Conformidad Fiscal",
+        "algorithmHealthSubtitleLiteral": "Auditoría activa"
+      },
+      "table": {
+        "tableAriaLabelLiteral": "Tabla de ejecución presupuestaria municipal",
+        "columnOrganizationLiteral": "Organización / Beneficiario",
+        "columnDocumentLiteral": "Documento Fiscal",
+        "columnCategoryLiteral": "Categoría Presupuestaria",
+        "columnValueLiteral": "Valor Asignado (BRL)",
+        "columnAuditStatusLiteral": "Análisis de Riesgo",
+        "footerCaptionLiteral": "Sincronizado con el Portal de Transparencia PMF • Florianópolis, SC",
+        "unavailableDateLiteral": "FECHA_NO_DISPONIBLE",
+        "maskedDocumentAriaLabelLiteral": "Documento fiscal anonimizado",
+        "badgeNominalLiteral": "Nominal",
+        "badgeAuditRequiredLiteral": "Revisión Recomendada",
+        "csvColumns": {
+          "organization": "Organizacion",
+          "document": "Documento_LGPD",
+          "category": "Categoria",
+          "territory": "Territorio",
+          "amountBrl": "Valor_BRL",
+          "anomalyScore": "Indice_Anomalia",
+          "referencePeriod": "Periodo_Referencia"
+        }
+      },
+      "metadata": {
+        "pageTitleLiteral": "Observatorio de Gastos Públicos",
+        "pageDescriptionLiteral": "Monitoreo independiente de contratos públicos y ejecución presupuestaria en Florianópolis."
+      }
     }
   },
   "apps/floripa-dignidade/prensa": {
@@ -563,20 +585,25 @@
   },
   "core/environment-validator": {
     "logs": {
-      "INTEGRITY_VIOLATION": "Violación de integridad detectada en los secretos de infraestructura. El arranque del sistema ha sido bloqueado por el Neural Sentinel.",
-      "VERIFICATION_SUCCESS": "Aduana de hardware superada. Infraestructura soberana validada con éxito."
+      "INTEGRITY_VIOLATION": "Violación de integridad detectada en las variables de infraestructura. El arranque del sistema ha sido bloqueado por el validador perimetral.",
+      "VERIFICATION_SUCCESS": "Validación perimetral de entorno completada. Configuración de infraestructura verificada con éxito."
     },
     "errors": {
-      "ENVIRONMENT_ADN_CORRUPT": "El contrato de ADN de la infraestructura está corrompido o posee campos obligatorios ausentes."
+      "ENVIRONMENT_ADN_CORRUPT": "El contrato de configuración de la infraestructura es inválido o posee campos obligatorios ausentes."
     }
   },
   "core/exceptions": {
     "localizedErrorMessagesMapping": {
       "VALIDATION_FAILED": "Los datos proporcionados no cumplen los criterios de integridad o seguridad técnica del ecosistema.",
       "UNAUTHORIZED_ACCESS": "Su identidad no posee autoridad institucional suficiente para realizar esta operación.",
-      "INTERNAL_SYSTEM_FAILURE": "Ha ocurrido un colapso interno en la plataforma. El Neural Sentinel ya ha notificado al equipo de ingeniería.",
-      "RESOURCE_NOT_FOUND": "El recurso solicitado no ha sido identificado o fue eliminado permanentemente del Ledger de datos.",
-      "EXTERNAL_SERVICE_TIMEOUT": "Un proveedor de infraestructura externo ha excedido el límite de latencia. Por favor, intente de nuevo."
+      "INTERNAL_SYSTEM_FAILURE": "Ha ocurrido un fallo interno en la plataforma. El monitor de salud del sistema ya ha notificado al equipo de ingeniería.",
+      "RESOURCE_NOT_FOUND": "El recurso solicitado no ha sido identificado o fue eliminado permanentemente del registro de datos.",
+      "EXTERNAL_SERVICE_TIMEOUT": "Un proveedor de infraestructura externo ha excedido el límite de latencia. Por favor, intente de nuevo.",
+      "INFRASTRUCTURE_BOOTSTRAP_FAULT": "Fallo crítico al inicializar la configuración de entorno o infraestructura de la plataforma.",
+      "CRYPTOGRAPHIC_SIGNATURE_MISMATCH": "La firma criptográfica proporcionada es inválida o no coincide con la carga útil verificada.",
+      "PAYLOAD_TOO_LARGE": "El volumen de datos enviado excede el límite máximo permitido por la infraestructura.",
+      "RATE_LIMIT_EXCEEDED": "Se ha excedido el límite de solicitudes permitidas. Espere antes de volver a intentarlo.",
+      "CONFLICT_DUPLICATE_RESOURCE": "Ya existe un registro equivalente o se produjo un conflicto de unicidad en el almacenamiento."
     }
   },
   "core/telemetry": {
@@ -588,10 +615,10 @@
   },
   "engines/adversarial-simulation-engine": {
     "logs": {
-      "SIMULATION_STARTED": "Simulación adversaria iniciada contra el aparato: {target}",
+      "SIMULATION_STARTED": "Simulación adversaria iniciada contra el esquema: {target}",
       "SIMULATION_COMPLETED": "Auditoría de seguridad finalizada. Total de vectores: {quantity}",
-      "BREACH_DETECTED": "🚨 VIOLACIÓN DETECTADA: El payload penetró la aduana Zod en {target}",
-      "DEFENSES_HELD": "🛡️ Defensas nominales en {target}. Ningún vector de ataque tuvo éxito."
+      "BREACH_DETECTED": "VIOLACIÓN DETECTADA: El payload superó la validación Zod en {target}",
+      "DEFENSES_HELD": "Defensas nominales en {target}. Ningún vector de ataque tuvo éxito."
     },
     "threatLevels": {
       "CRITICAL_COLLAPSE": "COLAPSO CRÍTICO: Riesgo de ejecución de código o fuga masiva de PII.",
@@ -600,9 +627,9 @@
       "LOW_FRICTION": "FRICCIÓN BAJA: Información técnica innecesaria expuesta en snapshots de error."
     },
     "audit": {
-      "reportHeadlineLiteral": "Reporte de Auditoría Forense - Floripa Dignidade Red Team",
+      "reportHeadlineLiteral": "Reporte de Auditoría Forense - Floripa Dignidade",
       "remediationPreambleLiteral": "Para mitigar esta vulnerabilidad, se recomienda la siguiente acción:",
-      "noVulnerabilitiesFoundLiteral": "El enjambre de seguridad no detectó brechas en los contratos de ADN auditados."
+      "noVulnerabilitiesFoundLiteral": "El motor de validación de seguridad no detectó brechas en los contratos auditados."
     }
   },
   "engines/health-analysis": {
@@ -733,6 +760,7 @@
       "markAllAsReadActionLiteral": "Marcar todas como leídas",
       "unreadMessagesCountLiteral": "notificaciones sin leer",
       "replyActionLiteral": "Responder",
+      "directMessageHeadlineLiteral": "Mensaje Directo",
       "presenceStates": {
         "ONLINE": "En línea",
         "AWAY": "Ausente",
@@ -757,7 +785,8 @@
     "email": {
       "confirmationSubjectLiteral": "Confirma tu suscripción | Floripa Dignidade",
       "greetingLiteral": "Hola,",
-      "instructionLiteral": "Has solicitado unirte a nuestra red de transparencia. Tu código de verificación soberana es:",
+      "instructionLiteral": "Has solicitado unirte a nuestra red de transparencia. Confirma tu suscripción en el enlace siguiente o utiliza el código de verificación:",
+      "ctaButtonLiteral": "Confirmar mi suscripción",
       "trackingFooterLiteral": "ID de Seguimiento Forense:"
     }
   },
@@ -768,7 +797,7 @@
       "ANOMALY_DETECTED": "Anomalía detectada en el comportamiento de evaluación: posible automatización bloqueada."
     },
     "errors": {
-      "REPUTATION_PULSE_ADN_CORRUPTO": "El ADN de la evaluación es inválido o está corrompido.",
+      "REPUTATION_PULSE_ADN_CORRUPTO": "La estructura de la evaluación es inválida o está corrompida.",
       "COMMENTARY_TOO_SHORT": "El comentario argumentativo debe tener al menos 10 caracteres.",
       "COMMENTARY_EXCEEDS_MAXIMUM_LENGTH": "El comentario excede el límite técnico de 1000 caracteres."
     }

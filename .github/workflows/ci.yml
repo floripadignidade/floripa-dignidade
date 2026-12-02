@@ -68,7 +68,7 @@ jobs:
           fi
           echo "Higiene Source-First verificada: 0 emisiones residuales en libs/."
 
-      # 7. Auditoría de Conformidad Estructural de Workspaces (32/32)
+      # 7. Auditoría de Conformidad Estructural de Workspaces (33/33)
       - name: Audit Workspace Conformance
         run: pnpm audit:workspace
 
@@ -108,8 +108,8 @@ jobs:
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL || 'no-reply@floripadignidade.org' }}
           PAYLOAD_SECRET:
             ${{ secrets.PAYLOAD_SECRET || 'ci-placeholder-payload-secret-minimum-32-characters' }}
-          SOVEREIGN_EMERGENCY_TOKEN:
-            ${{ secrets.SOVEREIGN_EMERGENCY_TOKEN ||
+          EMERGENCY_SECURITY_TOKEN:
+            ${{ secrets.EMERGENCY_SECURITY_TOKEN || secrets.SOVEREIGN_EMERGENCY_TOKEN ||
             'ci-placeholder-emergency-token-minimum-32-chars' }}
           GOOGLE_GEMINI_API_KEY:
             ${{ secrets.GOOGLE_GEMINI_API_KEY || 'AIzaSyCiPlaceholderKey1234567890123456789' }}
@@ -117,9 +117,9 @@ jobs:
           WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET || 'ci-whatsapp-app-secret-12345' }}
         run: pnpm exec nx affected -t build --configuration=production --parallel=1
 
-      # 12. Sonda Activa de Infraestructura Cloud (Solo en main cuando hay secretos reales configurados)
+      # 12. Sonda Activa de Infraestructura Cloud (Solo en push a main cuando existe SUPABASE_URL)
       - name: Run Live Cloud Infrastructure Audit
-        if: github.ref == 'refs/heads/main' && secrets.SUPABASE_URL != ''
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -133,13 +133,19 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
           PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET }}
-          SOVEREIGN_EMERGENCY_TOKEN: ${{ secrets.SOVEREIGN_EMERGENCY_TOKEN }}
+          EMERGENCY_SECURITY_TOKEN:
+            ${{ secrets.EMERGENCY_SECURITY_TOKEN || secrets.SOVEREIGN_EMERGENCY_TOKEN }}
           GOOGLE_GEMINI_API_KEY: ${{ secrets.GOOGLE_GEMINI_API_KEY }}
           HUGGING_FACE_API_TOKEN: ${{ secrets.HUGGING_FACE_API_TOKEN }}
           HUGGING_FACE_MODEL_URL: ${{ secrets.HUGGING_FACE_MODEL_URL }}
           WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
           WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
-        run: pnpm audit:infrastructure
+        run: |
+          if [ -n "${SUPABASE_URL:-}" ]; then
+            pnpm audit:infrastructure
+          else
+            echo "SUPABASE_URL no configurado en secretos de GitHub; omitiendo sonda cloud."
+          fi
 
       # 13. Reporte Ejecutivo de Calidad en el Resumen de GitHub Actions
       - name: Publish Quality Gate Summary

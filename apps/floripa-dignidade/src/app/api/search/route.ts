@@ -2,8 +2,8 @@
  * @file apps/floripa-dignidade/src/app/api/search/route.ts
  * @section API Route Handler - Federated Fuzzy Search Gateway
  * @description Orquestador Edge para búsqueda ciudadana instantánea sobre rutas,
- * comunicados de prensa, cuadernos de transparencia y registros del Observatorio
- * mediante `@floripa-dignidade/search-engine` (`ExecuteFuzzySearch`).
+ * comunicados de prensa y cuadernos de transparencia mediante `@floripa-dignidade/search-engine`
+ * (`ExecuteFuzzySearch`), proyectando los resultados hacia `ISearchFeedbackResultItem[]`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Runtime).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -156,22 +156,31 @@ export const GET = async (incomingRequestSnapshot: NextRequest): Promise<NextRes
         );
 
         const searchIndexCollection = BuildPortalSearchIndex(resolvedLocaleLiteral);
-        const searchResultSnapshot = await ExecuteFuzzySearch(
-          {
-            searchQueryLiteral,
-            targetLanguageLiteral: resolvedLocaleLiteral,
-            requestingUserAuthorityRoleLiteral,
-            maximumResultsLimitQuantity: boundedLimitQuantity,
-          },
+        const searchMatchesCollection = await ExecuteFuzzySearch(
+          searchQueryLiteral,
           searchIndexCollection,
-          correlationIdentifier,
+          requestingUserAuthorityRoleLiteral,
+          {
+            maximumResultsLimitQuantity: boundedLimitQuantity,
+            correlationIdentifier,
+          },
+        );
+
+        const resultsCollection = searchMatchesCollection.map((entitySnapshot) =>
+          Object.freeze({
+            entryIdentifier: entitySnapshot.searchableEntityIdentifier,
+            entityCategoryLiteral: entitySnapshot.entityCategoryLiteral ?? 'INSTITUTIONAL_CONTENT',
+            titleLiteral: entitySnapshot.titleLiteral,
+            summarySnippetLiteral: entitySnapshot.contentDescriptionSnippet,
+            targetRoutePathLiteral: entitySnapshot.internalPathRouteLiteral,
+          }),
         );
 
         return NextResponse.json(
           {
             isOperationSuccessfulBoolean: true,
             trackingIdentifier: correlationIdentifier,
-            ...searchResultSnapshot,
+            resultsCollection,
           },
           {
             status: 200,

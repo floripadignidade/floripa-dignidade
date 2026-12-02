@@ -64,7 +64,9 @@ export const AuditHuggingFaceCognitiveProbe = async (
   correlationIdentifierFallback?: string,
 ): Promise<IIndividualProviderAuditSnapshot> => {
   const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
-  const configurationSnapshot = ResolveHuggingFaceProbeConfiguration(GatherEnvironmentMetadata());
+  const configurationSnapshot = ResolveHuggingFaceProbeConfiguration(
+    GatherEnvironmentMetadata(correlationIdentifier),
+  );
 
   if (!configurationSnapshot.isProbeReadyBoolean) {
     const failureCodeLiteral =
@@ -116,7 +118,7 @@ export const AuditHuggingFaceCognitiveProbe = async (
               Authorization: `Bearer ${configurationSnapshot.apiTokenSecret}`,
               'Content-Type': 'application/json',
               Accept: 'application/json',
-              'X-Correlation-Identifier': correlationIdentifier,
+              'X-Floripa-Correlation-ID': correlationIdentifier,
             },
             body: configurationSnapshot.serializedProbeBodyLiteral,
             signal: AbortSignal.timeout(MAXIMUM_GATEWAY_TIMEOUT_IN_MILLISECONDS_QUANTITY),

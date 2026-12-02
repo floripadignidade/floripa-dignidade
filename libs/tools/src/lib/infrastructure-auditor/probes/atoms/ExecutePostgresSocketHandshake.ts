@@ -1,11 +1,13 @@
 /**
+ * @file libs/tools/src/lib/infrastructure-auditor/probes/atoms/ExecutePostgresSocketHandshake.ts
  * @section Infrastructure Auditor - PostgreSQL Socket Handshake Engine (Atom)
  * @description Átomo de red de bajo nivel encargado exclusivamente de establecer
  * la conexión TCP/TLS contra el puerto de PostgreSQL, enviar el paquete 'SSLRequest'
- * nativo y medir con precisión de microsegundos la latencia física del socket.
+ * nativo, aplicar verificación estricta con certificado raíz PEM cuando está
+ * disponible y medir la latencia física del socket.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Confiabilidad y Rendimiento).
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -39,23 +41,40 @@ export interface IPostgresHandshakeResult {
   readonly diagnosticMessageLiteral: string;
 }
 
+const normalizeRootCertificatePemAction = (
+  rootCertificatePemLiteral?: string,
+): string | undefined => {
+  if (typeof rootCertificatePemLiteral !== 'string') {
+    return undefined;
+  }
+
+  const normalizedCertificatePemLiteral = rootCertificatePemLiteral.replace(/\\n/g, '\n').trim();
+  return normalizedCertificatePemLiteral.length > 0 ? normalizedCertificatePemLiteral : undefined;
+};
+
 /**
- * Ejecuta una sonda socket TCP de bajo nivel y apretón de manos SSL contra el host de PostgreSQL.
+ * Ejecuta una sonda socket TCP de bajo nivel y verificación SSL contra el host de PostgreSQL.
  *
  * @param targetHostLiteral - Dirección de red o dominio del servidor de base de datos.
  * @param targetPortQuantity - Puerto TCP del servicio de base de datos.
  * @param isSecureSocketsLayerRequiredBoolean - Indica si la conexión exige cifrado TLS.
+ * @param rootCertificatePemLiteral - Certificado raíz PEM opcional para verificación estricta TLS.
  * @returns {Promise<IPostgresHandshakeResult>} Snapshot inmutable con el veredicto del socket.
  */
 export const ExecutePostgresSocketHandshake = async (
   targetHostLiteral: string,
   targetPortQuantity: number,
   isSecureSocketsLayerRequiredBoolean: boolean,
+  rootCertificatePemLiteral?: string,
 ): Promise<IPostgresHandshakeResult> => {
   const executionStartTimestampNumeric = performance.now();
+  const normalizedCertificatePemLiteral =
+    normalizeRootCertificatePemAction(rootCertificatePemLiteral);
+  const isStrictCertificateVerificationBoolean = normalizedCertificatePemLiteral !== undefined;
 
   return new Promise((resolve) => {
     let hasResolvedBoolean = false;
+    let activeTlsSocketInstance: transportLayerSecurityModule.TLSSocket | null = null;
     const tcpSocketInstance = new networkModule.Socket();
 
     const concludeProbeAction = (
@@ -67,13 +86,43 @@ export const ExecutePostgresSocketHandshake = async (
 
       const latencyInMillisecondsQuantity = performance.now() - executionStartTimestampNumeric;
 
+      activeTlsSocketInstance?.removeAllListeners();
+      activeTlsSocketInstance?.destroy();
       tcpSocketInstance.removeAllListeners();
       tcpSocketInstance.destroy();
 
-      resolve({
-        isReachableBoolean: isSuccessfulBoolean,
-        latencyInMillisecondsQuantity,
-        diagnosticMessageLiteral,
+      resolve(
+        Object.freeze({
+          isReachableBoolean: isSuccessfulBoolean,
+          latencyInMillisecondsQuantity,
+          diagnosticMessageLiteral,
+        }),
+      );
+    };
+
+    const initiateTlsHandshakeAction = (): void => {
+      const tlsConnectionOptions = {
+        socket: tcpSocketInstance,
+        servername: targetHostLiteral,
+        ...(isStrictCertificateVerificationBoolean
+          ? { ca: normalizedCertificatePemLiteral, rejectUnauthorized: true }
+          : { rejectUnauthorized: false }),
+      };
+
+      activeTlsSocketInstance = transportLayerSecurityModule.connect(tlsConnectionOptions);
+
+      activeTlsSocketInstance.on('secureConnect', () => {
+        const successMessageLiteral = isStrictCertificateVerificationBoolean
+          ? 'Handshake SSL/TLS completado con verificación estricta mediante certificado raíz PEM.'
+          : 'Handshake SSL/TLS completado exitosamente con PostgreSQL (sin CA PEM fijada).';
+        concludeProbeAction(true, successMessageLiteral);
+      });
+
+      activeTlsSocketInstance.on('error', (caughtTlsError: Error) => {
+        concludeProbeAction(
+          false,
+          `Fallo en negociación TLS con PostgreSQL: ${caughtTlsError.message}`,
+        );
       });
     };
 
@@ -102,28 +151,16 @@ export const ExecutePostgresSocketHandshake = async (
         const serverResponseByteLiteral = String.fromCharCode(incomingDataBuffer[0] ?? 0);
 
         if (serverResponseByteLiteral === 'S') {
-          const secureTlsSocketInstance = transportLayerSecurityModule.connect({
-            socket: tcpSocketInstance,
-            servername: targetHostLiteral,
-            rejectUnauthorized: false,
-          });
-
-          secureTlsSocketInstance.on('secureConnect', () => {
-            secureTlsSocketInstance.destroy();
-            concludeProbeAction(true, 'Handshake SSL/TLS completado exitosamente con PostgreSQL.');
-          });
-
-          secureTlsSocketInstance.on('error', (caughtTlsError: Error) => {
-            concludeProbeAction(
-              false,
-              `Fallo en negociación TLS con PostgreSQL: ${caughtTlsError.message}`,
-            );
-          });
-        } else if (serverResponseByteLiteral === 'N') {
-          concludeProbeAction(true, 'PostgreSQL activo (Servidor no configurado para SSL).');
-        } else {
-          concludeProbeAction(false, 'Respuesta no identificada del servicio de base de datos.');
+          initiateTlsHandshakeAction();
+          return;
         }
+
+        if (serverResponseByteLiteral === 'N') {
+          concludeProbeAction(true, 'PostgreSQL activo (Servidor no configurado para SSL).');
+          return;
+        }
+
+        concludeProbeAction(false, 'Respuesta no identificada del servicio de base de datos.');
       });
     });
   });

@@ -1,9 +1,9 @@
 /**
  * @file apps/floripa-dignidade/src/app/api/search/logic/BuildPortalSearchIndex.ts
  * @section Search Gateway Logic - Localized Portal Index Builder (Atom)
- * @description Construye el índice de descubrimiento localizado (`ISearchIndexEntry[]`)
+ * @description Construye el índice de descubrimiento localizado (`ISearchableEntity[]`)
  * combinando las rutas cívicas del portal con comunicados, canales y cuadernos sectoriales
- * en `pt-BR`, `es-ES` y `en-US` para consumo directo por `@floripa-dignidade/search-engine`.
+ * en `pt-BR`, `es-ES` y `en-US` conforme a `SearchIndexSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Edge Runtime).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y ADR 0030.
@@ -16,7 +16,11 @@ import {
   IDENTITY_ACCESS_ROLES_COLLECTION,
   type TSupportedLocale,
 } from '@floripa-dignidade/contracts';
-import type { ISearchIndexEntry } from '@floripa-dignidade/search-engine';
+import {
+  type ISearchableEntity,
+  SearchableEntityIdentifierSchema,
+  type SearchEntityCategory,
+} from '@floripa-dignidade/search-engine';
 
 import denunciaEnUs from '../../../[locale]/denuncia/i18n/en-US/denuncia.json';
 import denunciaEsEs from '../../../[locale]/denuncia/i18n/es-ES/denuncia.json';
@@ -38,9 +42,19 @@ interface ILocalizedCorpusBundle {
   readonly denuncia: typeof denunciaPtBr;
 }
 
+interface ISearchEntryDraft {
+  readonly sequenceNumberNumeric: number;
+  readonly entityCategoryLiteral: SearchEntityCategory;
+  readonly titleLiteral: string;
+  readonly descriptionLiteral: string;
+  readonly internalPathRouteLiteral: string;
+  readonly indexKeywordsCollection: readonly string[];
+  readonly discoveryRelevanceWeightScore: number;
+}
+
 const PUBLIC_ACCESS_ROLE = IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_ANONYMOUS;
 
-const CORPUS_BY_BASE_LANGUAGE_MAP = new ReadonlyMap<string, ILocalizedCorpusBundle>([
+const CORPUS_BY_BASE_LANGUAGE_MAP = new Map<string, ILocalizedCorpusBundle>([
   [
     'pt',
     {
@@ -70,28 +84,61 @@ const CORPUS_BY_BASE_LANGUAGE_MAP = new ReadonlyMap<string, ILocalizedCorpusBund
   ],
 ]);
 
+const buildBoundedTitleLiteral = (rawTitleLiteral: string): string => {
+  const trimmedLiteral = rawTitleLiteral.trim();
+  return trimmedLiteral.length <= 150 ? trimmedLiteral : `${trimmedLiteral.slice(0, 147)}...`;
+};
+
+const buildBoundedSnippetLiteral = (rawDescriptionLiteral: string): string => {
+  const trimmedLiteral = rawDescriptionLiteral.trim();
+  return trimmedLiteral.length <= 300 ? trimmedLiteral : `${trimmedLiteral.slice(0, 297)}...`;
+};
+
+const createSearchableEntityAction = (draftSnapshot: ISearchEntryDraft): ISearchableEntity =>
+  Object.freeze({
+    searchableEntityIdentifier: SearchableEntityIdentifierSchema.parse(
+      `70000000-0000-4000-8000-${String(draftSnapshot.sequenceNumberNumeric).padStart(12, '0')}`,
+    ),
+    titleLiteral: buildBoundedTitleLiteral(draftSnapshot.titleLiteral),
+    indexKeywordsCollection: Object.freeze(
+      draftSnapshot.indexKeywordsCollection.filter((keyword) => keyword.trim().length > 0),
+    ),
+    contentDescriptionSnippet: buildBoundedSnippetLiteral(draftSnapshot.descriptionLiteral),
+    internalPathRouteLiteral: draftSnapshot.internalPathRouteLiteral,
+    requiredAuthorityRole: PUBLIC_ACCESS_ROLE,
+    entityCategoryLiteral: draftSnapshot.entityCategoryLiteral,
+    discoveryRelevanceWeightScore: draftSnapshot.discoveryRelevanceWeightScore,
+  });
+
 /**
  * Construye el catálogo de entradas indexables para búsqueda difusa en el idioma activo.
  *
  * @param localeIdentifier - Código BCP 47 validado contra `SupportedLocaleSchema`.
- * @returns {readonly ISearchIndexEntry[]} Entradas inmutables listas para `ExecuteFuzzySearch`.
+ * @returns {readonly ISearchableEntity[]} Entradas inmutables listas para `ExecuteFuzzySearch`.
  */
 export const BuildPortalSearchIndex = (
   localeIdentifier: TSupportedLocale,
-): readonly ISearchIndexEntry[] => {
+): readonly ISearchableEntity[] => {
   const baseLanguageCodeLiteral = localeIdentifier.split('-')[0]?.toLowerCase() ?? 'pt';
   const corpusSnapshot =
     CORPUS_BY_BASE_LANGUAGE_MAP.get(baseLanguageCodeLiteral) ??
     (CORPUS_BY_BASE_LANGUAGE_MAP.get('pt') as ILocalizedCorpusBundle);
 
-  const institutionalEntriesCollection: ISearchIndexEntry[] = [
-    {
-      entryIdentifier: 'page-identity',
-      entityCategoryLiteral: 'INSTITUTIONAL_PAGE',
+  let nextSequenceNumeric = 1;
+  const allocateSequenceAction = (): number => {
+    const currentNumeric = nextSequenceNumeric;
+    nextSequenceNumeric += 1;
+    return currentNumeric;
+  };
+
+  const institutionalEntriesCollection: ISearchableEntity[] = [
+    createSearchableEntityAction({
+      sequenceNumberNumeric: allocateSequenceAction(),
+      entityCategoryLiteral: 'INSTITUTIONAL_CONTENT',
       titleLiteral: corpusSnapshot.identity.metadata.pageTitleLiteral,
-      summarySnippetLiteral: corpusSnapshot.identity.metadata.pageDescriptionLiteral,
-      targetRoutePathLiteral: `/${localeIdentifier}/identidad`,
-      searchableKeywordsCollection: [
+      descriptionLiteral: corpusSnapshot.identity.metadata.pageDescriptionLiteral,
+      internalPathRouteLiteral: `/${localeIdentifier}/identidad`,
+      indexKeywordsCollection: [
         'identidade',
         'identidad',
         'identity',
@@ -101,49 +148,39 @@ export const BuildPortalSearchIndex = (
         'teto',
         'lei',
       ],
-      minimumRequiredRoleLiteral: PUBLIC_ACCESS_ROLE,
       discoveryRelevanceWeightScore: 0.95,
-    },
-    {
-      entryIdentifier: 'page-transparency',
-      entityCategoryLiteral: 'TRANSPARENCY_REPORT',
+    }),
+    createSearchableEntityAction({
+      sequenceNumberNumeric: allocateSequenceAction(),
+      entityCategoryLiteral: 'INSTITUTIONAL_CONTENT',
       titleLiteral: corpusSnapshot.transparency.metadata.pageTitleLiteral,
-      summarySnippetLiteral: corpusSnapshot.transparency.metadata.pageDescriptionLiteral,
-      targetRoutePathLiteral: `/${localeIdentifier}/transparencia`,
-      searchableKeywordsCollection: [
+      descriptionLiteral: corpusSnapshot.transparency.metadata.pageDescriptionLiteral,
+      internalPathRouteLiteral: `/${localeIdentifier}/transparencia`,
+      indexKeywordsCollection: [
         'transparência',
         'transparencia',
         'transparency',
         'secretarias',
         'lai',
       ],
-      minimumRequiredRoleLiteral: PUBLIC_ACCESS_ROLE,
       discoveryRelevanceWeightScore: 0.95,
-    },
-    {
-      entryIdentifier: 'page-press',
+    }),
+    createSearchableEntityAction({
+      sequenceNumberNumeric: allocateSequenceAction(),
       entityCategoryLiteral: 'NEWS_ARTICLE',
       titleLiteral: corpusSnapshot.press.metadata.pageTitleLiteral,
-      summarySnippetLiteral: corpusSnapshot.press.metadata.pageDescriptionLiteral,
-      targetRoutePathLiteral: `/${localeIdentifier}/prensa`,
-      searchableKeywordsCollection: [
-        'imprensa',
-        'prensa',
-        'press',
-        'notícias',
-        'noticias',
-        'dossiê',
-      ],
-      minimumRequiredRoleLiteral: PUBLIC_ACCESS_ROLE,
+      descriptionLiteral: corpusSnapshot.press.metadata.pageDescriptionLiteral,
+      internalPathRouteLiteral: `/${localeIdentifier}/prensa`,
+      indexKeywordsCollection: ['imprensa', 'prensa', 'press', 'notícias', 'noticias', 'dossiê'],
       discoveryRelevanceWeightScore: 0.9,
-    },
-    {
-      entryIdentifier: 'page-denuncia',
-      entityCategoryLiteral: 'INSTITUTIONAL_PAGE',
+    }),
+    createSearchableEntityAction({
+      sequenceNumberNumeric: allocateSequenceAction(),
+      entityCategoryLiteral: 'HUMAN_RIGHTS_REPORT',
       titleLiteral: corpusSnapshot.denuncia.metadata.pageTitleLiteral,
-      summarySnippetLiteral: corpusSnapshot.denuncia.metadata.pageDescriptionLiteral,
-      targetRoutePathLiteral: `/${localeIdentifier}/denuncia`,
-      searchableKeywordsCollection: [
+      descriptionLiteral: corpusSnapshot.denuncia.metadata.pageDescriptionLiteral,
+      internalPathRouteLiteral: `/${localeIdentifier}/denuncia`,
+      indexKeywordsCollection: [
         'denúncia',
         'denuncia',
         'report',
@@ -151,17 +188,17 @@ export const BuildPortalSearchIndex = (
         'direitos humanos',
         'whatsapp',
       ],
-      minimumRequiredRoleLiteral: PUBLIC_ACCESS_ROLE,
       discoveryRelevanceWeightScore: 0.95,
-    },
-    {
-      entryIdentifier: 'page-observatory',
-      entityCategoryLiteral: 'PUBLIC_EXPENDITURE',
+    }),
+    createSearchableEntityAction({
+      sequenceNumberNumeric: allocateSequenceAction(),
+      entityCategoryLiteral: 'INSTITUTIONAL_CONTENT',
       titleLiteral: 'Observatório de Gastos Públicos — Florianópolis',
-      summarySnippetLiteral:
-        corpusSnapshot.denuncia.intakeChannels.channelsCollection[1]?.descriptionLiteral ?? '',
-      targetRoutePathLiteral: `/${localeIdentifier}/observatorio/gastos-publicos`,
-      searchableKeywordsCollection: [
+      descriptionLiteral:
+        corpusSnapshot.denuncia.intakeChannels.channelsCollection[1]?.descriptionLiteral ??
+        corpusSnapshot.transparency.hero.leadDescriptionLiteral,
+      internalPathRouteLiteral: `/${localeIdentifier}/observatorio/gastos-publicos`,
+      indexKeywordsCollection: [
         'observatório',
         'observatorio',
         'gastos',
@@ -169,41 +206,42 @@ export const BuildPortalSearchIndex = (
         'orçamento',
         'pmf',
       ],
-      minimumRequiredRoleLiteral: PUBLIC_ACCESS_ROLE,
       discoveryRelevanceWeightScore: 1,
-    },
+    }),
   ];
 
-  const pressEntriesCollection: ISearchIndexEntry[] =
-    corpusSnapshot.press.featuredBriefings.briefingsCollection.map((briefingItem) => ({
-      entryIdentifier: briefingItem.briefingIdentifier,
-      entityCategoryLiteral: 'NEWS_ARTICLE',
-      titleLiteral: briefingItem.headlineLiteral,
-      summarySnippetLiteral: briefingItem.summaryLiteral,
-      targetRoutePathLiteral: `/${localeIdentifier}${briefingItem.targetPathLiteral}`,
-      searchableKeywordsCollection: [
-        briefingItem.categoryBadgeLiteral,
-        briefingItem.sourceReferenceLiteral,
-      ],
-      minimumRequiredRoleLiteral: PUBLIC_ACCESS_ROLE,
-      discoveryRelevanceWeightScore: 0.85,
-    }));
-
-  const transparencyArticlesCollection: ISearchIndexEntry[] =
-    corpusSnapshot.transparency.secretariatsSection.secretariatsCollection.flatMap((secretariat) =>
-      secretariat.articlesCollection.map((articleItem) => ({
-        entryIdentifier: articleItem.articleIdentifier,
-        entityCategoryLiteral: 'TRANSPARENCY_REPORT' as const,
-        titleLiteral: articleItem.headlineLiteral,
-        summarySnippetLiteral: articleItem.summaryLiteral,
-        targetRoutePathLiteral: `/${localeIdentifier}${articleItem.targetActionPathLiteral}`,
-        searchableKeywordsCollection: [
-          secretariat.secretariatNameLiteral,
-          articleItem.sourceReferenceLiteral,
+  const pressEntriesCollection: ISearchableEntity[] =
+    corpusSnapshot.press.featuredBriefings.briefingsCollection.map((briefingItem) =>
+      createSearchableEntityAction({
+        sequenceNumberNumeric: allocateSequenceAction(),
+        entityCategoryLiteral: 'NEWS_ARTICLE',
+        titleLiteral: briefingItem.headlineLiteral,
+        descriptionLiteral: briefingItem.summaryLiteral,
+        internalPathRouteLiteral: `/${localeIdentifier}${briefingItem.targetPathLiteral}`,
+        indexKeywordsCollection: [
+          briefingItem.categoryBadgeLiteral,
+          briefingItem.sourceReferenceLiteral,
         ],
-        minimumRequiredRoleLiteral: PUBLIC_ACCESS_ROLE,
-        discoveryRelevanceWeightScore: 0.8,
-      })),
+        discoveryRelevanceWeightScore: 0.85,
+      }),
+    );
+
+  const transparencyArticlesCollection: ISearchableEntity[] =
+    corpusSnapshot.transparency.secretariatsSection.secretariatsCollection.flatMap((secretariat) =>
+      secretariat.articlesCollection.map((articleItem) =>
+        createSearchableEntityAction({
+          sequenceNumberNumeric: allocateSequenceAction(),
+          entityCategoryLiteral: 'INSTITUTIONAL_CONTENT',
+          titleLiteral: articleItem.headlineLiteral,
+          descriptionLiteral: articleItem.summaryLiteral,
+          internalPathRouteLiteral: `/${localeIdentifier}${articleItem.targetActionPathLiteral}`,
+          indexKeywordsCollection: [
+            secretariat.secretariatNameLiteral,
+            articleItem.sourceReferenceLiteral,
+          ],
+          discoveryRelevanceWeightScore: 0.8,
+        }),
+      ),
     );
 
   return Object.freeze([

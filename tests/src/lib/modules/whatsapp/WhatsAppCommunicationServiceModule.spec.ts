@@ -15,8 +15,8 @@
 
 import { ValidationException } from '@floripa-dignidade/exceptions';
 import {
-  MODULE_WHATSAPP_SERVICE_VERSION,
   MaskSensitivePhoneIdentifier,
+  MODULE_WHATSAPP_SERVICE_VERSION,
   NormalizeWhatsAppDeliveryStatus,
   ProcessIncomingWhatsAppEvent,
   ProcessWhatsAppChangeValue,

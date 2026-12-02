@@ -2,12 +2,11 @@
  * @section Observatory Logic - Public Expenditure Metrics Calculator (Atom)
  * @description Función pura determinística encargada de procesar la colección
  * de partidas presupuestarias para consolidar los indicadores cuantitativos del panel:
- * volumen total ejecutado y cantidad de partidas con sospecha de anomalía fiscal.
+ * volumen total ejecutado, cantidad de partidas con sospecha de anomalía fiscal,
+ * total de registros auditados y cobertura territorial única.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010 (Mantenibilidad y Precisión).
- * SANEADO: Conexión canónica con @floripa-dignidade/contracts, inmutabilidad funcional estricta
- * y erradicación de valores literales mágicos.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -33,6 +32,10 @@ export interface IObservatoryMetricsResult {
   readonly totalAuditedAmountNumeric: number;
   /** Cantidad de partidas presupuestarias que superan el umbral crítico de anomalía. */
   readonly anomalyCountQuantity: number;
+  /** Cantidad total de registros presupuestarios evaluados en el lote. */
+  readonly recordsCountQuantity: number;
+  /** Cantidad de territorios únicos cubiertos por las partidas evaluadas. */
+  readonly uniqueTerritoriesCountQuantity: number;
 }
 
 /**
@@ -59,9 +62,18 @@ export const CalculateObservatoryMetrics = (
       ANOMALY_DETECTION_CRITICAL_THRESHOLD_NUMERIC,
   ).length;
 
-  // 3. CONSTRUCCIÓN DE SNAPSHOT INMUTABLE SELLADO
+  // 3. COBERTURA TERRITORIAL ÚNICA
+  const uniqueTerritoriesSet = new Set(
+    publicExpenditureCollection.map(
+      (currentExpenditureSnapshot) => currentExpenditureSnapshot.targetTerritoryIdentifier,
+    ),
+  );
+
+  // 4. CONSTRUCCIÓN DE SNAPSHOT INMUTABLE SELLADO
   return Object.freeze({
     totalAuditedAmountNumeric,
     anomalyCountQuantity,
+    recordsCountQuantity: publicExpenditureCollection.length,
+    uniqueTerritoriesCountQuantity: uniqueTerritoriesSet.size,
   });
 };

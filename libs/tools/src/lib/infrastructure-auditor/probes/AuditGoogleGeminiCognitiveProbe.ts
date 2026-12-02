@@ -76,7 +76,7 @@ export const AuditGoogleGeminiCognitiveProbe = async (
   correlationIdentifierFallback?: string,
 ): Promise<IIndividualProviderAuditSnapshot> => {
   const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
-  const environmentMetadataSnapshot = GatherEnvironmentMetadata();
+  const environmentMetadataSnapshot = GatherEnvironmentMetadata(correlationIdentifier);
   const rawGeminiApiKeySecret = environmentMetadataSnapshot['GOOGLE_GEMINI_API_KEY'];
 
   const { endpointUrlLiteral: targetEndpointUrlLiteral, modelIdentifierLiteral } =
@@ -99,7 +99,7 @@ export const AuditGoogleGeminiCognitiveProbe = async (
     });
 
     return Object.freeze({
-      providerIdentifier: 'HUGGING_FACE_COGNITIVE_INFERENCE',
+      providerIdentifier: 'GOOGLE_GEMINI_COGNITIVE_INFERENCE',
       probeStatusLiteral: 'UNCONFIGURED_CREDENTIALS',
       executionLatencyInMillisecondsQuantity: 0,
       statusDescriptionLiteral: 'La variable de entorno GOOGLE_GEMINI_API_KEY no está configurada.',
@@ -172,7 +172,7 @@ export const AuditGoogleGeminiCognitiveProbe = async (
         });
 
         return Object.freeze({
-          providerIdentifier: 'HUGGING_FACE_COGNITIVE_INFERENCE',
+          providerIdentifier: 'GOOGLE_GEMINI_COGNITIVE_INFERENCE',
           probeStatusLiteral: 'UNREACHABLE_FAILURE',
           executionLatencyInMillisecondsQuantity,
           statusDescriptionLiteral: `Incapaz de alcanzar Google Generative Language API (${modelIdentifierLiteral}): ${errorDescriptionLiteral}`,

@@ -1,6 +1,6 @@
 /**
  * @jest-environment node
- * @file tests/src/lib/core/telemetry/ExtractTelemetryIngestBatch.spec.ts
+ * @file tests/src/apps/floripa-dignidade/api/telemetry/ExtractTelemetryIngestBatch.spec.ts
  * @section Quality Assurance - ExtractTelemetryIngestBatch Mirror Specification
  * @description Suite espejo para el átomo perimetral `ExtractTelemetryIngestBatch`:
  * valida el escudo anti-DoS de 64 KiB (cabecera `content-length` y bytes UTF-8
@@ -24,12 +24,12 @@ import {
 } from '@floripa-dignidade/telemetry';
 
 // eslint-disable-next-line @nx/enforce-module-boundaries
-import { ExtractTelemetryIngestBatch } from '../../../../../apps/floripa-dignidade/src/app/api/telemetry/ingest/logic/ExtractTelemetryIngestBatch';
+import { ExtractTelemetryIngestBatch } from '../../../../../../apps/floripa-dignidade/src/app/api/telemetry/ingest/logic/ExtractTelemetryIngestBatch';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import {
   MAXIMUM_RAW_TELEMETRY_BODY_BYTES_QUANTITY,
   MAXIMUM_TELEMETRY_BATCH_SIZE_QUANTITY,
-} from '../../../../../apps/floripa-dignidade/src/app/api/telemetry/ingest/schemas/TelemetryIngestRequest.schema';
+} from '../../../../../../apps/floripa-dignidade/src/app/api/telemetry/ingest/schemas/TelemetryIngestRequest.schema';
 
 const DEFAULT_TEST_CORRELATION_IDENTIFIER: CorrelationIdentifier =
   CorrelationIdentifierSchema.parse('550e8400-e29b-41d4-a716-446655440000');

@@ -5,22 +5,10 @@
   "projectType": "library",
   "tags": ["scope:qa", "type:tool", "platform:isomorphic"],
   "targets": {
-    "build": {
-      "executor": "@nx/js:swc",
-      "outputs": ["{options.outputPath}"],
-      "cache": true,
-      "options": {
-        "outputPath": "dist/out-tsc/tests",
-        "main": "tests/src/index.ts",
-        "tsConfig": "tests/tsconfig.lib.json",
-        "stripLeadingPaths": true
-      }
-    },
     "typecheck": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/out-tsc/tests"],
       "options": {
-        "command": "tsc -p tests/tsconfig.lib.json",
+        "command": "tsc -p tests/tsconfig.spec.json --noEmit",
         "color": true
       },
       "cache": true

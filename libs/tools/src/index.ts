@@ -13,7 +13,12 @@
  */
 
 /** Versión técnica sincronizada del módulo de herramientas. */
-export const TOOLS_BUNKER_VERSION = '1.3.6';
+export const TOOLS_MODULE_VERSION = '1.3.6';
+
+/**
+ * @deprecated Utilizar `TOOLS_MODULE_VERSION` bajo el estándar OEDP-V18.1.
+ */
+export const TOOLS_BUNKER_VERSION = TOOLS_MODULE_VERSION;
 
 /**
  * @section 1. Orquestadores Lingüísticos (Weaver Engine)

@@ -1,11 +1,8 @@
 #!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
 
-# Si estamos en un entorno de integración continua o Vercel, forzar validación rigurosa
-if [ "$CI" = "true" ] || [ -n "$VERCEL" ]; then
-  echo "--- [CI SENTRY]: Ejecutando pre-flight riguroso en servidor ---"
+if [ "$CI" = "true" ] || [ -n "$VERCEL" ] || [ "$STRICT_LOCAL_HOOKS" = "true" ]; then
+  echo "--- [CI_QUALITY_MONITOR]: Ejecutando preflight completo ---"
   pnpm preflight
 else
-  echo "--- [DEVELOPER SENTRY]: Entorno local detectado. Omitiendo pre-push pesado ---"
-  exit 0
+  echo "--- [LOCAL_DEV_MODE]: Omitiendo pre-push completo (use STRICT_LOCAL_HOOKS=true para forzar) ---"
 fi

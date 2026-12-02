@@ -189,7 +189,7 @@ describe('LogTransportDriver', () => {
   });
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
     ResetTelemetryTransportStateAction();
     cleanupBrowserEnvironmentMocks();
 
@@ -215,6 +215,7 @@ describe('LogTransportDriver', () => {
 
   afterEach(() => {
     ResetTelemetryTransportStateAction();
+    jest.clearAllTimers();
     jest.useRealTimers();
     cleanupBrowserEnvironmentMocks();
 
@@ -258,7 +259,6 @@ describe('LogTransportDriver', () => {
       QueueTelemetrySignalForTransportAction(buildSampleSignal(2)),
     ]);
 
-    await jest.advanceTimersByTimeAsync(25);
     await concurrentDispatchPromise;
 
     expect(workerCallCounterReference.value).toBe(2);

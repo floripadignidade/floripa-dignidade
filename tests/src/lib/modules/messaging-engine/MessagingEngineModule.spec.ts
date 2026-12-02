@@ -21,20 +21,26 @@ import {
   GetUnifiedCitizenInbox,
   GetUnreadNotificationsCount,
   type IUnifiedCommunicationEvent,
-  MODULE_MESSAGING_ENGINE_VERSION,
   MapDirectMessageToPersistence,
   MapMessageToUnifiedEvent,
   MapNotificationToUnifiedEvent,
+  MODULE_MESSAGING_ENGINE_VERSION,
   PushPayloadSchema,
   SystemNotificationSchema,
   UserPresenceSchema,
 } from '@floripa-dignidade/messaging-engine';
 
+const mockValidateEnvironmentContractAction = jest.fn();
+
+jest.mock('@floripa-dignidade/environment-validator', () => ({
+  ValidateEnvironmentContract: (...argsCollection: unknown[]) =>
+    mockValidateEnvironmentContractAction(...argsCollection),
+}));
+
 const SAMPLE_CORRELATION_UUID = '44444444-4444-4444-8444-444444444444';
 const SAMPLE_CITIZEN_UUID = '12345678-1234-4234-8234-123456789abc';
 
 describe('@floripa-dignidade/messaging-engine', () => {
-  const originalEnvironmentSnapshot = { ...process.env };
   const originalFetchReference = globalThis.fetch;
 
   beforeAll(() => {
@@ -43,8 +49,7 @@ describe('@floripa-dignidade/messaging-engine', () => {
   });
 
   beforeEach(() => {
-    process.env = {
-      ...originalEnvironmentSnapshot,
+    mockValidateEnvironmentContractAction.mockResolvedValue({
       RESEND_API_KEY: 're_test_key_1234567890',
       RESEND_FROM_EMAIL: 'noreply@floripa-dignidade.org',
       SUPABASE_URL: 'https://example.supabase.co',
@@ -53,17 +58,21 @@ describe('@floripa-dignidade/messaging-engine', () => {
       S3_ENDPOINT: 'https://example.supabase.co/storage/v1/s3',
       S3_ACCESS_KEY_ID: 'access_key_123456',
       S3_SECRET_ACCESS_KEY: 'secret_key_123456',
+      S3_REGION: 'sa-east-1',
+      S3_BUCKET: 'media-vault',
       PAYLOAD_SECRET: 'payload-secret-key-minimum-32-characters',
       EMERGENCY_SECURITY_TOKEN: 'emergency-token-minimum-32-characters-ok',
+      SOVEREIGN_EMERGENCY_TOKEN: 'emergency-token-minimum-32-characters-ok',
       WHATSAPP_VERIFY_TOKEN: 'verify-token-123456',
       WHATSAPP_APP_SECRET: 'whatsapp-app-secret-16',
       NEXT_PUBLIC_SITE_URL: 'https://floripa-dignidade.org',
+      NODE_ENV: 'test',
       GOOGLE_GEMINI_API_KEY: 'AIzaSyFakeKeyValue1234567890abcd',
-    };
+    });
   });
 
   afterEach(() => {
-    process.env = { ...originalEnvironmentSnapshot };
+    mockValidateEnvironmentContractAction.mockReset();
     globalThis.fetch = originalFetchReference;
     jest.restoreAllMocks();
   });

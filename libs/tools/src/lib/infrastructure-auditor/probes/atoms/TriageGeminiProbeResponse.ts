@@ -1,4 +1,5 @@
 /**
+ * @file libs/tools/src/lib/infrastructure-auditor/probes/atoms/TriageGeminiProbeResponse.ts
  * @section Infrastructure Auditor - Gemini Response Triage Engine (Atom)
  * @description Átomo de lógica pura encargado de evaluar la respuesta HTTP de
  * Google Generative Language API, clasificar los códigos de estado RFC 9110
@@ -125,7 +126,7 @@ export const TriageGeminiProbeResponse = (
     });
 
     return Object.freeze({
-      providerIdentifier: 'HUGGING_FACE_COGNITIVE_INFERENCE',
+      providerIdentifier: 'GOOGLE_GEMINI_COGNITIVE_INFERENCE',
       probeStatusLiteral: finalStatusLiteral,
       executionLatencyInMillisecondsQuantity,
       statusDescriptionLiteral,
@@ -158,7 +159,7 @@ export const TriageGeminiProbeResponse = (
   });
 
   return Object.freeze({
-    providerIdentifier: 'HUGGING_FACE_COGNITIVE_INFERENCE',
+    providerIdentifier: 'GOOGLE_GEMINI_COGNITIVE_INFERENCE',
     probeStatusLiteral,
     executionLatencyInMillisecondsQuantity,
     statusDescriptionLiteral,

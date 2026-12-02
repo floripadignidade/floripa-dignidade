@@ -9,6 +9,7 @@
         "primaryActionLabelLiteral": "Apoiar Causa",
         "secondaryActionLabelLiteral": "Ver Transparência"
       },
+      "featuresSectionAriaLabelLiteral": "Pilares estratégicos e impacto social",
       "features": [
         {
           "identifier": "TRANSPARENCY",
@@ -27,6 +28,7 @@
         }
       ],
       "newsletter": {
+        "badgeLabelLiteral": "Transparência em tempo real",
         "sectionHeadlineLiteral": "Receba alertas de transparência",
         "sectionDescriptionLiteral": "Participe da rede cidadã e acompanhe relatórios auditados diretamente no seu e-mail."
       }
@@ -224,26 +226,46 @@
     }
   },
   "apps/floripa-dignidade/observatorio": {
-    "metadata": {
-      "pageTitleLiteral": "Observatório de Gastos Públicos",
-      "pageDescriptionLiteral": "Auditoria algorítmica e transparência ativa da execução orçamentária municipal de Florianópolis."
-    },
-    "dashboard": {
-      "totalInvestedLabel": "Total Auditado",
-      "anomalyCountLabel": "Anomalias Suspeitas",
-      "territorialReachLabel": "Distritos Cobertos",
-      "aiAuditStatusLabel": "Integridade da IA"
-    },
-    "table": {
-      "columnEntity": "Despesas Públicas e Contratos",
-      "columnAmount": "Valor Executado",
-      "columnIntegrityHash": "Identificador Forense",
-      "columnAiScore": "Saúde Cognitiva"
-    },
-    "actions": {
-      "exportCsvLabel": "Exportar Relatório",
-      "printReportLabel": "Imprimir Certificado",
-      "restrictAccessToggle": "Filtrar por Gravidade"
+    "observatory": {
+      "hero": {
+        "headlineTitleLiteral": "Observatório de Gastos Públicos",
+        "subtitleDescriptionLiteral": "Auditoria cidadã e transparência em tempo real para Florianópolis.",
+        "exportButtonLabelLiteral": "Exportar Relatório"
+      },
+      "metrics": {
+        "dashboardAriaLabelLiteral": "Painel de indicadores de auditoria fiscal",
+        "totalVolumeLabelLiteral": "Volume Fiscalizado",
+        "territorialCoverageLabelLiteral": "Cobertura Territorial",
+        "territorialCoverageTemplateLiteral": "{count} territórios",
+        "algorithmHealthLabelLiteral": "Conformidade Fiscal",
+        "algorithmHealthSubtitleLiteral": "Auditoria ativa"
+      },
+      "table": {
+        "tableAriaLabelLiteral": "Tabela de execução orçamentária municipal",
+        "columnOrganizationLiteral": "Organização / Favorecido",
+        "columnDocumentLiteral": "Documento Fiscal",
+        "columnCategoryLiteral": "Categoria Orçamentária",
+        "columnValueLiteral": "Valor Alocado (BRL)",
+        "columnAuditStatusLiteral": "Análise de Risco",
+        "footerCaptionLiteral": "Sincronizado com o Portal de Transparência PMF • Florianópolis, SC",
+        "unavailableDateLiteral": "DATA_INDISPONÍVEL",
+        "maskedDocumentAriaLabelLiteral": "Documento fiscal anonimizado",
+        "badgeNominalLiteral": "Nominal",
+        "badgeAuditRequiredLiteral": "Revisão Recomendada",
+        "csvColumns": {
+          "organization": "Organizacao",
+          "document": "Documento_LGPD",
+          "category": "Categoria",
+          "territory": "Territorio",
+          "amountBrl": "Valor_BRL",
+          "anomalyScore": "Indice_Anomalia",
+          "referencePeriod": "Periodo_Referencia"
+        }
+      },
+      "metadata": {
+        "pageTitleLiteral": "Observatório de Gastos Públicos",
+        "pageDescriptionLiteral": "Monitoramento independente de contratos públicos e execução orçamentária em Florianópolis."
+      }
     }
   },
   "apps/floripa-dignidade/prensa": {
@@ -574,9 +596,14 @@
     "localizedErrorMessagesMapping": {
       "VALIDATION_FAILED": "Os dados fornecidos não atendem aos critérios de integridade ou segurança técnica do ecossistema.",
       "UNAUTHORIZED_ACCESS": "Sua identidade não possui autoridade institucional suficiente para realizar esta operação.",
-      "INTERNAL_SYSTEM_FAILURE": "Ocorreu um colapso interno na plataforma. O Neural Sentinel já notificou a equipe de engenharia.",
-      "RESOURCE_NOT_FOUND": "O recurso solicitado não foi identificado ou foi removido permanentemente do Ledger de dados.",
-      "EXTERNAL_SERVICE_TIMEOUT": "Um provedor de infraestrutura externo excedeu o limite de latência. Por favor, tente novamente."
+      "INTERNAL_SYSTEM_FAILURE": "Ocorreu uma falha interna na plataforma. O monitor de saúde do sistema já notificou a equipe de engenharia.",
+      "RESOURCE_NOT_FOUND": "O recurso solicitado não foi identificado ou foi removido permanentemente do registro de dados.",
+      "EXTERNAL_SERVICE_TIMEOUT": "Um provedor de infraestrutura externo excedeu o limite de latência. Por favor, tente novamente.",
+      "INFRASTRUCTURE_BOOTSTRAP_FAULT": "Falha crítica ao inicializar a configuração de ambiente ou infraestrutura da plataforma.",
+      "CRYPTOGRAPHIC_SIGNATURE_MISMATCH": "A assinatura criptográfica fornecida é inválida ou não corresponde à carga útil verificada.",
+      "PAYLOAD_TOO_LARGE": "O volume de dados enviado excede o limite máximo permitido pela infraestrutura.",
+      "RATE_LIMIT_EXCEEDED": "O limite de solicitações permitidas foi excedido. Aguarde antes de tentar novamente.",
+      "CONFLICT_DUPLICATE_RESOURCE": "Já existe um registro equivalente ou ocorreu um conflito de unicidade no armazenamento."
     }
   },
   "core/telemetry": {
@@ -588,10 +615,10 @@
   },
   "engines/adversarial-simulation-engine": {
     "logs": {
-      "SIMULATION_STARTED": "Simulação adversária iniciada contra o aparato: {target}",
-      "SIMULATION_COMPLETED": "Auditoria de segurança finalizada. Total de vetores: {quantity}",
-      "BREACH_DETECTED": "🚨 VIOLAÇÃO DETECTADA: O payload penetrou a aduana Zod em {target}",
-      "DEFENSES_HELD": "🛡️ Defesas nominais em {target}. Nenhum vetor de ataque obteve sucesso."
+      "SIMULATION_STARTED": "Simulação adversária iniciada contra o esquema: {target}",
+      "SIMULATION_COMPLETED": "Auditoria de segurança concluída. Total de vetores: {quantity}",
+      "BREACH_DETECTED": "VIOLAÇÃO DETECTADA: O payload superou a validação Zod em {target}",
+      "DEFENSES_HELD": "Defesas nominais em {target}. Nenhum vetor de ataque obteve sucesso."
     },
     "threatLevels": {
       "CRITICAL_COLLAPSE": "COLAPSO CRÍTICO: Risco de execução de código ou vazamento massivo de PII.",
@@ -600,9 +627,9 @@
       "LOW_FRICTION": "FRICÇÃO BAIXA: Informações técnicas desnecessárias expostas em snapshots de erro."
     },
     "audit": {
-      "reportHeadlineLiteral": "Relatório de Auditoria Forense - Floripa Dignidade Red Team",
+      "reportHeadlineLiteral": "Relatório de Auditoria Forense - Floripa Dignidade",
       "remediationPreambleLiteral": "Para mitigar esta vulnerabilidade, recomenda-se a seguinte ação:",
-      "noVulnerabilitiesFoundLiteral": "O enxame de segurança não detectou brechas nos contratos de ADN auditados."
+      "noVulnerabilitiesFoundLiteral": "O motor de validação de segurança não detectou brechas nos contratos auditados."
     }
   },
   "engines/health-analysis": {
@@ -733,6 +760,7 @@
       "markAllAsReadActionLiteral": "Marcar todas como lidas",
       "unreadMessagesCountLiteral": "notificações não lidas",
       "replyActionLiteral": "Responder",
+      "directMessageHeadlineLiteral": "Mensagem Direta",
       "presenceStates": {
         "ONLINE": "Online",
         "AWAY": "Ausente",
@@ -757,7 +785,8 @@
     "email": {
       "confirmationSubjectLiteral": "Confirme sua inscrição | Floripa Dignidade",
       "greetingLiteral": "Olá,",
-      "instructionLiteral": "Você solicitou a entrada em nossa rede de transparência. Seu código de verificação soberana é:",
+      "instructionLiteral": "Você solicitou a entrada em nossa rede de transparência. Confirme sua inscrição no link abaixo ou utilize o código de verificação:",
+      "ctaButtonLiteral": "Confirmar minha inscrição",
       "trackingFooterLiteral": "ID de Rastreamento Forense:"
     }
   },
@@ -768,7 +797,7 @@
       "ANOMALY_DETECTED": "Anomalia detectada no comportamento de avaliação: possível automação bloqueada."
     },
     "errors": {
-      "REPUTATION_PULSE_ADN_CORRUPTO": "O DNA da avaliação está inválido ou corrompido.",
+      "REPUTATION_PULSE_ADN_CORRUPTO": "A estrutura da avaliação é inválida ou está corrompida.",
       "COMMENTARY_TOO_SHORT": "O comentário argumentativo deve possuir pelo menos 10 caracteres.",
       "COMMENTARY_EXCEEDS_MAXIMUM_LENGTH": "O comentário excede o limite técnico de 1000 caracteres."
     }

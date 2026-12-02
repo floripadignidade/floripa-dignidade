@@ -15,11 +15,11 @@
 import { Activity, DollarSign, MapPin } from 'lucide-react';
 
 import type { IObservatoryI18n } from '../../i18n/ObservatoryI18n.schema';
-import type { IObservatoryMetrics } from '../logic/CalculateObservatoryMetrics';
+import type { IObservatoryMetricsResult } from '../logic/CalculateObservatoryMetrics';
 import { MetricCard } from './MetricCard';
 
 interface IObservatoryMetricsGridProperties {
-  readonly metricsSnapshot: IObservatoryMetrics;
+  readonly metricsSnapshot: IObservatoryMetricsResult;
   readonly metricsLabels: IObservatoryI18n['metrics'];
 }
 
@@ -34,7 +34,7 @@ export const ObservatoryMetricsGrid = ({
     style: 'currency',
     currency: 'BRL',
     maximumFractionDigits: 0,
-  }).format(metricsSnapshot.totalVolumeNumeric);
+  }).format(metricsSnapshot.totalAuditedAmountNumeric);
 
   const territorialCoverageLiteral = metricsLabels.territorialCoverageTemplateLiteral.replace(
     '{count}',
@@ -43,7 +43,7 @@ export const ObservatoryMetricsGrid = ({
 
   const nominalRecordsQuantity = Math.max(
     0,
-    metricsSnapshot.recordsCountQuantity - metricsSnapshot.anomaliesCountQuantity,
+    metricsSnapshot.recordsCountQuantity - metricsSnapshot.anomalyCountQuantity,
   );
   const compliancePercentageNumeric =
     metricsSnapshot.recordsCountQuantity > 0
@@ -71,7 +71,7 @@ export const ObservatoryMetricsGrid = ({
         labelLiteral={metricsLabels.algorithmHealthLabelLiteral}
         valueLiteral={`${compliancePercentageNumeric}%`}
         subtitleLiteral={metricsLabels.algorithmHealthSubtitleLiteral}
-        isWarningStateBoolean={metricsSnapshot.anomaliesCountQuantity > 0}
+        isWarningStateBoolean={metricsSnapshot.anomalyCountQuantity > 0}
         iconNode={<Activity className="h-5 w-5" />}
       />
     </section>

@@ -9,6 +9,7 @@
         "primaryActionLabelLiteral": "Support Cause",
         "secondaryActionLabelLiteral": "View Transparency"
       },
+      "featuresSectionAriaLabelLiteral": "Strategic pillars and social impact",
       "features": [
         {
           "identifier": "TRANSPARENCY",
@@ -27,6 +28,7 @@
         }
       ],
       "newsletter": {
+        "badgeLabelLiteral": "Real-time transparency",
         "sectionHeadlineLiteral": "Receive transparency alerts",
         "sectionDescriptionLiteral": "Join the civic network and receive audited impact reports straight to your inbox."
       }
@@ -224,26 +226,46 @@
     }
   },
   "apps/floripa-dignidade/observatorio": {
-    "metadata": {
-      "pageTitleLiteral": "Public Expenditure Observatory",
-      "pageDescriptionLiteral": "Algorithmic audit and proactive transparency of municipal budget execution in Florianópolis."
-    },
-    "dashboard": {
-      "totalInvestedLabel": "Total Audited",
-      "anomalyCountLabel": "Suspicious Anomalies",
-      "territorialReachLabel": "Covered Districts",
-      "aiAuditStatusLabel": "AI Integrity"
-    },
-    "table": {
-      "columnEntity": "Public Expenditures & Contracts",
-      "columnAmount": "Executed Amount",
-      "columnIntegrityHash": "Forensic Identifier",
-      "columnAiScore": "Cognitive Health"
-    },
-    "actions": {
-      "exportCsvLabel": "Export Report",
-      "printReportLabel": "Print Certificate",
-      "restrictAccessToggle": "Filter by Severity"
+    "observatory": {
+      "hero": {
+        "headlineTitleLiteral": "Public Expenditure Observatory",
+        "subtitleDescriptionLiteral": "Citizen auditing and real-time transparency for Florianópolis.",
+        "exportButtonLabelLiteral": "Export Report"
+      },
+      "metrics": {
+        "dashboardAriaLabelLiteral": "Fiscal audit indicators dashboard",
+        "totalVolumeLabelLiteral": "Audited Volume",
+        "territorialCoverageLabelLiteral": "Territorial Coverage",
+        "territorialCoverageTemplateLiteral": "{count} territories",
+        "algorithmHealthLabelLiteral": "Fiscal Compliance",
+        "algorithmHealthSubtitleLiteral": "Active audit"
+      },
+      "table": {
+        "tableAriaLabelLiteral": "Municipal budget execution table",
+        "columnOrganizationLiteral": "Organization / Beneficiary",
+        "columnDocumentLiteral": "Tax Identifier",
+        "columnCategoryLiteral": "Budget Category",
+        "columnValueLiteral": "Allocated Amount (BRL)",
+        "columnAuditStatusLiteral": "Risk Analysis",
+        "footerCaptionLiteral": "Synchronized with the PMF Transparency Portal • Florianópolis, SC",
+        "unavailableDateLiteral": "DATE_UNAVAILABLE",
+        "maskedDocumentAriaLabelLiteral": "Anonymized tax document",
+        "badgeNominalLiteral": "Nominal",
+        "badgeAuditRequiredLiteral": "Audit Recommended",
+        "csvColumns": {
+          "organization": "Organization",
+          "document": "Document_LGPD",
+          "category": "Category",
+          "territory": "Territory",
+          "amountBrl": "Amount_BRL",
+          "anomalyScore": "Anomaly_Score",
+          "referencePeriod": "Reference_Period"
+        }
+      },
+      "metadata": {
+        "pageTitleLiteral": "Public Expenditure Observatory",
+        "pageDescriptionLiteral": "Independent monitoring of public contracts and municipal budget execution in Florianópolis."
+      }
     }
   },
   "apps/floripa-dignidade/prensa": {
@@ -563,20 +585,25 @@
   },
   "core/environment-validator": {
     "logs": {
-      "INTEGRITY_VIOLATION": "Integrity violation detected in infrastructure secrets. System bootstrap has been blocked by the Neural Sentinel.",
-      "VERIFICATION_SUCCESS": "Hardware checkpoint passed. Sovereign infrastructure successfully validated."
+      "INTEGRITY_VIOLATION": "Integrity violation detected in infrastructure variables. System bootstrap was blocked by the perimeter validator.",
+      "VERIFICATION_SUCCESS": "Perimeter environment validation passed. Infrastructure configuration successfully verified."
     },
     "errors": {
-      "ENVIRONMENT_ADN_CORRUPT": "Infrastructure DNA contract is corrupted or has missing mandatory fields."
+      "ENVIRONMENT_ADN_CORRUPT": "Infrastructure configuration contract is invalid or has missing mandatory fields."
     }
   },
   "core/exceptions": {
     "localizedErrorMessagesMapping": {
       "VALIDATION_FAILED": "The provided data does not meet the technical integrity or security criteria of the ecosystem.",
       "UNAUTHORIZED_ACCESS": "Your identity does not possess sufficient institutional authority to perform this operation.",
-      "INTERNAL_SYSTEM_FAILURE": "An internal platform collapse has occurred. The Neural Sentinel has already notified the engineering team.",
-      "RESOURCE_NOT_FOUND": "The requested resource was not identified or has been permanently removed from the data Ledger.",
-      "EXTERNAL_SERVICE_TIMEOUT": "An external infrastructure provider exceeded the latency limit. Please try again."
+      "INTERNAL_SYSTEM_FAILURE": "An internal platform failure has occurred. The system health monitor has already notified the engineering team.",
+      "RESOURCE_NOT_FOUND": "The requested resource was not identified or has been permanently removed from the data ledger.",
+      "EXTERNAL_SERVICE_TIMEOUT": "An external infrastructure provider exceeded the latency limit. Please try again.",
+      "INFRASTRUCTURE_BOOTSTRAP_FAULT": "Critical failure while initializing the platform environment or infrastructure configuration.",
+      "CRYPTOGRAPHIC_SIGNATURE_MISMATCH": "The provided cryptographic signature is invalid or does not match the verified payload.",
+      "PAYLOAD_TOO_LARGE": "The submitted payload size exceeds the maximum limit permitted by the infrastructure.",
+      "RATE_LIMIT_EXCEEDED": "The allowed request rate limit has been exceeded. Please wait before trying again.",
+      "CONFLICT_DUPLICATE_RESOURCE": "An equivalent record already exists or a uniqueness conflict occurred in storage."
     }
   },
   "core/telemetry": {
@@ -588,10 +615,10 @@
   },
   "engines/adversarial-simulation-engine": {
     "logs": {
-      "SIMULATION_STARTED": "Adversarial simulation started against apparatus: {target}",
+      "SIMULATION_STARTED": "Adversarial simulation started against schema: {target}",
       "SIMULATION_COMPLETED": "Security audit completed. Total vectors: {quantity}",
-      "BREACH_DETECTED": "🚨 BREACH DETECTED: Payload penetrated Zod aduana in {target}",
-      "DEFENSES_HELD": "🛡️ Nominal defenses in {target}. No attack vectors succeeded."
+      "BREACH_DETECTED": "BREACH DETECTED: Payload bypassed Zod validation in {target}",
+      "DEFENSES_HELD": "Nominal defenses in {target}. No attack vectors succeeded."
     },
     "threatLevels": {
       "CRITICAL_COLLAPSE": "CRITICAL COLLAPSE: Risk of code execution or massive PII leak.",
@@ -600,9 +627,9 @@
       "LOW_FRICTION": "LOW FRICTION: Unnecessary technical information exposed in error snapshots."
     },
     "audit": {
-      "reportHeadlineLiteral": "Forensic Audit Report - Floripa Dignidade Red Team",
+      "reportHeadlineLiteral": "Forensic Audit Report - Floripa Dignidade Security Analysis",
       "remediationPreambleLiteral": "To mitigate this vulnerability, the following action is recommended:",
-      "noVulnerabilitiesFoundLiteral": "The security swarm detected no breaches in the audited DNA contracts."
+      "noVulnerabilitiesFoundLiteral": "The security validation engine detected no breaches in the audited schema contracts."
     }
   },
   "engines/health-analysis": {
@@ -733,6 +760,7 @@
       "markAllAsReadActionLiteral": "Mark all as read",
       "unreadMessagesCountLiteral": "unread notifications",
       "replyActionLiteral": "Reply",
+      "directMessageHeadlineLiteral": "Direct Message",
       "presenceStates": {
         "ONLINE": "Online",
         "AWAY": "Away",
@@ -757,7 +785,8 @@
     "email": {
       "confirmationSubjectLiteral": "Confirm your subscription | Floripa Dignidade",
       "greetingLiteral": "Hello,",
-      "instructionLiteral": "You have requested to join our transparency network. Your sovereign verification code is:",
+      "instructionLiteral": "You have requested to join our transparency network. Confirm your subscription via the link below or use the verification code:",
+      "ctaButtonLiteral": "Confirm my subscription",
       "trackingFooterLiteral": "Forensic Tracking ID:"
     }
   },
@@ -768,7 +797,7 @@
       "ANOMALY_DETECTED": "Anomaly detected in evaluation behavior: possible automation blocked."
     },
     "errors": {
-      "REPUTATION_PULSE_ADN_CORRUPTO": "Evaluation DNA is invalid or contaminated.",
+      "REPUTATION_PULSE_ADN_CORRUPTO": "The evaluation payload structure is invalid or corrupted.",
       "COMMENTARY_TOO_SHORT": "The argumentative commentary must be at least 10 characters long.",
       "COMMENTARY_EXCEEDS_MAXIMUM_LENGTH": "The commentary exceeds the technical limit of 1000 characters."
     }

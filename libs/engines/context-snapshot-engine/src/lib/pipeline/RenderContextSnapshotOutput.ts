@@ -3,7 +3,7 @@
  * @section Context Snapshot Engine - Dual Output Renderer (Atom)
  * @description Ensambla la salida textual estructurada por las 4 capas (Capa 0 Cápsula
  * de Hidratación, Capa 1 Topología y Grafo, Capa 2 Esqueletos AST, Capa 3 Foco Completo)
- * más los comandos de expansión bajo demanda para hilos de IA.
+ * en formato Markdown o texto plano (`TEXT`), más los comandos de expansión bajo demanda.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  *
@@ -39,7 +39,7 @@ const renderFullSourcesSectionLiteral = (
   fullSourcesCollection: readonly IFullSourceCandidate[],
 ): string => {
   if (fullSourcesCollection.length === 0) {
-    return '_(Sin archivos de foco completo solicitados en este modo)_\n';
+    return '(Sin archivos de foco completo solicitados en este modo)\n';
   }
 
   return fullSourcesCollection
@@ -56,7 +56,7 @@ const renderSkeletonsSectionLiteral = (
   skeletonsCollection: readonly IAstExtractedFileSkeleton[],
 ): string => {
   if (skeletonsCollection.length === 0) {
-    return '_(Sin esqueletos AST adicionales en este modo)_\n';
+    return '(Sin esqueletos AST adicionales en este modo)\n';
   }
 
   return skeletonsCollection
@@ -68,15 +68,64 @@ const renderSkeletonsSectionLiteral = (
     .join('\n');
 };
 
+const renderPlainTextOutputAction = (
+  parametersSnapshot: IRenderContextSnapshotParameters,
+  objectiveTextLiteral: string,
+): string => {
+  const omittedHintLiteral =
+    parametersSnapshot.omittedPathsCollection.length > 0
+      ? `\nARCHIVOS OMITIDOS POR PRESUPUESTO (${parametersSnapshot.omittedPathsCollection.length})\n` +
+        parametersSnapshot.omittedPathsCollection
+          .slice(0, 30)
+          .map((pathLiteral) => `- pnpm context:snapshot --focus=${pathLiteral}`)
+          .join('\n')
+      : '';
+
+  return [
+    'HYDRATION & GRANULAR CONTEXT SNAPSHOT (OEDP-V18.1)',
+    '',
+    'CAPA 0 - CAPSULA DE HIDRATACION, BITACORA Y SALUD',
+    `Modo: ${parametersSnapshot.snapshotModeLiteral} | Formato: ${parametersSnapshot.outputFormatLiteral}`,
+    `Git: ${parametersSnapshot.gitBranchLiteral} @ ${parametersSnapshot.gitCommitShaLiteral} (Cambios activos: ${parametersSnapshot.dirtyFilesCollection.length})`,
+    `Objetivo Declarado: ${objectiveTextLiteral}`,
+    `Presupuesto de Tokens: ~${parametersSnapshot.totalEstimatedTokensQuantity} / ${parametersSnapshot.maximumTokenBudgetQuantity}`,
+    '',
+    'ULTIMAS SESIONES DE BITACORA VERBOSA',
+    parametersSnapshot.journalCapsuleTextLiteral,
+    '',
+    'PULSO EJECUTIVO DE REPORTES (reports/)',
+    parametersSnapshot.executiveReportsSummaryLiteral,
+    '',
+    'CAPA 1 - TOPOLOGIA Y GRAFO NX',
+    parametersSnapshot.topologyAndGraphTextLiteral,
+    '',
+    'CAPA 2 - ESQUELETO AST SEMANTICO (CUERPOS ELIDIDOS)',
+    renderSkeletonsSectionLiteral(parametersSnapshot.skeletonsCollection),
+    '',
+    'CAPA 3 - FOCO QUIRURGICO (CODIGO FUENTE COMPLETO)',
+    renderFullSourcesSectionLiteral(parametersSnapshot.fullSourcesCollection),
+    omittedHintLiteral,
+    '',
+    'PROTOCOLO DE EXPANSION BAJO DEMANDA PARA LA IA',
+    'Solicita el codigo integro de cualquier archivo elidido en Capa 2 con: pnpm context:snapshot --focus=<ruta-relativa>',
+  ].join('\n');
+};
+
 /**
- * Renderiza el payload final del snapshot en Markdown/Texto para IA o humanos.
+ * Renderiza el payload final del snapshot en Markdown o texto plano (`TEXT`).
+ *
+ * @param parametersSnapshot - Secciones consolidadas y métricas del snapshot.
+ * @returns {string} Salida serializada lista para consumo humano o IA.
  */
 export const RenderContextSnapshotOutput = (
   parametersSnapshot: IRenderContextSnapshotParameters,
 ): string => {
-  const objectiveLineLiteral = parametersSnapshot.sessionObjectiveLiteral
-    ? `- **Objetivo Declarado:** ${parametersSnapshot.sessionObjectiveLiteral}`
-    : '- **Objetivo Declarado:** Hidratación general / continuidad de sesión';
+  const objectiveTextLiteral =
+    parametersSnapshot.sessionObjectiveLiteral ?? 'Hidratación general / continuidad de sesión';
+
+  if (parametersSnapshot.outputFormatLiteral === 'TEXT') {
+    return renderPlainTextOutputAction(parametersSnapshot, objectiveTextLiteral);
+  }
 
   const omittedHintLiteral =
     parametersSnapshot.omittedPathsCollection.length > 0
@@ -93,7 +142,7 @@ export const RenderContextSnapshotOutput = (
     '## CAPA 0 — CÁPSULA DE HIDRATACIÓN, BITÁCORA Y SALUD',
     `- **Modo:** \`${parametersSnapshot.snapshotModeLiteral}\` | **Formato:** \`${parametersSnapshot.outputFormatLiteral}\``,
     `- **Git:** \`${parametersSnapshot.gitBranchLiteral}\` @ \`${parametersSnapshot.gitCommitShaLiteral}\` (Cambios activos: ${parametersSnapshot.dirtyFilesCollection.length})`,
-    objectiveLineLiteral,
+    `- **Objetivo Declarado:** ${objectiveTextLiteral}`,
     `- **Presupuesto de Tokens:** ~${parametersSnapshot.totalEstimatedTokensQuantity} / ${parametersSnapshot.maximumTokenBudgetQuantity}`,
     '',
     '### Últimas Sesiones de Bitácora Verbosa',

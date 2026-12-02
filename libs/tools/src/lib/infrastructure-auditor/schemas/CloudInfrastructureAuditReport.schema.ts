@@ -1,8 +1,9 @@
 /**
+ * @file libs/tools/src/lib/infrastructure-auditor/schemas/CloudInfrastructureAuditReport.schema.ts
  * @section Tools & Infrastructure - Cloud Infrastructure Audit Report Contract
  * @description Única Fuente de Verdad (SSOT) para el contrato de auditoría y validación
  * activa de credenciales e infraestructura cloud (Database Postgres, Supabase REST,
- * Supabase Storage S3, Resend, Meta WhatsApp y Hugging Face SLM).
+ * Supabase Storage S3, Resend, Meta WhatsApp, Google Gemini y Hugging Face Router).
  * Rige bajo la norma ISO/IEC 11179 (Nomenclatura Prosa) y la norma ISO/IEC 25010 (Calidad y Mantenibilidad).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First).
@@ -36,6 +37,7 @@ export const InfrastructureProviderIdentifierSchema = z
     'SUPABASE_REST_DATA_LAKE',
     'SUPABASE_STORAGE_S3_GATEWAY',
     'RESEND_TRANSACTIONAL_EMAIL',
+    'GOOGLE_GEMINI_COGNITIVE_INFERENCE',
     'HUGGING_FACE_COGNITIVE_INFERENCE',
     'META_WHATSAPP_COMMUNICATION_GATEWAY',
   ])

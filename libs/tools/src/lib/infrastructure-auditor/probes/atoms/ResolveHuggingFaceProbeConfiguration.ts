@@ -20,6 +20,7 @@ const CANONICAL_ROUTER_CHAT_COMPLETIONS_URL_LITERAL =
 const CANONICAL_DEFAULT_MODEL_IDENTIFIER_LITERAL = 'Qwen/Qwen2.5-7B-Instruct';
 const LEGACY_INFERENCE_DOMAIN_LITERAL = 'api-inference.huggingface.co';
 const CURRENT_ROUTER_TASK_PREFIX_LITERAL = 'router.huggingface.co/hf-inference';
+const TASK_API_MODELS_MARKER_LITERAL = '/hf-inference/models/';
 
 const HuggingFaceTokenFormatSchema = z.string().trim().startsWith('hf_').min(10);
 const HttpsEndpointUrlSchema = z
@@ -60,6 +61,24 @@ const normalizeEndpointUrlLiteral = (rawEndpointCandidate: string | undefined): 
     : trimmedUrlLiteral;
 };
 
+const extractTaskApiModelIdentifierAction = (
+  targetEndpointUrlLiteral: string,
+): string | undefined => {
+  const markerIndexNumeric = targetEndpointUrlLiteral.indexOf(TASK_API_MODELS_MARKER_LITERAL);
+  if (markerIndexNumeric === -1) {
+    return undefined;
+  }
+
+  const extractedModelLiteral = targetEndpointUrlLiteral
+    .slice(markerIndexNumeric + TASK_API_MODELS_MARKER_LITERAL.length)
+    .split(/[?#]/)[0]
+    ?.trim();
+
+  return extractedModelLiteral && extractedModelLiteral.length > 0
+    ? extractedModelLiteral
+    : undefined;
+};
+
 const resolveProtocolAndBody = (
   targetEndpointUrlLiteral: string,
   modelIdentifierLiteral: string,
@@ -67,7 +86,9 @@ const resolveProtocolAndBody = (
   readonly inferenceProtocolLiteral: THuggingFaceProbeProtocolLiteral;
   readonly serializedProbeBodyLiteral: string;
 } => {
-  const isTaskApiEndpointBoolean = targetEndpointUrlLiteral.includes('/hf-inference/models/');
+  const isTaskApiEndpointBoolean = targetEndpointUrlLiteral.includes(
+    TASK_API_MODELS_MARKER_LITERAL,
+  );
 
   if (isTaskApiEndpointBoolean) {
     return Object.freeze({
@@ -99,16 +120,17 @@ export const ResolveHuggingFaceProbeConfiguration = (
   environmentMetadataSnapshot: Readonly<Record<string, string | undefined>>,
 ): IHuggingFaceProbeConfigurationResolution => {
   const rawApiTokenCandidate = environmentMetadataSnapshot['HUGGING_FACE_API_TOKEN']?.trim() ?? '';
-  const rawModelIdentifierCandidate =
-    environmentMetadataSnapshot['HUGGING_FACE_MODEL_ID']?.trim() ?? '';
-  const modelIdentifierLiteral =
-    rawModelIdentifierCandidate.length > 0
-      ? rawModelIdentifierCandidate
-      : CANONICAL_DEFAULT_MODEL_IDENTIFIER_LITERAL;
-
   const targetEndpointUrlLiteral = normalizeEndpointUrlLiteral(
     environmentMetadataSnapshot['HUGGING_FACE_MODEL_URL'],
   );
+
+  const rawModelIdentifierCandidate =
+    environmentMetadataSnapshot['HUGGING_FACE_MODEL_ID']?.trim() ?? '';
+  const taskApiModelCandidate = extractTaskApiModelIdentifierAction(targetEndpointUrlLiteral);
+  const modelIdentifierLiteral =
+    rawModelIdentifierCandidate.length > 0
+      ? rawModelIdentifierCandidate
+      : (taskApiModelCandidate ?? CANONICAL_DEFAULT_MODEL_IDENTIFIER_LITERAL);
 
   const { inferenceProtocolLiteral, serializedProbeBodyLiteral } = resolveProtocolAndBody(
     targetEndpointUrlLiteral,

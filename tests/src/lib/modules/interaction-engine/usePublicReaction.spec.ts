@@ -26,7 +26,6 @@ import {
   NormalizeOptimisticImpactScore,
   ProcessPublicReactionTransaction,
   ReadPendingOfflineReactionsAction,
-  ReconcilePendingOfflineReactions,
   TransmitPublicReactionToCloud,
   usePublicReaction,
 } from '@floripa-dignidade/interaction-engine';
@@ -42,14 +41,20 @@ const SAMPLE_VERIFIED_IDENTITY: IUserIdentity = Object.freeze({
   organizationIdentifier: SAMPLE_ORGANIZATION_UUID,
   assignedAuthorityRoleLiteral: IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_REGISTERED,
   anonymizedPublicNameLiteral: 'CARLOS M.',
-  trustWeightScoreNumeric: 0.85,
-  identityTrustWeightScoreNumeric: 0.85,
   trustLevelLiteral: 'SILVER',
-  isIdentityLegallyVerifiedBoolean: true,
-  occurrenceTimestampISO: '2025-05-01T00:00:00.000Z',
+  identityTrustWeightScoreNumeric: 0.85,
+  contactPointMetadata: {
+    primaryEmailAddressLiteral: 'carlos.mendes@floripa-dignidade.org',
+    hasVerifiedEmailBoolean: true,
+    hasGivenPrivacyConsentBoolean: true,
+  },
+  lastIdentityMutationTimestampISO: '2025-05-01T00:00:00.000Z',
+  accountActivationTimestampISO: '2025-05-01T00:00:00.000Z',
 }) as unknown as IUserIdentity;
 
 describe('@floripa-dignidade/interaction-engine', () => {
+  const originalFetchDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
+
   beforeAll(() => {
     if (typeof globalThis.crypto?.subtle === 'undefined') {
       Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
@@ -68,8 +73,14 @@ describe('@floripa-dignidade/interaction-engine', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
     ClearOfflineReactionsQueueAction();
+  });
+
+  afterAll(() => {
+    jest.restoreAllMocks();
+    if (originalFetchDescriptor !== undefined) {
+      Object.defineProperty(globalThis, 'fetch', originalFetchDescriptor);
+    }
   });
 
   it('debe calcular pesos responsables ISO 20488, parametrizar territorio y normalizar al intervalo [0, 1]', async () => {
@@ -115,7 +126,11 @@ describe('@floripa-dignidade/interaction-engine', () => {
 
   it('debe aceptar endpoints relativos /api/... con cabecera X-Floripa-Correlation-ID, timeout y contener errores sin doble reporte', async () => {
     const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 202 });
-    Object.defineProperty(globalThis, 'fetch', { value: fetchMock, configurable: true });
+    Object.defineProperty(globalThis, 'fetch', {
+      value: fetchMock,
+      configurable: true,
+      writable: true,
+    });
 
     const flowResult = await ExecutePublicReactionFlow({
       targetEntityIdentifier: SAMPLE_ENTITY_UUID,
@@ -168,7 +183,11 @@ describe('@floripa-dignidade/interaction-engine', () => {
 
   it('debe persistir payloads en modo offline, evitar corrupción de caché [0..1] y reconciliar al recuperar red', async () => {
     const fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 202 });
-    Object.defineProperty(globalThis, 'fetch', { value: fetchMock, configurable: true });
+    Object.defineProperty(globalThis, 'fetch', {
+      value: fetchMock,
+      configurable: true,
+      writable: true,
+    });
 
     useGlobalStateStore.setState({ isNetworkOnlineBoolean: false });
 
@@ -207,9 +226,7 @@ describe('@floripa-dignidade/interaction-engine', () => {
     rerender();
 
     await act(async () => {
-      await ReconcilePendingOfflineReactions({
-        onItemReconciledAction: useGlobalStateStore.getState().MarkSuccessfulSyncAction,
-      });
+      await result.current.reconcileOfflineQueueAction();
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -219,7 +236,11 @@ describe('@floripa-dignidade/interaction-engine', () => {
 
   it('debe ejecutar rollback optimista cuando falla la transmisión en usePublicReaction', async () => {
     const fetchMock = jest.fn().mockRejectedValue(new Error('NETWORK_FAILURE'));
-    Object.defineProperty(globalThis, 'fetch', { value: fetchMock, configurable: true });
+    Object.defineProperty(globalThis, 'fetch', {
+      value: fetchMock,
+      configurable: true,
+      writable: true,
+    });
 
     const { result } = renderHook(() =>
       usePublicReaction(SAMPLE_ENTITY_UUID, 'https://api.floripa-dignidade.org/interactions'),

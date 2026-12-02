@@ -5,7 +5,8 @@
  * @section Observatory UI - Interactive Header & Safe CSV Exporter
  * @description Wrapper cliente que conecta `ObservatoryHeader` con una exportación CSV
  * real (UTF-8 con BOM, escape contra CSV Injection y documentos fiscales ya enmascarados
- * previamente en servidor bajo LGPD), emitiendo telemetría vía `EmitObservatoryExportTelemetry`.
+ * previamente en servidor bajo LGPD). La emisión de telemetría de exportación se delega
+ * al manejador interno de `ObservatoryHeader` para evitar señales duplicadas.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & LGPD).
  * Normas: ISO/IEC 11179, ISO/IEC 25010 y WCAG 2.2 AAA.
@@ -17,7 +18,6 @@
 import React, { useCallback } from 'react';
 
 import type { IObservatoryI18n } from '../../i18n/ObservatoryI18n.schema';
-import { EmitObservatoryExportTelemetry } from '../logic/EmitObservatoryExportTelemetry';
 import { ObservatoryHeader } from './ObservatoryHeader';
 
 export interface ISanitizedObservatoryExportRecord {
@@ -60,12 +60,6 @@ export const ObservatoryInteractiveHeader: React.FC<IObservatoryInteractiveHeade
   localeIdentifier,
 }) => {
   const handleExportCsvAction = useCallback(() => {
-    EmitObservatoryExportTelemetry({
-      exportTargetLabelLiteral: exportButtonLabelLiteral,
-      localeIdentifier,
-      recordsCountQuantity: sanitizedRecordsCollection.length,
-    });
-
     const headerRowLiteral = [
       csvColumns.organization,
       csvColumns.document,
@@ -98,18 +92,18 @@ export const ObservatoryInteractiveHeader: React.FC<IObservatoryInteractiveHeade
 
     const temporaryAnchor = document.createElement('a');
     temporaryAnchor.href = objectUrlLiteral;
-    temporaryAnchor.download = `floripa-dignidade-gastos-${new Date().toISOString().slice(0, 10)}.csv`;
+    temporaryAnchor.download = `floripa-dignidade-gastos-${localeIdentifier}-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(temporaryAnchor);
     temporaryAnchor.click();
     document.body.removeChild(temporaryAnchor);
     URL.revokeObjectURL(objectUrlLiteral);
-  }, [csvColumns, exportButtonLabelLiteral, localeIdentifier, sanitizedRecordsCollection]);
+  }, [csvColumns, localeIdentifier, sanitizedRecordsCollection]);
 
   return (
     <ObservatoryHeader
-      headlineTitleLiteral={headlineTitleLiteral}
-      subtitleDescriptionLiteral={subtitleDescriptionLiteral}
-      exportButtonLabelLiteral={exportButtonLabelLiteral}
+      titleLiteral={headlineTitleLiteral}
+      descriptionLiteral={subtitleDescriptionLiteral}
+      exportActionLabelLiteral={exportButtonLabelLiteral}
       onExportAction={handleExportCsvAction}
     />
   );

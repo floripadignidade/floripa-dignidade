@@ -50,6 +50,7 @@ out
 test-output
 .vercel
 .env*
+.cache
 
 
 .env

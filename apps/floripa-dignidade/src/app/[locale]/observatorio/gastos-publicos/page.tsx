@@ -18,6 +18,7 @@ import type { Metadata } from 'next';
 import {
   DEFAULT_LOCALE_IDENTIFIER,
   type IPublicExpenditure,
+  PublicExpenditureSchema,
   SupportedLocaleSchema,
 } from '@floripa-dignidade/contracts';
 import {
@@ -57,6 +58,12 @@ const SYNC_DEGRADED_OPERATION_CODE = OperationCodeSchema.parse(
   'OBSERVATORY_SYNC_DEGRADED_FALLBACK',
 );
 
+const certifyBaselineFiscalFallbackAction = (): readonly IPublicExpenditure[] =>
+  GetCertifiedBaselineFiscalRecords().flatMap((rawRecordCandidate) => {
+    const parsedRecordResult = PublicExpenditureSchema.safeParse(rawRecordCandidate);
+    return parsedRecordResult.success ? [parsedRecordResult.data] : [];
+  });
+
 export const generateMetadata = async ({
   params,
 }: IObservatoryPageProperties): Promise<Metadata> => {
@@ -90,10 +97,10 @@ export default async function PublicExpenditureObservatoryPage({
 
       try {
         fiscalRecordsCollection = await SyncMunicipalityExpenditure({
-          municipalityIdentifier: 'florianopolis',
+          municipalitySlugLiteral: 'florianopolis',
           periodRange: {
-            startMonthYearLiteral: '01/2026',
-            endMonthYearLiteral: '04/2026',
+            initialMonthYearLiteral: '01/2026',
+            finalMonthYearLiteral: '04/2026',
           },
           correlationIdentifier,
         });
@@ -114,15 +121,18 @@ export default async function PublicExpenditureObservatoryPage({
           }),
         });
 
-        fiscalRecordsCollection = GetCertifiedBaselineFiscalRecords();
+        fiscalRecordsCollection = certifyBaselineFiscalFallbackAction();
       }
 
       const maskedRowsCollection: readonly IExpenditureRowPresentationItem[] = await Promise.all(
         fiscalRecordsCollection.map(async (expenditureRecord) => {
-          const maskedDocumentLiteral = await MaskCitizenIdentity({
-            rawIdentityLiteral: expenditureRecord.taxIdentificationNumber,
-            maskingStrategyLiteral: 'BRAZILIAN_DOCUMENT',
-          });
+          const maskedDocumentLiteral = await MaskCitizenIdentity(
+            {
+              rawIdentityLiteral: expenditureRecord.providerMetadata.taxIdentificationNumber,
+              maskingStrategyLiteral: 'BRAZILIAN_DOCUMENT',
+            },
+            correlationIdentifier,
+          );
 
           return Object.freeze({
             expenditureRecord,
@@ -134,13 +144,16 @@ export default async function PublicExpenditureObservatoryPage({
       const sanitizedExportRecordsCollection: readonly ISanitizedObservatoryExportRecord[] =
         maskedRowsCollection.map(({ expenditureRecord, maskedDocumentLiteral }) =>
           Object.freeze({
-            organizationNameLiteral: expenditureRecord.beneficiaryNameLiteral,
+            organizationNameLiteral: expenditureRecord.providerMetadata.legalNameLiteral,
             maskedDocumentLiteral,
-            expenditureCategoryLiteral: expenditureRecord.expenditureCategoryLiteral,
-            territoryIdentifierLiteral: expenditureRecord.territoryIdentifierLiteral,
-            allocatedAmountNumeric: expenditureRecord.allocatedAmountNumeric,
-            anomalyScoreNumeric: expenditureRecord.anomalyScoreNumeric,
-            referencePeriodLiteral: expenditureRecord.occurrenceTimestampISO.slice(0, 7),
+            expenditureCategoryLiteral: expenditureRecord.functionalCategory.functionNameLiteral,
+            territoryIdentifierLiteral: expenditureRecord.targetTerritoryIdentifier,
+            allocatedAmountNumeric: expenditureRecord.totalExecutedAmountNumeric,
+            anomalyScoreNumeric: expenditureRecord.auditMetadata.lastAnomalyScoreNumeric,
+            referencePeriodLiteral: expenditureRecord.auditMetadata.extractionTimestampISO.slice(
+              0,
+              7,
+            ),
           }),
         );
 

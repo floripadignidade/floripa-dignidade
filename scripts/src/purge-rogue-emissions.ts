@@ -1,4 +1,5 @@
 /**
+ * @file scripts/src/purge-rogue-emissions.ts
  * @section Scripts - Rogue Emissions Purge Trigger
  * @description Punto de entrada CLI para la limpieza de artefactos de compilación
  * huérfanos (.js, .d.ts, .map, .tsbuildinfo). Soporta ejecución automatizada no-interactiva
@@ -24,7 +25,7 @@ import {
   type OperationCode,
 } from '@floripa-dignidade/telemetry';
 
-/* 2. Búnker de Herramientas Institucional */
+/* 2. Biblioteca de Herramientas Institucional */
 import { ExecutePurgeOrchestrator, ExecuteRecursiveEmissionsPurge } from '@floripa-dignidade/tools';
 
 /** Identificador técnico del disparador para el monitor de salud y telemetría forense. */
@@ -59,7 +60,7 @@ const executeTriggerAction = async (): Promise<void> => {
       const targetLibrariesDirectoryPathLiteral = resolve(process.cwd(), 'libs');
 
       console.warn(
-        '\n--- [ZENITH SENTRY]: PURGA NO-INTERACTIVA DE EMISIONES EN LIBS/ (CI/PREFLIGHT) ---',
+        '\n--- [MAINTENANCE_SENTRY]: PURGA NO-INTERACTIVA DE EMISIONES EN LIBS/ (CI/PREFLIGHT) ---',
       );
 
       if (existsSync(targetLibrariesDirectoryPathLiteral)) {
@@ -84,7 +85,7 @@ const executeTriggerAction = async (): Promise<void> => {
         },
       });
 
-      console.warn('--- [ZENITH SENTRY]: HIGIENE SOURCE-FIRST DE LIBS/ VERIFICADA ---\n');
+      console.warn('--- [MAINTENANCE_SENTRY]: HIGIENE SOURCE-FIRST DE LIBS/ VERIFICADA ---\n');
       process.exit(0);
     }
 

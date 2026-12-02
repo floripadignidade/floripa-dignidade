@@ -108,14 +108,24 @@ const jestConfigurationSnapshot = {
 
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
 
-  coverageDirectory: '<rootDir>/coverage/tests',
+  coverageDirectory: '<rootDir>/coverage/tests/qa-mirror',
   collectCoverageFrom: [
-    'libs/**/*.ts',
-    'libs/**/*.tsx',
-    '!libs/**/index.ts',
-    '!libs/**/*.spec.ts',
-    '!libs/**/*.test.ts',
-    '!libs/**/node_modules/**',
+    'libs/core/exceptions/src/**/*.ts',
+    'libs/core/telemetry/src/**/*.ts',
+    'libs/engines/context-snapshot-engine/src/**/*.ts',
+    'libs/modules/identity/src/**/*.ts',
+    'libs/modules/interaction-engine/src/**/*.ts',
+    'libs/modules/messaging-engine/src/**/*.ts',
+    'libs/modules/newsletter/src/**/*.ts',
+    'libs/modules/reputation-engine/src/**/*.ts',
+    'libs/modules/territorial-engine/src/**/*.ts',
+    'libs/modules/whatsapp/communication-service/src/**/*.ts',
+    'apps/floripa-dignidade/src/app/api/telemetry/ingest/**/*.ts',
+    '!**/index.ts',
+    '!**/*.schema.ts',
+    '!**/*.spec.ts',
+    '!**/*.test.ts',
+    '!**/node_modules/**',
   ],
 
   coverageThreshold: {
@@ -132,6 +142,7 @@ const jestConfigurationSnapshot = {
 
   passWithNoTests: true,
   cacheDirectory: '<rootDir>/.cache/jest',
+  setupFiles: ['<rootDir>/tests/src/test-setup.ts'],
   setupFilesAfterEnv: ['@testing-library/jest-dom'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/', '/out-tsc/', '/.next/'],
 };

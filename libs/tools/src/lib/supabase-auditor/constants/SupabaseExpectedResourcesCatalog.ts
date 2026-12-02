@@ -65,8 +65,7 @@ type TPublicTableSpecificationTuple = readonly [
 
 const MASTER_SQL_SOURCE_LITERAL = 'database/00_migration_master_schema.sql';
 const OPERATIONAL_SQL_SOURCE_LITERAL = 'database/02_ecosystem_operational_ledgers.sql';
-const CMS_APP_SOURCE_LITERAL = 'apps/content-manager-system';
-const CMS_CORE_SOURCE_LITERAL = 'payload-cms-core';
+const CMS_SCHEMA_SQL_SOURCE_LITERAL = 'database/03_payload_cms_schema.sql';
 
 const EXPECTED_PUBLIC_TABLES_TUPLES: readonly TPublicTableSpecificationTuple[] = [
   ['ecosystem_schema_migrations', 'OPERATIONAL_LEDGER', true, MASTER_SQL_SOURCE_LITERAL],
@@ -80,14 +79,16 @@ const EXPECTED_PUBLIC_TABLES_TUPLES: readonly TPublicTableSpecificationTuple[] =
   ['group_memberships_ledger', 'OPERATIONAL_LEDGER', true, OPERATIONAL_SQL_SOURCE_LITERAL],
   ['territorial_master_data', 'OPERATIONAL_LEDGER', true, OPERATIONAL_SQL_SOURCE_LITERAL],
   ['project_financial_ledger', 'OPERATIONAL_LEDGER', true, OPERATIONAL_SQL_SOURCE_LITERAL],
-  ['citizen_users', 'CMS_COLLECTION', false, CMS_APP_SOURCE_LITERAL],
-  ['organizations', 'CMS_COLLECTION', false, CMS_APP_SOURCE_LITERAL],
-  ['media_vault', 'CMS_COLLECTION', false, CMS_APP_SOURCE_LITERAL],
-  ['payload_locked_documents', 'CMS_INTERNAL', false, CMS_CORE_SOURCE_LITERAL],
-  ['payload_locked_documents_rels', 'CMS_INTERNAL', false, CMS_CORE_SOURCE_LITERAL],
-  ['payload_preferences', 'CMS_INTERNAL', false, CMS_CORE_SOURCE_LITERAL],
-  ['payload_preferences_rels', 'CMS_INTERNAL', false, CMS_CORE_SOURCE_LITERAL],
-  ['payload_migrations', 'CMS_INTERNAL', false, CMS_CORE_SOURCE_LITERAL],
+  ['citizen_users', 'CMS_COLLECTION', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['citizen_users_sessions', 'CMS_COLLECTION', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['organizations', 'CMS_COLLECTION', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['media_vault', 'CMS_COLLECTION', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['payload_kv', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['payload_locked_documents', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['payload_locked_documents_rels', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['payload_preferences', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['payload_preferences_rels', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['payload_migrations', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
 ];
 
 const RAW_EXPECTED_RESOURCES_CATALOG: IExpectedResourcesCatalog = {

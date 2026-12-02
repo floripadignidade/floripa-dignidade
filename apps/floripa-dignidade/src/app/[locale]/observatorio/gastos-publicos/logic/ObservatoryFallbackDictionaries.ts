@@ -20,7 +20,10 @@ import portugueseDictionaryJson from '../../i18n/pt-BR/observatory.json';
 
 const DEFAULT_BASE_LANGUAGE_LITERAL = DEFAULT_LOCALE_IDENTIFIER.split('-')[0] ?? 'pt';
 
-const FALLBACKS_BY_LANGUAGE_MAP = new ReadonlyMap<string, IObservatoryI18n>([
+const FALLBACKS_BY_LANGUAGE_MAP: ReadonlyMap<string, IObservatoryI18n> = new Map<
+  string,
+  IObservatoryI18n
+>([
   ['pt', ObservatoryI18nSchema.parse(portugueseDictionaryJson)],
   ['es', ObservatoryI18nSchema.parse(spanishDictionaryJson)],
   ['en', ObservatoryI18nSchema.parse(englishDictionaryJson)],

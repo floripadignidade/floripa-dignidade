@@ -1,6 +1,6 @@
 {
-  "generationTimestampISO": "2026-11-25T15:25:20.216Z",
-  "correlationIdentifier": "53b07ae2-bcd4-4de5-8028-d51eee0e0bcc",
+  "generationTimestampISO": "2026-12-02T01:32:31.676Z",
+  "correlationIdentifier": "a487846a-4a12-44bc-b75a-ef0f4cd4eef3",
   "sourceLocaleIdentifier": "pt-BR",
   "activeLocalesCollection": [
     "pt-BR",
@@ -331,7 +331,7 @@
         "es-ES",
         "en-US"
       ],
-      "siloFormatLiteral": "LEGACY_FLAT_FILE",
+      "siloFormatLiteral": "FOLDER_PER_LOCALE",
       "missingLocalesCollection": [],
       "parityViolationsCountQuantity": 0
     },

@@ -32,7 +32,7 @@ export interface ILanguageSwitcherProperties {
 
 const buildTargetLocalizedPathLiteral = (
   currentPathnameLiteral: string,
-  targetLocaleIdentifier: TSupportedLocale,
+  targetLocaleIdentifier: string,
 ): string => {
   const pathSegmentsCollection = currentPathnameLiteral.split('/').filter(Boolean);
   if (pathSegmentsCollection.length === 0) {
