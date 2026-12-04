@@ -680,6 +680,9 @@ importers:
       '@floripa-dignidade/exceptions':
         specifier: workspace:*
         version: link:../../core/exceptions
+      '@floripa-dignidade/shared-utility':
+        specifier: workspace:*
+        version: link:../../shared/utility
       '@floripa-dignidade/telemetry':
         specifier: workspace:*
         version: link:../../core/telemetry
@@ -935,6 +938,9 @@ importers:
 
   libs/shared/utility:
     dependencies:
+      '@floripa-dignidade/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
       '@floripa-dignidade/environment-validator':
         specifier: workspace:*
         version: link:../../core/environment-validator
