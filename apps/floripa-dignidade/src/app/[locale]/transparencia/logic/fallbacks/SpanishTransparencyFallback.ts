@@ -1,5 +1,3 @@
-// apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/SpanishTransparencyFallback.ts
-
 /**
  * @file apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/SpanishTransparencyFallback.ts
  * @section Transparency Gazette - Spanish In-Memory Fallback (Atom)
@@ -46,6 +44,8 @@ export const SPANISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
         summaryLiteral:
           'Relevamiento documental cruza contratos de la Passarela da Cidadania y cocinas solidarias con metas territoriales.',
         sourceReferenceLiteral: 'Portal de Transparencia PMF • Convenios 2026',
+        coverImageAltLiteral:
+          'Portada editorial institucional sobre auditoría de acogida y seguridad alimentaria en Florianópolis',
       },
     },
     statusLabels: {
@@ -91,6 +91,8 @@ export const SPANISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
               summaryLiteral:
                 'Equipos multiprofesionales refuerzan el seguimiento clínico sin exigir comprobante previo de domicilio fijo.',
               sourceReferenceLiteral: 'Boletín Técnico SMS • Atención Primaria',
+              coverImageAltLiteral:
+                'Portada editorial institucional sobre atención itinerante de salud y atención primaria',
             },
           ],
         },
@@ -108,6 +110,8 @@ export const SPANISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
               summaryLiteral:
                 'Indicadores territoriales recomiendan instalación prioritaria en corredores urbanos centrales.',
               sourceReferenceLiteral: 'Diagnóstico Territorial • Floripa Dignidade',
+              coverImageAltLiteral:
+                'Portada editorial institucional sobre puntos públicos de agua potable y saneamiento básico',
             },
           ],
         },

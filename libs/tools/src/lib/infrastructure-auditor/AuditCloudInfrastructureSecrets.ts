@@ -1,17 +1,13 @@
 /**
+ * @file libs/tools/src/lib/infrastructure-auditor/AuditCloudInfrastructureSecrets.ts
  * @section Tools & Infrastructure - Cloud Infrastructure Audit Orchestrator
- * @description Orquestador supremo encargado de ejecutar concurrentemente el enjambre
- * de sondas físicas de infraestructura (PostgreSQL, Supabase PostgREST, Supabase S3 Storage,
- * Resend Email, Google Gemini AI, Hugging Face Router y WhatsApp Meta Gateway).
- * Delega cálculos y persistencia en átomos especializados, certifica el contrato con Zod
- * y emite el reporte forense inmutable en 'reports/infrastructure/'.
+ * @description Orquestador encargado de ejecutar concurrentemente las sondas físicas
+ * de infraestructura (PostgreSQL, Supabase PostgREST, Supabase S3 Storage, Resend Email,
+ * proveedores cognitivos activos y Meta WhatsApp), consolidar métricas SRE y persistir el
+ * reporte inmutable bajo `ResolveWorkspaceRootDirectory()/reports/infrastructure/`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
- * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad) e ISO/IEC 27001 (Seguridad).
- * SANEADO Zenith:
- * 1. Erradicación de TS2552 mapeando explícitamente 'executionLatencyInMillisecondsQuantity: executionDurationInMillisecondsQuantity'.
- * 2. Preservación estricta de Rutas Limpias (Extensionless) para compatibilidad total con Turbopack.
- * 3. Inmutabilidad forzada y telemetría forense sincronizada con el contrato TelemetrySignalSchema.
+ * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad) e ISO/IEC 27001.
  *
  * @author Raz Podestá - MetaShark Tech
  * @license UNLICENSED
@@ -19,17 +15,27 @@
 
 import * as pathModule from 'node:path';
 
-/* 1. Infraestructura Core de Entorno y Telemetría */
 import { GatherEnvironmentMetadata } from '@floripa-dignidade/environment-validator';
 import {
   EmitTelemetrySignal,
   GenerateCorrelationIdentifier,
   type ModuleIdentifier,
+  ModuleIdentifierSchema,
   type OperationCode,
+  OperationCodeSchema,
+  ResolveCorrelationIdentifier,
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-/* 2. Contratos Centralizados de Auditoría (Clean Paths - Extensionless) */
+import { ResolveWorkspaceRootDirectory } from '../i18n-builder/constants/ResolveWorkspaceRootDirectory';
+import { AssembleCognitiveProbesQueue } from './atoms/AssembleCognitiveProbesQueue';
+import { CalculateInfrastructureAuditMetrics } from './atoms/CalculateInfrastructureAuditMetrics';
+import { PersistInfrastructureAuditReportToDisk } from './atoms/PersistInfrastructureAuditReportToDisk';
+import { AuditPostgresDatabaseProbe } from './probes/AuditPostgresDatabaseProbe';
+import { AuditResendEmailProbe } from './probes/AuditResendEmailProbe';
+import { AuditSupabaseRestProbe } from './probes/AuditSupabaseRestProbe';
+import { AuditSupabaseStorageS3Probe } from './probes/AuditSupabaseStorageS3Probe';
+import { AuditWhatsAppMetaGatewayProbe } from './probes/AuditWhatsAppMetaGatewayProbe';
 import {
   CloudInfrastructureAuditReportIdentifierSchema,
   CloudInfrastructureAuditReportSchema,
@@ -38,59 +44,55 @@ import {
   type TCloudInfrastructureAuditReportIdentifier,
 } from './schemas/CloudInfrastructureAuditReport.schema';
 
-/* 3. Enjambre Atómico de Sondas de Red (Clean Paths - Extensionless) */
-import { AuditPostgresDatabaseProbe } from './probes/AuditPostgresDatabaseProbe';
-import { AuditSupabaseRestProbe } from './probes/AuditSupabaseRestProbe';
-import { AuditSupabaseStorageS3Probe } from './probes/AuditSupabaseStorageS3Probe';
-import { AuditResendEmailProbe } from './probes/AuditResendEmailProbe';
-import { AuditWhatsAppMetaGatewayProbe } from './probes/AuditWhatsAppMetaGatewayProbe';
+const ORCHESTRATOR_MODULE_IDENTIFIER: ModuleIdentifier = ModuleIdentifierSchema.parse(
+  'CLOUD_INFRASTRUCTURE_AUDITOR_ORCHESTRATOR',
+);
 
-/* 4. Sub-átomos de Soporte y Lógica Pura (Swiss-Watch Swarm) */
-import { AssembleCognitiveProbesQueue } from './atoms/AssembleCognitiveProbesQueue';
-import { CalculateInfrastructureAuditMetrics } from './atoms/CalculateInfrastructureAuditMetrics';
-import { PersistInfrastructureAuditReportToDisk } from './atoms/PersistInfrastructureAuditReportToDisk';
+const AUDIT_EXECUTION_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'EXECUTE_FULL_CLOUD_INFRASTRUCTURE_AUDIT',
+);
 
-/** Identificador técnico del aparato para el monitor de salud y telemetría forense. */
-const ORCHESTRATOR_MODULE_IDENTIFIER =
-  'CLOUD_INFRASTRUCTURE_AUDITOR_ORCHESTRATOR' as ModuleIdentifier;
-
-const DEFAULT_REPORT_OUTPUT_DIRECTORY_PATH_LITERAL = pathModule.join(
-  process.cwd(),
-  'reports',
-  'infrastructure',
+const AUDIT_COMPLETED_OPERATION_CODE: OperationCode = OperationCodeSchema.parse(
+  'CLOUD_INFRASTRUCTURE_AUDIT_COMPLETED',
 );
 
 const DEFAULT_REPORT_FILE_NAME_LITERAL = 'infrastructure-secrets-audit-report.json';
 
+const resolveExecutionEnvironmentLiteral = (
+  rawEnvironmentLiteral: string | undefined,
+): 'production' | 'test' | 'development' => {
+  if (rawEnvironmentLiteral === 'production') {
+    return 'production';
+  }
+  return rawEnvironmentLiteral === 'test' ? 'test' : 'development';
+};
+
 /**
  * Ejecuta la auditoría integral de todos los secretos e infraestructura externa del monorepo.
  *
- * @param customOutputDirectoryPathLiteral - Ruta de almacenamiento opcional para sobreescritura en CI/CD.
- * @param correlationIdentifierFallback - Identificador de correlación para la traza forense.
- * @returns {Promise<ICloudInfrastructureAuditReport>} Reporte maestro de auditoría certificado e inmutable.
+ * @param customOutputDirectoryPathLiteral - Ruta opcional para sobreescritura en CI/CD.
+ * @param correlationIdentifierFallback - Identificador de correlación para trazabilidad SRE.
+ * @returns {Promise<ICloudInfrastructureAuditReport>} Reporte maestro certificado e inmutable.
  */
 export const AuditCloudInfrastructureSecrets = async (
   customOutputDirectoryPathLiteral?: string,
-  correlationIdentifierFallback: string = GenerateCorrelationIdentifier(),
+  correlationIdentifierFallback?: string,
 ): Promise<ICloudInfrastructureAuditReport> => {
-  const correlationIdentifier = correlationIdentifierFallback;
+  const correlationIdentifier = ResolveCorrelationIdentifier(correlationIdentifierFallback);
   const executionStartTimestampNumeric = performance.now();
   const auditTimestampISO = new Date().toISOString();
 
   return await TraceExecutionTime(
     ORCHESTRATOR_MODULE_IDENTIFIER,
-    'EXECUTE_FULL_CLOUD_INFRASTRUCTURE_AUDIT' as OperationCode,
+    AUDIT_EXECUTION_OPERATION_CODE,
     correlationIdentifier,
     async (): Promise<ICloudInfrastructureAuditReport> => {
-      const environmentMetadataSnapshot = GatherEnvironmentMetadata();
-
-      // 1. ENSAMBLAJE DE LA COLA ELÁSTICA DE SONDAS DE IA
+      const environmentMetadataSnapshot = GatherEnvironmentMetadata(correlationIdentifier);
       const cognitiveProbesQueueCollection = AssembleCognitiveProbesQueue(
         environmentMetadataSnapshot,
         correlationIdentifier,
       );
 
-      // 2. DISPACHO CONCURRENTE DEL ENJAMBRE DE SONDAS (Parallel I/O)
       const probesResultsCollection: IIndividualProviderAuditSnapshot[] = await Promise.all([
         AuditPostgresDatabaseProbe(correlationIdentifier),
         AuditSupabaseRestProbe(correlationIdentifier),
@@ -103,20 +105,12 @@ export const AuditCloudInfrastructureSecrets = async (
       const executionDurationInMillisecondsQuantity = Math.round(
         performance.now() - executionStartTimestampNumeric,
       );
-
-      // 3. CÁLCULO ATÓMICO DE MÉTRICAS SRE
       const calculatedMetricsSnapshot =
         CalculateInfrastructureAuditMetrics(probesResultsCollection);
+      const executionEnvironmentLiteral = resolveExecutionEnvironmentLiteral(
+        environmentMetadataSnapshot['NODE_ENV'],
+      );
 
-      const rawEnvironmentLiteral = environmentMetadataSnapshot['NODE_ENV'] ?? 'development';
-      const executionEnvironmentLiteral =
-        rawEnvironmentLiteral === 'production'
-          ? 'production'
-          : rawEnvironmentLiteral === 'test'
-            ? 'test'
-            : 'development';
-
-      // 4. CONSTRUCCIÓN Y VALIDACIÓN DEL REPORTE MAESTRO (SSOT Zod)
       const validatedAuditReportSnapshot = CloudInfrastructureAuditReportSchema.parse({
         reportIdentifier: CloudInfrastructureAuditReportIdentifierSchema.parse(
           GenerateCorrelationIdentifier(),
@@ -129,9 +123,9 @@ export const AuditCloudInfrastructureSecrets = async (
         executionEnvironmentLiteral,
       });
 
-      // 5. PERSISTENCIA FÍSICA EN DISCO (Delegación Atómica)
       const targetDirectoryPathLiteral =
-        customOutputDirectoryPathLiteral ?? DEFAULT_REPORT_OUTPUT_DIRECTORY_PATH_LITERAL;
+        customOutputDirectoryPathLiteral ??
+        pathModule.join(ResolveWorkspaceRootDirectory(), 'reports', 'infrastructure');
 
       const persistedReportFilePathLiteral = await PersistInfrastructureAuditReportToDisk(
         targetDirectoryPathLiteral,
@@ -139,14 +133,13 @@ export const AuditCloudInfrastructureSecrets = async (
         validatedAuditReportSnapshot,
       );
 
-      // 6. EMISIÓN DE TELEMETRÍA GLOBAL SRE (Fix TS2552)
       void EmitTelemetrySignal({
         occurrenceTimestampISO: new Date().toISOString(),
         severityLevelLiteral: calculatedMetricsSnapshot.isInfrastructureFullyOperationalBoolean
           ? 'INFO'
           : 'CRITICAL',
         moduleIdentifierLiteral: ORCHESTRATOR_MODULE_IDENTIFIER,
-        operationCodeLiteral: 'CLOUD_INFRASTRUCTURE_AUDIT_COMPLETED' as OperationCode,
+        operationCodeLiteral: AUDIT_COMPLETED_OPERATION_CODE,
         correlationIdentifier,
         messageContentLiteral: `Auditoría física completada. Veredicto: [${
           calculatedMetricsSnapshot.isInfrastructureFullyOperationalBoolean
@@ -155,10 +148,10 @@ export const AuditCloudInfrastructureSecrets = async (
         }]. Reporte en: ${persistedReportFilePathLiteral}`,
         executionLatencyInMillisecondsQuantity: executionDurationInMillisecondsQuantity,
         semanticIntentTag: 'INFRASTRUCTURE_AUDIT_CONSOLIDATION',
-        contextMetadataSnapshot: {
+        contextMetadataSnapshot: Object.freeze({
           ...calculatedMetricsSnapshot,
           persistedReportFilePathLiteral,
-        },
+        }),
       });
 
       return validatedAuditReportSnapshot;

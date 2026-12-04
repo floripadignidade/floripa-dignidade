@@ -1,8 +1,8 @@
 {
-  "reportIdentifier": "06ee876c-27a6-4b67-95ce-fa68299a8459",
-  "auditTimestampISO": "2026-12-02T01:15:17.072Z",
-  "correlationIdentifier": "0e70b9d0-13c6-4e6e-8e8a-1e53bd04cdef",
-  "executionDurationInMillisecondsQuantity": 1352,
+  "reportIdentifier": "d49a2c79-e809-4ae2-a8cc-3c0f93a3c686",
+  "auditTimestampISO": "2026-12-03T18:38:03.871Z",
+  "correlationIdentifier": "3efdf2f6-bf85-438b-a672-501233c3c003",
+  "executionDurationInMillisecondsQuantity": 1624,
   "targetDatabaseNameLiteral": "postgres",
   "discoveredSchemasCollection": [
     "auth",
@@ -42,6 +42,292 @@
     }
   ],
   "tablesAuditCollection": [
+    {
+      "schemaNameLiteral": "public",
+      "tableNameLiteral": "citizen_auth_credentials",
+      "estimatedRowCountNumeric": 0,
+      "isRowLevelSecurityEnabledBoolean": true,
+      "isRowLevelSecurityForcedBoolean": false,
+      "columnsCollection": [
+        {
+          "columnNameLiteral": "citizen_id",
+          "dataTypeLiteral": "uuid",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": null
+        },
+        {
+          "columnNameLiteral": "locked_until_timestamp_iso",
+          "dataTypeLiteral": "timestamptz",
+          "isNullableBoolean": true,
+          "defaultValueLiteral": null
+        },
+        {
+          "columnNameLiteral": "updated_at",
+          "dataTypeLiteral": "timestamptz",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": "now()"
+        },
+        {
+          "columnNameLiteral": "failed_login_attempts_count",
+          "dataTypeLiteral": "int4",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": "0"
+        },
+        {
+          "columnNameLiteral": "hash_algorithm_literal",
+          "dataTypeLiteral": "varchar",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": "'PBKDF2_SHA256'::character varying"
+        },
+        {
+          "columnNameLiteral": "password_salt_literal",
+          "dataTypeLiteral": "varchar",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": null
+        },
+        {
+          "columnNameLiteral": "password_hash_literal",
+          "dataTypeLiteral": "varchar",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": null
+        }
+      ],
+      "constraintsCollection": [
+        {
+          "constraintNameLiteral": "2200_25837_1_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25837_3_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25837_4_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25837_5_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25837_6_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25837_7_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "chk_citizen_auth_failed_attempts_non_negative",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "chk_citizen_auth_hash_algorithm_valid",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "citizen_auth_credentials_pkey",
+          "constraintTypeLiteral": "PRIMARY KEY"
+        },
+        {
+          "constraintNameLiteral": "fk_citizen_auth_credentials_citizen",
+          "constraintTypeLiteral": "FOREIGN KEY"
+        }
+      ],
+      "indexesCollection": [
+        {
+          "indexNameLiteral": "citizen_auth_credentials_pkey",
+          "isUniqueBoolean": true,
+          "isPrimaryBoolean": true,
+          "indexDefinitionLiteral": "CREATE UNIQUE INDEX citizen_auth_credentials_pkey ON public.citizen_auth_credentials USING btree (citizen_id)"
+        },
+        {
+          "indexNameLiteral": "idx_citizen_auth_credentials_locked_until",
+          "isUniqueBoolean": false,
+          "isPrimaryBoolean": false,
+          "indexDefinitionLiteral": "CREATE INDEX idx_citizen_auth_credentials_locked_until ON public.citizen_auth_credentials USING btree (locked_until_timestamp_iso) WHERE (locked_until_timestamp_iso IS NOT NULL)"
+        }
+      ],
+      "policiesCollection": [
+        {
+          "policyNameLiteral": "Service_Role_Full_Access_Citizen_Auth_Credentials",
+          "commandLiteral": "ALL",
+          "permissiveModeLiteral": "PERMISSIVE",
+          "rolesCollection": [
+            "service_role"
+          ],
+          "usingExpressionLiteral": "true",
+          "withCheckExpressionLiteral": "true"
+        }
+      ],
+      "roleGrantsCollection": [
+        {
+          "granteeRoleLiteral": "postgres",
+          "privilegesCollection": [
+            "DELETE",
+            "INSERT",
+            "REFERENCES",
+            "SELECT",
+            "TRIGGER",
+            "TRUNCATE",
+            "UPDATE"
+          ]
+        },
+        {
+          "granteeRoleLiteral": "service_role",
+          "privilegesCollection": [
+            "DELETE",
+            "INSERT",
+            "REFERENCES",
+            "SELECT",
+            "TRIGGER",
+            "TRUNCATE",
+            "UPDATE"
+          ]
+        }
+      ]
+    },
+    {
+      "schemaNameLiteral": "public",
+      "tableNameLiteral": "citizen_federated_identities",
+      "estimatedRowCountNumeric": 0,
+      "isRowLevelSecurityEnabledBoolean": true,
+      "isRowLevelSecurityForcedBoolean": false,
+      "columnsCollection": [
+        {
+          "columnNameLiteral": "id",
+          "dataTypeLiteral": "uuid",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": "gen_random_uuid()"
+        },
+        {
+          "columnNameLiteral": "citizen_id",
+          "dataTypeLiteral": "uuid",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": null
+        },
+        {
+          "columnNameLiteral": "linked_at",
+          "dataTypeLiteral": "timestamptz",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": "now()"
+        },
+        {
+          "columnNameLiteral": "provider_identifier",
+          "dataTypeLiteral": "varchar",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": null
+        },
+        {
+          "columnNameLiteral": "provider_subject_identifier",
+          "dataTypeLiteral": "varchar",
+          "isNullableBoolean": false,
+          "defaultValueLiteral": null
+        },
+        {
+          "columnNameLiteral": "provider_email_literal",
+          "dataTypeLiteral": "varchar",
+          "isNullableBoolean": true,
+          "defaultValueLiteral": null
+        }
+      ],
+      "constraintsCollection": [
+        {
+          "constraintNameLiteral": "2200_25856_1_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25856_2_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25856_3_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25856_4_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "2200_25856_5_not_null",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "chk_citizen_federated_provider_valid",
+          "constraintTypeLiteral": "CHECK"
+        },
+        {
+          "constraintNameLiteral": "citizen_federated_identities_pkey",
+          "constraintTypeLiteral": "PRIMARY KEY"
+        },
+        {
+          "constraintNameLiteral": "fk_citizen_federated_identities_citizen",
+          "constraintTypeLiteral": "FOREIGN KEY"
+        },
+        {
+          "constraintNameLiteral": "uq_citizen_federated_provider_subject",
+          "constraintTypeLiteral": "UNIQUE"
+        }
+      ],
+      "indexesCollection": [
+        {
+          "indexNameLiteral": "citizen_federated_identities_pkey",
+          "isUniqueBoolean": true,
+          "isPrimaryBoolean": true,
+          "indexDefinitionLiteral": "CREATE UNIQUE INDEX citizen_federated_identities_pkey ON public.citizen_federated_identities USING btree (id)"
+        },
+        {
+          "indexNameLiteral": "idx_citizen_federated_identities_citizen_id",
+          "isUniqueBoolean": false,
+          "isPrimaryBoolean": false,
+          "indexDefinitionLiteral": "CREATE INDEX idx_citizen_federated_identities_citizen_id ON public.citizen_federated_identities USING btree (citizen_id)"
+        },
+        {
+          "indexNameLiteral": "uq_citizen_federated_provider_subject",
+          "isUniqueBoolean": true,
+          "isPrimaryBoolean": false,
+          "indexDefinitionLiteral": "CREATE UNIQUE INDEX uq_citizen_federated_provider_subject ON public.citizen_federated_identities USING btree (provider_identifier, provider_subject_identifier)"
+        }
+      ],
+      "policiesCollection": [
+        {
+          "policyNameLiteral": "Service_Role_Full_Access_Citizen_Federated_Identities",
+          "commandLiteral": "ALL",
+          "permissiveModeLiteral": "PERMISSIVE",
+          "rolesCollection": [
+            "service_role"
+          ],
+          "usingExpressionLiteral": "true",
+          "withCheckExpressionLiteral": "true"
+        }
+      ],
+      "roleGrantsCollection": [
+        {
+          "granteeRoleLiteral": "postgres",
+          "privilegesCollection": [
+            "DELETE",
+            "INSERT",
+            "REFERENCES",
+            "SELECT",
+            "TRIGGER",
+            "TRUNCATE",
+            "UPDATE"
+          ]
+        },
+        {
+          "granteeRoleLiteral": "service_role",
+          "privilegesCollection": [
+            "DELETE",
+            "INSERT",
+            "REFERENCES",
+            "SELECT",
+            "TRIGGER",
+            "TRUNCATE",
+            "UPDATE"
+          ]
+        }
+      ]
+    },
     {
       "schemaNameLiteral": "public",
       "tableNameLiteral": "citizen_identities_ledger",
@@ -3569,12 +3855,27 @@
   "databaseFunctionsCollection": [
     {
       "schemaNameLiteral": "public",
+      "functionNameLiteral": "fn_update_citizen_credentials_timestamp",
+      "securityModeLiteral": "SECURITY_INVOKER",
+      "returnTypeLiteral": "trigger"
+    },
+    {
+      "schemaNameLiteral": "public",
       "functionNameLiteral": "fn_update_citizen_mutation_timestamp",
       "securityModeLiteral": "SECURITY_INVOKER",
       "returnTypeLiteral": "trigger"
     }
   ],
   "databaseTriggersCollection": [
+    {
+      "schemaNameLiteral": "public",
+      "tableNameLiteral": "citizen_auth_credentials",
+      "triggerNameLiteral": "trg_citizen_auth_credentials_update_timestamp",
+      "timingLiteral": "BEFORE",
+      "eventsCollection": [
+        "UPDATE"
+      ]
+    },
     {
       "schemaNameLiteral": "public",
       "tableNameLiteral": "citizen_identities_ledger",

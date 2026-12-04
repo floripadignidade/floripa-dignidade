@@ -1,0 +1,54 @@
+{
+  "common": {
+    "activeIdentityLabelLiteral": "Identidade Ativa",
+    "assignedRoleLabelLiteral": "Perfil Institucional",
+    "trustScoreLabelLiteral": "Índice de Confiança",
+    "remainingTimeLabelLiteral": "Vigência da Sessão",
+    "hoursUnitLiteral": "h",
+    "daysUnitLiteral": "d",
+    "minutesUnitLiteral": "min",
+    "logoutButtonLabelLiteral": "Encerrar Sessão",
+    "logoutProcessingLabelLiteral": "Encerrando...",
+    "logoutAriaLabelLiteral": "Encerrar sessão cidadã atual",
+    "observatoryShortcutLabelLiteral": "Abrir Observatório",
+    "correlationTraceLabelLiteral": "Rastro SRE"
+  },
+  "tiers": {
+    "citizenProfile": {
+      "badgeLabelLiteral": "Painel do Cidadão",
+      "headlineTitleLiteral": "Meu Perfil Cívico",
+      "subtitleDescriptionLiteral": "Acompanhe seu nível de confiança institucional, exportações fiscais e canais de participação em Florianópolis.",
+      "primaryActionLabelLiteral": "Explorar Observatório",
+      "secondaryActionLabelLiteral": "Canal de Denúncia",
+      "seoTitleLiteral": "Meu Perfil Cívico",
+      "seoDescriptionLiteral": "Área autenticada do cidadão no ecossistema Floripa Dignidade."
+    },
+    "organizationManagement": {
+      "badgeLabelLiteral": "Gestão Institucional",
+      "headlineTitleLiteral": "Painel da Organização",
+      "subtitleDescriptionLiteral": "Gerencie indicadores territoriais, prestação de contas MROSC e operações da organização vinculada.",
+      "primaryActionLabelLiteral": "Auditar Gastos Públicos",
+      "secondaryActionLabelLiteral": "Periódico de Transparência",
+      "seoTitleLiteral": "Painel da Organização",
+      "seoDescriptionLiteral": "Console operacional para organizações e gestores locais."
+    },
+    "platformAdministration": {
+      "badgeLabelLiteral": "Administração Global",
+      "headlineTitleLiteral": "Console da Plataforma",
+      "subtitleDescriptionLiteral": "Coordenação operacional centralizada do ecossistema cívico e políticas de governança.",
+      "primaryActionLabelLiteral": "Observatório Fiscal",
+      "secondaryActionLabelLiteral": "Sala de Imprensa",
+      "seoTitleLiteral": "Administração da Plataforma",
+      "seoDescriptionLiteral": "Console restrito de governança global da plataforma."
+    },
+    "infrastructureAudit": {
+      "badgeLabelLiteral": "Auditoria SRE & Segurança",
+      "headlineTitleLiteral": "Console de Auditoria",
+      "subtitleDescriptionLiteral": "Supervisão técnica de integridade criptográfica, conformidade LGPD e observabilidade em nuvem.",
+      "primaryActionLabelLiteral": "Observatório Completo",
+      "secondaryActionLabelLiteral": "Transparência Ativa",
+      "seoTitleLiteral": "Console de Auditoria SRE",
+      "seoDescriptionLiteral": "Console restrito para auditores administrativos de infraestrutura."
+    }
+  }
+}

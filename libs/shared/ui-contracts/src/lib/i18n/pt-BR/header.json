@@ -9,6 +9,7 @@
     "donateCallToAction": "Apoiar Causa",
     "searchPlaceholder": "Buscar no observatório...",
     "mobileMenuToggle": "Alternar menu",
-    "reportEmergencyLabel": "Denúncia Urgente"
+    "reportEmergencyLabel": "Denúncia Urgente",
+    "authModalTriggerLabel": "Entrar / Unir-se"
   }
 }

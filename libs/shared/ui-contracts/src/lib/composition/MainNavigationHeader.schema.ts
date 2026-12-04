@@ -1,5 +1,5 @@
 /**
- * @file MainNavigationHeader.schema.ts
+ * @file libs/shared/ui-contracts/src/lib/composition/MainNavigationHeader.schema.ts
  * @section Shared UI Contracts - Main Navigation Header Contracts
  * @description Contratos inmutables para el diccionario (`header.json`) y propiedades
  * de entrada del organismo `GlobalMainNavigationHeader`.
@@ -40,6 +40,9 @@ export const MainNavigationHeaderI18nSchema = z
         reportEmergencyLabel: z
           .string()
           .describe('Texto de acción rápida para reporte urgente de derechos humanos.'),
+        authModalTriggerLabel: z
+          .string()
+          .describe('Texto del disparador para iniciar sesión o unirse al portal.'),
       })
       .readonly()
       .describe('Colección inmutable de etiquetas para controles de acción del encabezado.'),

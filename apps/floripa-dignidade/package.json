@@ -11,6 +11,7 @@
     "@floripa-dignidade/data-ingestion-engine": "workspace:*",
     "@floripa-dignidade/environment-validator": "workspace:*",
     "@floripa-dignidade/exceptions": "workspace:*",
+    "@floripa-dignidade/health-analysis-engine": "workspace:*",
     "@floripa-dignidade/identity": "workspace:*",
     "@floripa-dignidade/messaging-engine": "workspace:*",
     "@floripa-dignidade/newsletter": "workspace:*",

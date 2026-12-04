@@ -2,7 +2,9 @@
  * @file libs/contracts/src/lib/identity/schemas/IdentityAuthorityAudit.schema.ts
  * @section User Management & Identity - Authority Integrity Contracts
  * @description Define los contratos inmutables de entrada, proveedor de autenticación
- * y resultado para el cálculo bayesiano de autoridad institucional.
+ * y resultado para el cálculo bayesiano de autoridad institucional. Ampliado para
+ * soportar federación social y cívica (`GOOGLE`, `APPLE`, `FACEBOOK`, `GOV_BR_OIDC`,
+ * `LOCAL_CREDENTIAL`) preservando compatibilidad retroactiva.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Técnica) e ISO/IEC 25010 (Confiabilidad y Seguridad).
@@ -20,8 +22,15 @@ import { IdentityIdentifierSchema } from './IdentityIdentifiers.schema';
  * @description Proveedores de autenticación federada o interna autorizados en la plataforma.
  */
 export const SocialIdentityProviderSchema = z
-  .enum(['GOOGLE_IDENTITY', 'APPLE_ID', 'INTERNAL_INFRASTRUCTURE'])
-  .describe('Identificador técnico de proveedor de autenticación federada o interna.');
+  .enum([
+    'GOOGLE_IDENTITY',
+    'APPLE_ID',
+    'FACEBOOK_IDENTITY',
+    'GOV_BR_OIDC',
+    'LOCAL_CREDENTIAL',
+    'INTERNAL_INFRASTRUCTURE',
+  ])
+  .describe('Identificador técnico de proveedor de autenticación federada, cívica o interna.');
 
 export type SocialIdentityProvider = z.infer<typeof SocialIdentityProviderSchema>;
 

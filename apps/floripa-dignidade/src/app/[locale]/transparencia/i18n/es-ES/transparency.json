@@ -30,7 +30,9 @@
         "publishedDateIsoLiteral": "2026-11-12",
         "sourceReferenceLiteral": "Portal de Transparencia PMF • Convenios 2026",
         "verificationStatusLiteral": "VERIFIED_AUDIT",
-        "targetActionPathLiteral": "/observatorio/gastos-publicos"
+        "targetActionPathLiteral": "/observatorio/gastos-publicos",
+        "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+        "coverImageAltLiteral": "Portada editorial institucional sobre auditoría de acogida y seguridad alimentaria en Florianópolis"
       },
       {
         "articleIdentifier": "sau-consultorio-rua-2026",
@@ -41,7 +43,9 @@
         "publishedDateIsoLiteral": "2026-11-09",
         "sourceReferenceLiteral": "Boletín Técnico SMS • Atención Primaria",
         "verificationStatusLiteral": "VERIFIED_AUDIT",
-        "targetActionPathLiteral": "/observatorio/gastos-publicos"
+        "targetActionPathLiteral": "/observatorio/gastos-publicos",
+        "coverImageUrlLiteral": "/editorial/hero-consultorio-rua-2026.webp",
+        "coverImageAltLiteral": "Portada editorial institucional sobre atención itinerante de salud y atención primaria"
       },
       {
         "articleIdentifier": "inf-agua-pontos-criticos-2026",
@@ -52,7 +56,9 @@
         "publishedDateIsoLiteral": "2026-11-02",
         "sourceReferenceLiteral": "Diagnóstico Territorial • Floripa Dignidade",
         "verificationStatusLiteral": "CRITICAL_ALERT",
-        "targetActionPathLiteral": "/denuncia"
+        "targetActionPathLiteral": "/denuncia",
+        "coverImageUrlLiteral": "/editorial/hero-agua-saneamento-2026.webp",
+        "coverImageAltLiteral": "Portada editorial institucional sobre puntos públicos de agua potable y saneamiento básico"
       }
     ]
   },
@@ -74,7 +80,9 @@
       "publishedDateIsoLiteral": "2026-11-12",
       "sourceReferenceLiteral": "Portal de Transparencia PMF • Convenios 2026",
       "verificationStatusLiteral": "VERIFIED_AUDIT",
-      "targetActionPathLiteral": "/observatorio/gastos-publicos"
+      "targetActionPathLiteral": "/observatorio/gastos-publicos",
+      "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+      "coverImageAltLiteral": "Portada editorial institucional sobre auditoría de acogida y seguridad alimentaria en Florianópolis"
     }
   },
   "statusLabels": {

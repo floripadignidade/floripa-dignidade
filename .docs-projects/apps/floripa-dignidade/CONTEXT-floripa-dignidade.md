@@ -4,13 +4,14 @@
 **Rol en el Ecosistema:** Aplicación Web Ciudadana, SEO Público y Gateways Edge/Node.js  
 **Estándar:** OEDP-V18.1 / ADR 0028 / ADR 0029 / ADR 0030 / ADR 0031 / ADR 0032 / ADR 0034 / ADR
 0035  
-**Última Reconciliación:** `2026-12-01` (Cierre de Ola 6.1 — Lote A y Lote B)
+**Última Reconciliación:** `2026-12-03` (Cierre OLA B — Nivelación de Complejidad y Tipado BCP 47 en
+Gateways OAuth y Hero GPU)
 
 ---
 
 ## 1. Encabezado y Metadatos
 
-- **Ubicación física:** `apps/floripa-dignidade/`
+- **Ruta real en el monorepo:** `apps/floripa-dignidade`
 - **Etiquetas Nx:** `scope:app`, `type:app`, `platform:web`
 - **Tecnologías núcleo:** Next.js `~16.1.7` (App Router + `proxy.ts`), React `^19.0.0`, Tailwind CSS
   `^3.4.3`, Zod `^3.25.76`
@@ -23,114 +24,83 @@
 
 ### Qué SÍ hace
 
-- Orquesta la experiencia ciudadana multi-idioma (`pt-BR`, `es-ES`, `en-US`) en `/[locale]`,
-  `/identidad`, `/transparencia`, `/prensa`, `/denuncia`, `/observatorio/gastos-publicos`,
-  `/newsletter/{welcome,invalid-token}`, `/error` y `/unauthorized`.
-- Protege el perímetro mediante `proxy.ts` (`GlobalRequestOrchestrator`) propagando
-  `x-floripa-active-locale` hacia `RootLayout` (`<html lang>` y `dir` dinámicos),
-  `instrumentation.ts` (_Fail-Fast_) y `GlobalSecurityHeaders.json`.
-- Expone `7` Route Handlers seguros (`POST /api/analytics/events`, `POST /api/telemetry/ingest`,
-  `POST /api/presence/sync`, `GET /api/search`, `POST /api/newsletter/subscribe`,
-  `GET /api/newsletter/confirm`, `GET/POST /api/whatsapp/webhook`).
+- Orquesta la experiencia ciudadana multi-idioma (`pt-BR`, `es-ES`, `en-US`) en rutas públicas y
+  cuatro paneles protegidos por rol (`/perfil`, `/gestion`, `/administracion`, `/auditoria`).
+- Aplica matriz diferenciada en `/observatorio/gastos-publicos`: indicadores agregados abiertos al
+  público general y desglose nominal + exportación CSV restringidos a identidades verificadas, con
+  filtros multi-criterio, gráficos SVG accesibles e insignia cognitiva IA (`BrainOrchestrator`).
+- Renderiza el Periódico de Transparencia Activa (`/transparencia`) con carrusel Hero WCAG 2.2 AAA
+  (`5000 ms`, pausa manual/hover/focus/`visibilitychange`/`prefers-reduced-motion`), transición GPU
+  `translateX(±24px)` y portadas editoriales WebP.
+- Sirve todos los activos de marca, favicons, manifest PWA y metadatos OpenGraph/Twitter desde
+  `public/` sin respuestas `404`.
+- Expone `13` Route Handlers seguros incluyendo búsqueda difusa `GET /api/search` y flujos completos
+  de autenticación local (PBKDF2-SHA256, bloqueo temporal) y federada OAuth/OIDC (PKCE S256).
 
 ### Qué NO hace
 
 - No accede a `__Host-fd_cms-token` ni comparte cookies o chunks de despliegue con
   `apps/content-manager-system` (ADR 0032).
-- No expone secretos de servidor ni `SUPABASE_SERVICE_ROLE_KEY` en hooks cliente ni en respuestas
-  HTTP `5xx`.
+- No permite auto-asignación de roles privilegiados ni expone secretos, hashes o PII en respuestas
+  HTTP ni telemetría.
 
 ---
 
 ## 3. Convenciones e Invariantes Obligatorios
 
-1. **Preservación de Flujos Next.js:** `ValidateObservatoryAccess` (`redirect()`) se invoca siempre
-   fuera de `try/catch` y `TraceExecutionTime`.
-2. **Seguridad de Gateways Públicos:** Los endpoints Edge de escritura/ingesta aplican
-   `ValidateEdgeIngestSecurityGuard` (`Origin`/`Referer`/`Sec-Fetch-Site` + rate limit `60 req/min`
-   por IP) y `ReadBoundedJsonBody` (cuotas UTF-8 `16 KiB` / `64 KiB`).
-3. **Resiliencia Lingüística DRY (`ADR 0030`):** Todo diccionario de página y navegación se resuelve
-   vía `LoadResilientNamespace` (`CreateResilientDictionaryLoader.ts`) con cascada de 5 niveles y
-   `Object.freeze` sin casteos `as`.
-4. **Identidad Visual y SEO Técnico (`ADR 0028` / `ADR 0029`):** `tailwind.config.js` consume
-   `ColorPalette.tokens.json` de `@floripa-dignidade/shared-design-system`; `not-found.tsx` emite
-   vista `404` real; `robots.txt`, `sitemap.ts` y `manifest.webmanifest` cubren rutas reales en 3
-   idiomas.
+1. **Preservación de Flujos Next.js:** `notFound()`, `ValidateObservatoryAccess` y
+   `ValidatePortalRoleAccess` (`redirect()`) siempre fuera de `try/catch` y `TraceExecutionTime`.
+2. **Seguridad de Gateways Públicos, Credenciales y OAuth PKCE:** `ValidateEdgeIngestSecurityGuard`,
+   `ReadBoundedJsonBody`, preservación de códigos HTTP reales (`401`, `409`, `429`), rotación
+   deslizante, hashing PBKDF2-SHA256, cookie temporal firmada `__Host-fd_oauth_state` (`TTL 600 s`)
+   y redirección segura vía `ResolveRoleDashboardRoute`.
+3. **Resiliencia Lingüística DRY (`ADR 0030`)**, **Identidad Visual / SEO Técnico (`ADR 0028` /
+   `ADR 0029`)** y **Animación GPU Accesible (`ADR 0035`)**.
+4. **Calidad de Código ISO/IEC 25010:** Complejidad ciclomática `<= 10` (objetivo `<= 5`) y longitud
+   por archivo `<= 150` líneas (máximo `<= 300` para componentes de presentación).
 
 ---
 
 ## 4. Arquitectura Interna y Mapa de Aparatos
 
-- **Configuración raíz:** `package.json`, `project.json`, `next.config.js`, `tailwind.config.js`,
-  `tsconfig.json`, `tsconfig.app.json`, `eslint.config.mjs`, `jest.config.ts`, `vercel.json`.
-- **Carcasa raíz y SEO:** `src/instrumentation.ts`, `src/proxy.ts`,
-  `src/app/{layout,page,not-found,sitemap,fonts,global.css}`.
-- **Activos públicos (`public/`):** `robots.txt`, `manifest.webmanifest`, `brand/favicon/*`,
-  `brand/logos/*`, `brand/badges/*`, `brand/pwa/*`, `meta/*`.
-- **Rutas localizadas (`src/app/[locale]/`):**
-  - `layout.tsx` (ensambla `GlobalMainNavigationHeader` + `<main>` + `GlobalPortalFooter`) y
-    `page.tsx`.
-  - `logic/CreateResilientDictionaryLoader.ts` + `11` cargadores `Load*Dictionary.ts` +
-    constructores SEO `Build*Metadata.ts`.
-  - `sections/{FrontpageHero,ValuePropositionGrid,NewsletterConversionZone}.tsx`.
-  - `observatorio/` (`FOLDER_PER_LOCALE` en `i18n/<locale>/observatory.json`,
-    `ValidateObservatoryAccess.ts`, `ObservatoryInteractiveHeader.tsx` con exportación CSV
-    anti-injection pre-enmascarada en servidor, métricas reales y tabla 100% localizada).
-  - `transparencia/`, `prensa/`, `denuncia/`, `identidad/`, `newsletter/{welcome,invalid-token}/`,
-    `error/`, `unauthorized/`.
-- **Gateways API (`src/app/api/`):**
-  - `_shared/{EdgeIngestSecurityGuard,ReadBoundedJsonBody}.ts`.
-  - `analytics/events/*`, `telemetry/ingest/*`, `presence/sync/*`, `search/*`,
-    `newsletter/{subscribe,confirm}/*`, `whatsapp/webhook/*`.
+- **Gateways OAuth (`src/app/api/auth/oauth/`):**
+  - `_shared/OAuthProviderRegistry.ts` (constructores atomizados)
+  - `_shared/OAuthProviderExchange.ts` (intercambio atomizado)
+  - `_shared/OAuthStateCookieHelpers.ts` (resolución tipada BCP 47)
+  - `_shared/ResolveOrProvisionFederatedCitizen.ts` (vinculación/aprovisionamiento)
+  - `_shared/ExecuteOAuthCallback.ts` (orquestación)
+  - `[provider]/start/route.ts` & `[provider]/callback/route.ts`
+- **Componentes Editoriales:**
+  - `TransparencyHeroCarouselSlide.tsx` (desacoplado en `HeroSlideCoverImage` y
+    `HeroSlideActionLinks`)
 
 ---
 
 ## 5. Estado de Avance Real
 
-- `[IMPLEMENTADO]` Gateways `/api/analytics/events`, `/api/telemetry/ingest`, `/api/presence/sync`,
-  `/api/search`, `/api/newsletter/{subscribe,confirm}` y `/api/whatsapp/webhook` endurecidos con
-  correlación distribuida, cuotas anti-DoS, comparación en tiempo constante SHA-256 y reporte
-  forense único.
-- `[IMPLEMENTADO]` Verificación de sesión `__Host-fd_portal_session` en `ValidateObservatoryAccess`,
-  desacoplamiento de `usePresenceTransmissionConnector` hacia `/api/presence/sync`,
-  `<html lang>`/`dir` dinámico SSR, `not-found.tsx` (`404` real), `<Footer>` global,
-  `<LanguageSwitcher>`, `GlobalSearchWidget` vivo, CTAs conectados, exportación CSV del
-  Observatorio, `observatorio/i18n/` en `FOLDER_PER_LOCALE` y `CreateResilientDictionaryLoader` DRY.
-- `[IMPLEMENTADO]` Activos SVG institucionales en `public/brand/`, `robots.txt`,
-  `manifest.webmanifest`, `sitemap.ts` y alineación `tailwind.config.js` ↔ `shared-design-system`.
-- `[PROYECTADO]` Integración editorial dinámica CMS $\leftrightarrow$ Portal (`ADR 0034`:
-  `/prensa/[slug]`, `/api/cms/revalidate`), login ciudadano OIDC `gov.br` y TanStack Query v5
-  (`ADR 0026`).
+- **`[IMPLEMENTADO]`** Fase `8.1` a `8.4` completa + nivelación de complejidad y tipado BCP 47 en
+  gateways OAuth y Hero GPU (`2026-12-03`).
 
 ---
 
 ## 6. Dependencias y Flujo de Datos
 
-- Consume `17` workspaces internos declarados explícitamente en `package.json` y `next.config.js`:
-  `analytics`, `contracts`, `data-ingestion-engine`, `environment-validator`, `exceptions`,
-  `identity`, `messaging-engine`, `newsletter`, `routing`, `search-engine`, `shared-design-system`,
-  `shared-state-store`, `shared-ui-contracts`, `shared-ui-foundry`, `shared-utility`, `telemetry` y
-  `whatsapp-communication-service`.
+- Consume workspaces declarados en `package.json` y `next.config.js` (`transpilePackages`).
 
 ---
 
-## 7. Desalineamientos Resueltos y Mejoras Graduales Futuras
+## 7. Desalineamientos Detectados y Propuestas de Mejora Gradual
 
-- **Resuelto en Ola 6.1:** Cierre completo de Lote A + Lote B; activación de `@next/next`
-  core-web-vitals y acotación de `process.env` en `eslint.config.mjs`; limpieza de `tsconfig.json`,
-  `package.json` y `next.config.js`.
-- **Pendiente para fases posteriores:** Reconciliar pruebas espejo bajo
-  `tests/src/apps/floripa-dignidade/` (Ola 6.3), habilitar generación raster PNG/ICO en `public/`
-  con el comando `sharp` entregado y conectar el flujo editorial dinámico CMS (ADR 0034) tras
-  completar Ola 6.
+### Resueltos (`2026-12-03`)
+
+- Resueltos el error `TS2322` en `start/route.ts` y los 4 excesos de complejidad ciclomática en
+  `TransparencyHeroCarouselSlide.tsx`, `OAuthProviderRegistry.ts`, `OAuthProviderExchange.ts` y
+  `ExecuteOAuthCallback.ts`.
 
 ---
 
-## 8. Guía de Snapshots Granulares
+## 8. Guía de Snapshots Granulares (`FD-GRANULAR-SNAPSHOT-PROTOCOL-02`)
 
 ```text
-C:\Users\VAIO\apps\aaa-proyectos-propios\floripa-dignidade-container\floripa-dignidade\apps\floripa-dignidade\package.json
-C:\Users\VAIO\apps\aaa-proyectos-propios\floripa-dignidade-container\floripa-dignidade\apps\floripa-dignidade\next.config.js
-C:\Users\VAIO\apps\aaa-proyectos-propios\floripa-dignidade-container\floripa-dignidade\apps\floripa-dignidade\src\proxy.ts
-C:\Users\VAIO\apps\aaa-proyectos-propios\floripa-dignidade-container\floripa-dignidade\apps\floripa-dignidade\src\app\api
+C:\Users\VAIO\apps\aaa-proyectos-propios\floripa-dignidade-container\floripa-dignidade\apps\floripa-dignidade
 ```

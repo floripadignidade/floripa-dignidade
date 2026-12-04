@@ -3,8 +3,9 @@
  * @section Environment Configuration - Cryptographic Tokens & Branded Types (Atom)
  * @description Registro atómico de contratos criptográficos y tipos nominales (Branded Types)
  * para los secretos de infraestructura del ecosistema Floripa Dignidade. Aplica saneamiento
- * `.trim()` preventivo, cumplimiento TLS (ADR 0015) y soporte multi-proveedor para claves
- * de Google AI Studio (`AIza*`/`AQ.*`), Groq (`gsk_*`), OpenRouter (`sk-or-*`) y Hugging Face (`hf_*`).
+ * `.trim()` preventivo, cumplimiento TLS (ADR 0015), soporte multi-proveedor de inferencia
+ * cognitiva y contratos opcionales para federación OAuth 2.0 / OIDC (`Google`, `Apple`,
+ * `Facebook/Meta` y `gov.br`).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -239,3 +240,54 @@ export const NxCloudAccessSecurityTokenSchema = z
   .brand<'NxCloudAccessSecurityToken'>();
 
 export type TNxCloudAccessSecurityToken = z.infer<typeof NxCloudAccessSecurityTokenSchema>;
+
+/* 8. FEDERACIÓN OAUTH 2.0 / OIDC (Google, Apple, Facebook, gov.br) */
+export const OAuthClientIdentifierSchema = z
+  .string()
+  .trim()
+  .min(4, { message: 'OAUTH_CLIENT_IDENTIFIER_INSUFICIENTE' })
+  .max(256, { message: 'OAUTH_CLIENT_IDENTIFIER_EXCEDE_256_CARACTERES' })
+  .describe('Identificador público de aplicación cliente para flujos OAuth 2.0 / OIDC.')
+  .brand<'OAuthClientIdentifier'>();
+
+export type TOAuthClientIdentifier = z.infer<typeof OAuthClientIdentifierSchema>;
+
+export const OAuthClientSecretSchema = z
+  .string()
+  .trim()
+  .min(8, { message: 'OAUTH_CLIENT_SECRET_INSUFICIENTE' })
+  .max(1024, { message: 'OAUTH_CLIENT_SECRET_EXCEDE_1024_CARACTERES' })
+  .describe('Secreto o token cliente firmado de aplicación para intercambio OAuth / OIDC.')
+  .brand<'OAuthClientSecret'>();
+
+export type TOAuthClientSecret = z.infer<typeof OAuthClientSecretSchema>;
+
+export const OidcIssuerUniformResourceLocatorSchema = z
+  .string()
+  .trim()
+  .url({ message: 'OIDC_ISSUER_URL_DEBE_SER_UNA_URL_VALIDA' })
+  .refine(enforceHttpsProtocolAction, {
+    message: 'OIDC_ISSUER_URL_REQUIERE_PROTOCOLO_HTTPS',
+  })
+  .describe(
+    'URL base HTTPS del emisor OpenID Connect autorizado (ejemplo: sso.staging.acesso.gov.br).',
+  )
+  .brand<'OidcIssuerUniformResourceLocator'>();
+
+export type TOidcIssuerUniformResourceLocator = z.infer<
+  typeof OidcIssuerUniformResourceLocatorSchema
+>;
+
+export const OAuthRedirectUniformResourceLocatorSchema = z
+  .string()
+  .trim()
+  .url({ message: 'OAUTH_REDIRECT_URI_DEBE_SER_UNA_URL_VALIDA' })
+  .refine(enforceHttpOrHttpsProtocolAction, {
+    message: 'OAUTH_REDIRECT_URI_DEBE_SER_HTTP_O_HTTPS',
+  })
+  .describe('URL explícita de retorno (callback) registrada ante el proveedor OAuth / OIDC.')
+  .brand<'OAuthRedirectUniformResourceLocator'>();
+
+export type TOAuthRedirectUniformResourceLocator = z.infer<
+  typeof OAuthRedirectUniformResourceLocatorSchema
+>;

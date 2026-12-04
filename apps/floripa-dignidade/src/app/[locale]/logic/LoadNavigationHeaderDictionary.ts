@@ -34,6 +34,7 @@ const DEFAULT_PORTUGUESE_HEADER_DICTIONARY: IMainNavigationHeaderI18n =
       searchPlaceholder: 'Buscar no observatório...',
       mobileMenuToggle: 'Alternar menu',
       reportEmergencyLabel: 'Denúncia Urgente',
+      authModalTriggerLabel: 'Entrar / Unir-se',
     },
   });
 
@@ -56,6 +57,7 @@ const HEADER_FALLBACK_BY_LANGUAGE_MAP: ReadonlyMap<string, IMainNavigationHeader
         searchPlaceholder: 'Buscar en el observatorio...',
         mobileMenuToggle: 'Alternar menú',
         reportEmergencyLabel: 'Denuncia Urgente',
+        authModalTriggerLabel: 'Acceder / Unirse',
       },
     }),
   ],
@@ -73,6 +75,7 @@ const HEADER_FALLBACK_BY_LANGUAGE_MAP: ReadonlyMap<string, IMainNavigationHeader
         searchPlaceholder: 'Search observatory...',
         mobileMenuToggle: 'Toggle menu',
         reportEmergencyLabel: 'Urgent Report',
+        authModalTriggerLabel: 'Sign In / Join',
       },
     }),
   ],

@@ -1,9 +1,10 @@
 /**
  * @file apps/content-manager-system/src/app/(app)/components/CmsAuthenticatedDashboard.tsx
- * @section CMS UI Organism - Authenticated Operator Welcome Dashboard
- * @description Página de bienvenida institucional mostrada exclusivamente a operadores
- * y auditores con cookie `HttpOnly` verificada en el servidor y rol autorizado.
- * Parametriza el enlace hacia el Portal Ciudadano desde configuración de servidor.
+ * @section CMS UI Organism - Authenticated Operator Governance & SRE Dashboard
+ * @description Consola ejecutiva mostrada exclusivamente a operadores y auditores con
+ * cookie `HttpOnly` verificada en servidor. Integra tarjetas de métricas reales de
+ * Payload (`organizations`, `citizen-users`, `media-vault`), documentación operativa y
+ * el visor forense SRE de `system_telemetry_logs`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0029 / ADR 0031).
  * Normas: ISO/IEC 11179, ISO/IEC 25010, ISO/IEC 27001 y W3C WCAG 2.2 AAA.
@@ -16,12 +17,20 @@ import { CheckCircle2, ExternalLink, ShieldCheck } from 'lucide-react';
 import React from 'react';
 
 import type { ICmsSessionSnapshot } from '../../../infrastructure/auth/schemas/CmsSessionSnapshot.schema';
+import type {
+  ICmsGovernanceMetricsSnapshot,
+  ICmsTelemetryLogsPage,
+} from '../../../infrastructure/telemetry/schemas/CmsTelemetryViewer.schema';
 import { LearningMaterialsSection } from '../../components/LearningMaterialsSection';
+import { CmsGovernanceMetricsGrid } from './CmsGovernanceMetricsGrid';
 import { CmsLogoutButton } from './CmsLogoutButton';
+import { CmsTelemetryLogsViewer } from './CmsTelemetryLogsViewer';
 
 interface ICmsAuthenticatedDashboardProperties {
   readonly sessionSnapshot: ICmsSessionSnapshot;
   readonly portalPublicUrlLiteral: string;
+  readonly governanceMetricsSnapshot: ICmsGovernanceMetricsSnapshot;
+  readonly initialTelemetryPageSnapshot: ICmsTelemetryLogsPage;
 }
 
 const AUTHENTICATED_DASHBOARD_DICTIONARY = {
@@ -29,7 +38,7 @@ const AUTHENTICATED_DASHBOARD_DICTIONARY = {
   greetingPrefixLiteral: 'Bem-vindo ao Núcleo Editorial,',
   defaultOperatorTitleLiteral: 'Operador Institucional',
   descriptionLiteral:
-    'Sua credencial de acesso foi verificada no servidor. Você possui permissão ativa para gerenciar organizações, acervo multimídia e identidades autorizadas.',
+    'Sua credencial de acesso foi verificada no servidor. Você possui permissão ativa para gerenciar organizações, acervo multimídia, identidades autorizadas e auditoria SRE.',
   adminCtaLabelLiteral: 'Abrir Painel Administrativo (/admin)',
   roadmapHeadingLiteral: 'Diretrizes de Operação Segura',
   roadmapDescriptionLiteral:
@@ -49,14 +58,16 @@ const AUTHENTICATED_DASHBOARD_DICTIONARY = {
 } as const;
 
 /**
- * Renderiza el tablero de bienvenida para operadores autenticados del CMS.
+ * Renderiza el tablero de gobernanza y consola SRE para operadores autenticados del CMS.
  *
- * @param propertiesSnapshot - Snapshot inmutable de sesión verificada y URL pública del portal.
+ * @param propertiesSnapshot - Snapshot de sesión, URL del portal, métricas y telemetría inicial.
  * @returns {React.ReactElement} Vista autenticada accesible y alineada a ADR 0029.
  */
 export const CmsAuthenticatedDashboard: React.FC<ICmsAuthenticatedDashboardProperties> = ({
   sessionSnapshot,
   portalPublicUrlLiteral,
+  governanceMetricsSnapshot,
+  initialTelemetryPageSnapshot,
 }) => {
   const operatorNameLiteral =
     sessionSnapshot.operatorDisplayNameLiteral ??
@@ -113,20 +124,26 @@ export const CmsAuthenticatedDashboard: React.FC<ICmsAuthenticatedDashboardPrope
         </div>
       </section>
 
-      <main className="cms-middle-grid">
-        <LearningMaterialsSection dictionary={learningDictionarySnapshot} />
+      <main className="cms-main-content">
+        <CmsGovernanceMetricsGrid metricsSnapshot={governanceMetricsSnapshot} />
 
-        <article className="cms-info-card">
-          <h2 className="cms-info-card-heading">
-            {AUTHENTICATED_DASHBOARD_DICTIONARY.roadmapHeadingLiteral}
-          </h2>
-          <p className="cms-info-card-body">
-            {AUTHENTICATED_DASHBOARD_DICTIONARY.roadmapDescriptionLiteral}
-          </p>
-          <p className="cms-trace-footer">
-            Correlação da Sessão: <span>{sessionSnapshot.correlationIdentifier}</span>
-          </p>
-        </article>
+        <div className="cms-middle-grid">
+          <LearningMaterialsSection dictionary={learningDictionarySnapshot} />
+
+          <article className="cms-info-card">
+            <h2 className="cms-info-card-heading">
+              {AUTHENTICATED_DASHBOARD_DICTIONARY.roadmapHeadingLiteral}
+            </h2>
+            <p className="cms-info-card-body">
+              {AUTHENTICATED_DASHBOARD_DICTIONARY.roadmapDescriptionLiteral}
+            </p>
+            <p className="cms-trace-footer">
+              Correlação da Sessão: <span>{sessionSnapshot.correlationIdentifier}</span>
+            </p>
+          </article>
+        </div>
+
+        <CmsTelemetryLogsViewer initialTelemetryPageSnapshot={initialTelemetryPageSnapshot} />
       </main>
     </div>
   );

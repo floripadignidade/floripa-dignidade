@@ -34,6 +34,8 @@
     "@floripa-dignidade/newsletter": "workspace:*",
     "@floripa-dignidade/reputation-engine": "workspace:*",
     "@floripa-dignidade/shared-state-store": "workspace:*",
+    "@floripa-dignidade/shared-ui-contracts": "workspace:*",
+    "@floripa-dignidade/shared-ui-foundry": "workspace:*",
     "@floripa-dignidade/telemetry": "workspace:*",
     "@floripa-dignidade/territorial-engine": "workspace:*",
     "@floripa-dignidade/whatsapp-communication-service": "workspace:*",

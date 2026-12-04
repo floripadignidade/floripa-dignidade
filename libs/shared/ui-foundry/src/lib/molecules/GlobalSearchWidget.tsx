@@ -4,7 +4,8 @@
  * @file libs/shared/ui-foundry/src/lib/molecules/GlobalSearchWidget.tsx
  * @section UI Foundry - Global Search Widget (Molecule)
  * @description Campo de búsqueda ciudadana instantánea con atajo de teclado (`Ctrl/Cmd+K`),
- * consulta debounced (`250 ms`) hacia `GET /api/search`, cancelación `AbortController`
+ * consulta debounced (`250 ms`) hacia `GET /api/search`, navegación completa por teclado
+ * (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`) bajo patrón WAI-ARIA `combobox`/`listbox`
  * y telemetría SRE conforme a `TelemetrySignalSchema`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
@@ -15,7 +16,7 @@
  */
 
 import { Search } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import {
   GlobalSearchWidgetPropertiesSchema,
@@ -32,42 +33,17 @@ import {
 
 import { type ISearchFeedbackResultItem, SearchFeedbackPanel } from './atoms/SearchFeedbackPanel';
 import { useSearchHardwareSentry } from './hooks/useSearchHardwareSentry';
+import { fetchPortalSearchResultsAction } from './logic/SearchWidgetPresentationHelpers';
 
 const WIDGET_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('GLOBAL_SEARCH_WIDGET_UI');
 const SEARCH_FOCUS_OPERATION_CODE = OperationCodeSchema.parse('SEARCH_WIDGET_FOCUSED');
 const SEARCH_QUERY_OPERATION_CODE = OperationCodeSchema.parse('SEARCH_QUERY_DISPATCHED');
 const SEARCH_DEBOUNCE_IN_MILLISECONDS_QUANTITY = 250;
 
-interface ISearchGatewayResponse {
-  readonly isOperationSuccessfulBoolean?: boolean;
-  readonly resultsCollection?: readonly ISearchFeedbackResultItem[];
-}
-
-const fetchPortalSearchResultsAction = async (
-  trimmedQueryLiteral: string,
-  activeLocaleIdentifier: string,
-  abortSignal: AbortSignal,
-): Promise<readonly ISearchFeedbackResultItem[]> => {
-  const correlationIdentifier = ResolveCorrelationIdentifier();
-  const endpointUrlLiteral =
-    `/api/search?query=${encodeURIComponent(trimmedQueryLiteral)}` +
-    `&locale=${encodeURIComponent(activeLocaleIdentifier)}&limit=6`;
-
-  const response = await globalThis.fetch(endpointUrlLiteral, {
-    method: 'GET',
-    headers: {
-      'X-Floripa-Correlation-ID': correlationIdentifier,
-    },
-    signal: abortSignal,
-  });
-
-  if (!response.ok) {
-    return [];
-  }
-
-  const payloadSnapshot = (await response.json()) as ISearchGatewayResponse;
-  return payloadSnapshot.resultsCollection ?? [];
-};
+const KEYBOARD_NAVIGATION_DELTA_MAPPING: Readonly<Record<string, number>> = Object.freeze({
+  ArrowDown: 1,
+  ArrowUp: -1,
+});
 
 /**
  * Molécula interactiva de búsqueda ciudadana conectada en tiempo real a `/api/search`.
@@ -80,9 +56,11 @@ export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = 
     [unvalidatedProps],
   );
 
+  const listboxElementIdentifier = useId();
   const [activeSearchQueryLiteral, setActiveSearchQueryLiteral] = useState<string>('');
   const [isSearchingBoolean, setIsSearchingBoolean] = useState<boolean>(false);
   const [isPanelDismissedBoolean, setIsPanelDismissedBoolean] = useState<boolean>(false);
+  const [activeResultIndexNumeric, setActiveResultIndexNumeric] = useState<number>(-1);
   const [searchResultsCollection, setSearchResultsCollection] = useState<
     readonly ISearchFeedbackResultItem[]
   >([]);
@@ -108,6 +86,7 @@ export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = 
     const trimmedQueryLiteral = activeSearchQueryLiteral.trim();
     if (trimmedQueryLiteral.length < 2) {
       setSearchResultsCollection([]);
+      setActiveResultIndexNumeric(-1);
       setIsSearchingBoolean(false);
       return;
     }
@@ -124,12 +103,14 @@ export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = 
         .then((resultsCollection) => {
           if (!abortController.signal.aborted) {
             setSearchResultsCollection(resultsCollection);
+            setActiveResultIndexNumeric(-1);
             setIsSearchingBoolean(false);
           }
         })
         .catch(() => {
           if (!abortController.signal.aborted) {
             setSearchResultsCollection([]);
+            setActiveResultIndexNumeric(-1);
             setIsSearchingBoolean(false);
           }
         });
@@ -145,6 +126,7 @@ export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = 
     (changeEvent: React.ChangeEvent<HTMLInputElement>) => {
       const newSearchValueLiteral = changeEvent.target.value;
       setIsPanelDismissedBoolean(false);
+      setActiveResultIndexNumeric(-1);
       setActiveSearchQueryLiteral(newSearchValueLiteral);
 
       if (onSearchQueryChanged) {
@@ -184,11 +166,65 @@ export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = 
     });
   }, [activateHardwareFocusAction]);
 
+  const isFeedbackPanelVisibleBoolean =
+    isInputFocusedBoolean &&
+    !isPanelDismissedBoolean &&
+    activeSearchQueryLiteral.trim().length >= 2;
+
+  const handleInputKeyDownAction = useCallback(
+    (keyboardEvent: React.KeyboardEvent<HTMLInputElement>) => {
+      if (keyboardEvent.key === 'Escape') {
+        setIsPanelDismissedBoolean(true);
+        setActiveResultIndexNumeric(-1);
+        return;
+      }
+
+      if (!isFeedbackPanelVisibleBoolean || searchResultsCollection.length === 0) {
+        return;
+      }
+
+      if (keyboardEvent.key === 'Enter' && activeResultIndexNumeric >= 0) {
+        keyboardEvent.preventDefault();
+        const optionElement = globalThis.document?.getElementById(
+          `${listboxElementIdentifier}-option-${activeResultIndexNumeric}`,
+        );
+        const anchorElement = optionElement?.querySelector('a');
+        if (anchorElement instanceof HTMLElement) {
+          anchorElement.click();
+        }
+        return;
+      }
+
+      const directionDeltaQuantity = KEYBOARD_NAVIGATION_DELTA_MAPPING[keyboardEvent.key];
+      if (directionDeltaQuantity !== undefined) {
+        keyboardEvent.preventDefault();
+        setActiveResultIndexNumeric((previousIndexNumeric) => {
+          const baseIndexNumeric =
+            previousIndexNumeric < 0 && directionDeltaQuantity < 0 ? 0 : previousIndexNumeric;
+          return (
+            (baseIndexNumeric + directionDeltaQuantity + searchResultsCollection.length) %
+            searchResultsCollection.length
+          );
+        });
+      }
+    },
+    [
+      activeResultIndexNumeric,
+      isFeedbackPanelVisibleBoolean,
+      listboxElementIdentifier,
+      searchResultsCollection.length,
+    ],
+  );
+
   const handleResultSelectedAction = useCallback(() => {
     setIsPanelDismissedBoolean(true);
+    setActiveResultIndexNumeric(-1);
   }, []);
 
-  const isFeedbackPanelVisibleBoolean = isInputFocusedBoolean && !isPanelDismissedBoolean;
+  const activeDescendantIdentifier =
+    isFeedbackPanelVisibleBoolean && activeResultIndexNumeric >= 0
+      ? `${listboxElementIdentifier}-option-${activeResultIndexNumeric}`
+      : undefined;
 
   return (
     <div
@@ -209,9 +245,14 @@ export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = 
         <input
           ref={inputHardwareReference}
           type="search"
-          role="searchbox"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={isFeedbackPanelVisibleBoolean}
+          aria-controls={listboxElementIdentifier}
+          aria-activedescendant={activeDescendantIdentifier}
           value={activeSearchQueryLiteral}
           onChange={handleSearchInputChangeAction}
+          onKeyDown={handleInputKeyDownAction}
           onFocus={handleFocusAction}
           onBlur={deactivateHardwareFocusAction}
           placeholder={placeholderLabelLiteral}
@@ -226,11 +267,13 @@ export const GlobalSearchWidget: React.FC<IGlobalSearchWidgetPropertiesInput> = 
       </div>
 
       <SearchFeedbackPanel
+        listboxElementIdentifier={listboxElementIdentifier}
         isVisibleBoolean={isFeedbackPanelVisibleBoolean}
         isLoadingBoolean={isSearchingBoolean}
         queryLiteral={activeSearchQueryLiteral}
         searchingFeedbackLabelLiteral={searchingFeedbackLabelLiteral}
         activeLocaleIdentifier={activeLocaleIdentifier}
+        activeResultIndexNumeric={activeResultIndexNumeric}
         resultsCollection={searchResultsCollection}
         onResultSelectedAction={handleResultSelectedAction}
       />

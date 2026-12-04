@@ -9,6 +9,7 @@
     "donateCallToAction": "Support Cause",
     "searchPlaceholder": "Search observatory...",
     "mobileMenuToggle": "Toggle menu",
-    "reportEmergencyLabel": "Urgent Report"
+    "reportEmergencyLabel": "Urgent Report",
+    "authModalTriggerLabel": "Sign In / Join"
   }
 }

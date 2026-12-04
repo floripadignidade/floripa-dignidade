@@ -86,6 +86,7 @@ const nextConfig = {
     '@floripa-dignidade/data-ingestion-engine',
     '@floripa-dignidade/environment-validator',
     '@floripa-dignidade/exceptions',
+    '@floripa-dignidade/health-analysis-engine',
     '@floripa-dignidade/identity',
     '@floripa-dignidade/messaging-engine',
     '@floripa-dignidade/newsletter',

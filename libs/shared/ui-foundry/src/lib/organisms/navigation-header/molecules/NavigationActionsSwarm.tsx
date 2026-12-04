@@ -4,8 +4,8 @@
  * @file libs/shared/ui-foundry/src/lib/organisms/navigation-header/molecules/NavigationActionsSwarm.tsx
  * @section UI Foundry - Header Actions Group (Molecule)
  * @description Agrupación interactiva derecha del encabezado: campo de búsqueda conectado a
- * `/api/search`, selector dinámico de idioma (`LanguageSwitcher`), CTA principal enlazado
- * vía `<Link>` (`externalClassName`) y disparador accesible de menú móvil.
+ * `/api/search`, selector dinámico de idioma (`LanguageSwitcher`), botón unificado de
+ * acceso cívico (`Unirse / Acceder`), CTA principal y disparador de menú móvil.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
@@ -14,6 +14,7 @@
  * @license UNLICENSED
  */
 
+import { User } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
 
@@ -31,6 +32,8 @@ export interface INavigationActionsSwarmProperties {
   readonly searchConfiguration: IGlobalSearchWidgetPropertiesInput;
   readonly donateButtonLabelLiteral: string;
   readonly donateButtonHrefLiteral?: string;
+  readonly authModalTriggerLabelLiteral?: string;
+  readonly onOpenAuthModalAction?: () => void;
   readonly mobileTriggerLabelLiteral: string;
   readonly isScrolledBoolean: boolean;
   readonly isMobileMenuOpenBoolean: boolean;
@@ -46,6 +49,8 @@ export const NavigationActionsSwarm: React.FC<INavigationActionsSwarmProperties>
   searchConfiguration,
   donateButtonLabelLiteral,
   donateButtonHrefLiteral = '/denuncia',
+  authModalTriggerLabelLiteral,
+  onOpenAuthModalAction,
   mobileTriggerLabelLiteral,
   isScrolledBoolean,
   isMobileMenuOpenBoolean,
@@ -69,6 +74,23 @@ export const NavigationActionsSwarm: React.FC<INavigationActionsSwarmProperties>
       <div className="hidden lg:block">
         <LanguageSwitcher activeLocaleIdentifier={activeLocaleIdentifier} />
       </div>
+
+      {authModalTriggerLabelLiteral && onOpenAuthModalAction && (
+        <div className="hidden md:block">
+          <GlobalActionButton
+            visualIntentConfigurationLiteral="OUTLINE"
+            isPolymorphicBoolean={false}
+            onClick={() => {
+              onActionTelemetry('HEADER_AUTH_MODAL_TRIGGER');
+              onOpenAuthModalAction();
+            }}
+            externalClassName="px-4 py-2.5 text-xs font-bold bg-white text-navy-950 border-slate-200 hover:bg-slate-50"
+          >
+            <User className="h-3.5 w-3.5 text-navy-900" aria-hidden="true" />
+            <span>{authModalTriggerLabelLiteral}</span>
+          </GlobalActionButton>
+        </div>
+      )}
 
       <div className="hidden sm:block">
         <GlobalActionButton

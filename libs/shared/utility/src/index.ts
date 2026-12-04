@@ -3,7 +3,8 @@
  * @section Shared Utility - Isomorphic Package Entry Point (Master Barrel)
  * @description Punto de entrada isomórfico para utilidades transversales de
  * privacidad LGPD, cabeceras HTTP, fusión de estilos Tailwind, sensores puros
- * de presencia y contratos/sanitizadores puros de almacenamiento.
+ * de presencia, evaluación de fortaleza de contraseñas, enrutamiento seguro por rol
+ * y contratos/sanitizadores puros de almacenamiento.
  *
  * Las operaciones servidor de carga hacia Supabase Storage (`PersistMultimediaEvidence`
  * y `ExecuteCloudStorageUpload`) residen en `@floripa-dignidade/shared-utility/server`.
@@ -118,3 +119,18 @@ export {
 } from './storage/logic/BuildCloudStorageUploadHeaders';
 export { ConvertUint8ArrayToExactArrayBuffer } from './storage/logic/ConvertUint8ArrayToExactArrayBuffer';
 export { NormalizeCloudStorageUploadError } from './storage/logic/NormalizeCloudStorageUploadError';
+
+/**
+ * @domain 5. UTILIDADES PURAS DE SEGURIDAD Y ENRUTAMIENTO POR ROL
+ */
+export {
+  EvaluatePasswordStrength,
+  type IPasswordStrengthEvaluationResult,
+  type TPasswordStrengthTierLiteral,
+} from './logic/EvaluatePasswordStrength';
+
+export {
+  type IResolveRoleDashboardRouteParameters,
+  ROLE_DASHBOARD_SUBPATH_BY_ROLE_MAPPING,
+  ResolveRoleDashboardRoute,
+} from './logic/ResolveRoleDashboardRoute';

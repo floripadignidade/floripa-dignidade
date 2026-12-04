@@ -1,5 +1,3 @@
-// apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/EnglishTransparencyFallback.ts
-
 /**
  * @file apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/EnglishTransparencyFallback.ts
  * @section Transparency Gazette - English In-Memory Fallback (Atom)
@@ -46,6 +44,8 @@ export const ENGLISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
         summaryLiteral:
           'Documentary review cross-checks Passarela da Cidadania agreements and solidarity kitchens against territorial goals.',
         sourceReferenceLiteral: 'PMF Transparency Portal • Terms 2026',
+        coverImageAltLiteral:
+          'Institutional editorial cover illustrating municipal shelter and food security audit in Florianópolis',
       },
     },
     statusLabels: {
@@ -90,6 +90,8 @@ export const ENGLISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
               summaryLiteral:
                 'Multidisciplinary teams reinforce clinical follow-ups without requiring proof of fixed address.',
               sourceReferenceLiteral: 'SMS Technical Bulletin • Primary Care',
+              coverImageAltLiteral:
+                'Institutional editorial cover illustrating mobile street healthcare and primary care',
             },
           ],
         },
@@ -106,6 +108,8 @@ export const ENGLISH_TRANSPARENCY_FALLBACK: ITransparencyPageI18n =
               summaryLiteral:
                 'Territorial indicators recommend priority installation along central urban corridors.',
               sourceReferenceLiteral: 'Territorial Diagnosis • Floripa Dignidade',
+              coverImageAltLiteral:
+                'Institutional editorial cover illustrating public drinking water stations and sanitation',
             },
           ],
         },

@@ -5,7 +5,8 @@
  * @section Shared UI Foundry - Main Navigation Header (Organism)
  * @description Cabecera principal accesible del portal ciudadano. Coordina contraste
  * dinámico WCAG 2.2 AAA (`ResolveHeaderPresentationState`), menú desktop, acciones
- * derechas (`GlobalSearchWidget`, `LanguageSwitcher`, CTA conectado) y cajón móvil.
+ * derechas (`GlobalSearchWidget`, `LanguageSwitcher`, botón unificado de acceso ciudadano
+ * con `PortalAccessModalDialog`, CTA conectado) y cajón móvil.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
@@ -14,7 +15,7 @@
  * @license UNLICENSED
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
 import {
   DEFAULT_LOCALE_IDENTIFIER,
@@ -34,8 +35,10 @@ import {
 } from '@floripa-dignidade/telemetry';
 
 import { GlobalBrandLogo } from '../atoms/GlobalBrandLogo';
+import { PortalAccessModalDialog } from '../molecules/PortalAccessModalDialog';
 import { useHeaderMountTelemetry } from './navigation-header/hooks/useHeaderMountTelemetry';
 import { useHeaderSentry } from './navigation-header/hooks/useHeaderSentry';
+import { ResolveDefaultAccessModalLabels } from './navigation-header/logic/ResolveDefaultAccessModalLabels';
 import { ResolveHeaderPresentationState } from './navigation-header/logic/ResolveHeaderPresentationState';
 import { DesktopNavigationMenu } from './navigation-header/molecules/DesktopNavigationMenu';
 import { MobileNavigationDrawer } from './navigation-header/molecules/MobileNavigationDrawer';
@@ -50,6 +53,8 @@ const ACTION_CLICKED_OPERATION_CODE = OperationCodeSchema.parse('HEADER_ACTION_T
 export const GlobalMainNavigationHeader: React.FC<IMainNavigationHeaderProperties> = (
   unvalidatedProps,
 ) => {
+  const [isAuthModalOpenBoolean, setIsAuthModalOpenBoolean] = useState<boolean>(false);
+
   const validatedProperties = useMemo(
     () => MainNavigationHeaderPropertiesSchema.parse(unvalidatedProps),
     [unvalidatedProps],
@@ -99,6 +104,14 @@ export const GlobalMainNavigationHeader: React.FC<IMainNavigationHeaderPropertie
     [validatedLocaleIdentifier],
   );
 
+  const defaultModalLabels = useMemo(
+    () =>
+      ResolveDefaultAccessModalLabels(
+        validatedProperties.navigationDictionary.actions.authModalTriggerLabel,
+      ),
+    [validatedProperties.navigationDictionary.actions.authModalTriggerLabel],
+  );
+
   return (
     <header
       className={GlobalStyleClassMerger(
@@ -126,6 +139,10 @@ export const GlobalMainNavigationHeader: React.FC<IMainNavigationHeaderPropertie
           donateButtonLabelLiteral={
             validatedProperties.navigationDictionary.actions.donateCallToAction
           }
+          authModalTriggerLabelLiteral={
+            validatedProperties.navigationDictionary.actions.authModalTriggerLabel
+          }
+          onOpenAuthModalAction={() => setIsAuthModalOpenBoolean(true)}
           mobileTriggerLabelLiteral={
             validatedProperties.navigationDictionary.actions.mobileMenuToggle
           }
@@ -142,6 +159,13 @@ export const GlobalMainNavigationHeader: React.FC<IMainNavigationHeaderPropertie
         activeLocaleIdentifier={validatedLocaleIdentifier}
         navigationDictionary={validatedProperties.navigationDictionary}
         onActionTelemetry={emitActionTelemetry}
+      />
+
+      <PortalAccessModalDialog
+        isOpenBoolean={isAuthModalOpenBoolean}
+        onCloseAction={() => setIsAuthModalOpenBoolean(false)}
+        activeLocaleIdentifier={validatedLocaleIdentifier}
+        labels={defaultModalLabels}
       />
     </header>
   );

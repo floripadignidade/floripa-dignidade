@@ -4,9 +4,8 @@
  * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/components/ObservatoryInteractiveHeader.tsx
  * @section Observatory UI - Interactive Header & Safe CSV Exporter
  * @description Wrapper cliente que conecta `ObservatoryHeader` con una exportación CSV
- * real (UTF-8 con BOM, escape contra CSV Injection y documentos fiscales ya enmascarados
- * previamente en servidor bajo LGPD). La emisión de telemetría de exportación se delega
- * al manejador interno de `ObservatoryHeader` para evitar señales duplicadas.
+ * segura (UTF-8 con BOM, escape contra CSV Injection y documentos fiscales enmascarados
+ * en servidor), habilitada únicamente para sesiones verificadas (`IDENTITY_REGISTERED`+).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & LGPD).
  * Normas: ISO/IEC 11179, ISO/IEC 25010 y WCAG 2.2 AAA.
@@ -37,6 +36,8 @@ export interface IObservatoryInteractiveHeaderProperties {
   readonly csvColumns: IObservatoryI18n['table']['csvColumns'];
   readonly sanitizedRecordsCollection: readonly ISanitizedObservatoryExportRecord[];
   readonly localeIdentifier: string;
+  readonly canExportForensicDataBoolean?: boolean;
+  readonly restrictedExportHintLiteral?: string;
 }
 
 const escapeCsvCellLiteral = (rawCellValue: string | number): string => {
@@ -49,7 +50,7 @@ const escapeCsvCellLiteral = (rawCellValue: string | number): string => {
 };
 
 /**
- * Cabecera interactiva del Observatorio con exportación CSV segura libre de PII cruda.
+ * Cabecera interactiva del Observatorio con exportación CSV restringida por rol verificado.
  */
 export const ObservatoryInteractiveHeader: React.FC<IObservatoryInteractiveHeaderProperties> = ({
   headlineTitleLiteral,
@@ -58,8 +59,14 @@ export const ObservatoryInteractiveHeader: React.FC<IObservatoryInteractiveHeade
   csvColumns,
   sanitizedRecordsCollection,
   localeIdentifier,
+  canExportForensicDataBoolean = true,
+  restrictedExportHintLiteral,
 }) => {
   const handleExportCsvAction = useCallback(() => {
+    if (!canExportForensicDataBoolean || sanitizedRecordsCollection.length === 0) {
+      return;
+    }
+
     const headerRowLiteral = [
       csvColumns.organization,
       csvColumns.document,
@@ -97,14 +104,16 @@ export const ObservatoryInteractiveHeader: React.FC<IObservatoryInteractiveHeade
     temporaryAnchor.click();
     document.body.removeChild(temporaryAnchor);
     URL.revokeObjectURL(objectUrlLiteral);
-  }, [csvColumns, localeIdentifier, sanitizedRecordsCollection]);
+  }, [canExportForensicDataBoolean, csvColumns, localeIdentifier, sanitizedRecordsCollection]);
 
   return (
     <ObservatoryHeader
       titleLiteral={headlineTitleLiteral}
       descriptionLiteral={subtitleDescriptionLiteral}
       exportActionLabelLiteral={exportButtonLabelLiteral}
-      onExportAction={handleExportCsvAction}
+      isExportAllowedBoolean={canExportForensicDataBoolean}
+      restrictedExportHintLiteral={restrictedExportHintLiteral}
+      onExportAction={canExportForensicDataBoolean ? handleExportCsvAction : undefined}
     />
   );
 };

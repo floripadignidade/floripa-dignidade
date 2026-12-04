@@ -2,9 +2,9 @@
  * @file tests/src/test-setup.ts
  * @section Quality Assurance - Jest Global Environment Setup
  * @description Precarga polyfills estándar de plataforma (`TextEncoder`, `TextDecoder`,
- * `crypto` Web Crypto API, `AbortSignal.timeout`) y alinea `ArrayBuffer` / `Uint8Array`
- * con el realm de Node.js en entornos `jsdom` para garantizar interoperabilidad binaria
- * con `webcrypto.subtle` y `TextEncoder`.
+ * `crypto` Web Crypto API, `AbortSignal.timeout`, `Response`, `Request`, `Headers`) y alinea
+ * `ArrayBuffer` / `Uint8Array` con el realm de Node.js en entornos `jsdom` para garantizar
+ * interoperabilidad binaria con `webcrypto.subtle` y `TextEncoder`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Mirror Testing & ISO/IEC 25010).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -76,4 +76,16 @@ if (
     configurable: true,
     writable: true,
   });
+}
+
+if (typeof globalThis.Response === 'undefined' && typeof Response !== 'undefined') {
+  defineGlobalPropertyAction('Response', Response);
+}
+
+if (typeof globalThis.Request === 'undefined' && typeof Request !== 'undefined') {
+  defineGlobalPropertyAction('Request', Request);
+}
+
+if (typeof globalThis.Headers === 'undefined' && typeof Headers !== 'undefined') {
+  defineGlobalPropertyAction('Headers', Headers);
 }

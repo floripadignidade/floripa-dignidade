@@ -14,7 +14,7 @@
 
 /**
  * @version 1.3.1
- * Estatus: Nivelación Source-First completada. Rutas limpias deterministas para Next.js 16.
+ * Estatus: Nivelación Source-First completada y contratos opcionales OAuth / OIDC.
  */
 export const CORE_ENVIRONMENT_VALIDATOR_VERSION = '1.3.1';
 
@@ -60,6 +60,12 @@ export {
   // Topología y Red
   SiteUniformResourceLocatorSchema,
   NxCloudAccessSecurityTokenSchema,
+
+  // Federación OAuth 2.0 / OIDC
+  OAuthClientIdentifierSchema,
+  OAuthClientSecretSchema,
+  OAuthRedirectUniformResourceLocatorSchema,
+  OidcIssuerUniformResourceLocatorSchema,
 } from './lib/schemas/Environment.schema';
 
 export type {
@@ -71,6 +77,10 @@ export type {
   THuggingFaceApiTokenSecret,
   THuggingFaceModelUrl,
   TNxCloudAccessSecurityToken,
+  TOAuthClientIdentifier,
+  TOAuthClientSecret,
+  TOAuthRedirectUniformResourceLocator,
+  TOidcIssuerUniformResourceLocator,
   TOpenRouterApiKeySecret,
   TPayloadSecret,
   TPostgresUniformResourceLocator,

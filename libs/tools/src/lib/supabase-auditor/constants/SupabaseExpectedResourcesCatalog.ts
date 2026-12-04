@@ -42,7 +42,7 @@ export type IExpectedDatabaseTableSpec = z.infer<typeof ExpectedDatabaseTableSpe
 
 /**
  * @name ExpectedResourcesCatalogSchema
- * @description Aduana Zod que certifica la integridad del catálogo de recursos esperados.
+ * @description Validador Zod que certifica la integridad del catálogo de recursos esperados.
  */
 export const ExpectedResourcesCatalogSchema = z
   .object({
@@ -66,6 +66,7 @@ type TPublicTableSpecificationTuple = readonly [
 const MASTER_SQL_SOURCE_LITERAL = 'database/00_migration_master_schema.sql';
 const OPERATIONAL_SQL_SOURCE_LITERAL = 'database/02_ecosystem_operational_ledgers.sql';
 const CMS_SCHEMA_SQL_SOURCE_LITERAL = 'database/03_payload_cms_schema.sql';
+const CITIZEN_CREDENTIALS_SQL_SOURCE_LITERAL = 'database/04_citizen_credentials_and_sessions.sql';
 
 const EXPECTED_PUBLIC_TABLES_TUPLES: readonly TPublicTableSpecificationTuple[] = [
   ['ecosystem_schema_migrations', 'OPERATIONAL_LEDGER', true, MASTER_SQL_SOURCE_LITERAL],
@@ -89,6 +90,13 @@ const EXPECTED_PUBLIC_TABLES_TUPLES: readonly TPublicTableSpecificationTuple[] =
   ['payload_preferences', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
   ['payload_preferences_rels', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
   ['payload_migrations', 'CMS_INTERNAL', true, CMS_SCHEMA_SQL_SOURCE_LITERAL],
+  ['citizen_auth_credentials', 'OPERATIONAL_LEDGER', true, CITIZEN_CREDENTIALS_SQL_SOURCE_LITERAL],
+  [
+    'citizen_federated_identities',
+    'OPERATIONAL_LEDGER',
+    true,
+    CITIZEN_CREDENTIALS_SQL_SOURCE_LITERAL,
+  ],
 ];
 
 const RAW_EXPECTED_RESOURCES_CATALOG: IExpectedResourcesCatalog = {
@@ -105,8 +113,14 @@ const RAW_EXPECTED_RESOURCES_CATALOG: IExpectedResourcesCatalog = {
         }),
     ),
   ),
-  expectedFunctionsCollection: Object.freeze(['fn_update_citizen_mutation_timestamp']),
-  expectedTriggersCollection: Object.freeze(['trg_citizen_identity_update_timestamp']),
+  expectedFunctionsCollection: Object.freeze([
+    'fn_update_citizen_mutation_timestamp',
+    'fn_update_citizen_credentials_timestamp',
+  ]),
+  expectedTriggersCollection: Object.freeze([
+    'trg_citizen_identity_update_timestamp',
+    'trg_citizen_auth_credentials_update_timestamp',
+  ]),
   expectedStorageBucketsCollection: Object.freeze(['media-vault']),
 };
 

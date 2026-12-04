@@ -1,0 +1,54 @@
+{
+  "common": {
+    "activeIdentityLabelLiteral": "Active Identity",
+    "assignedRoleLabelLiteral": "Institutional Role",
+    "trustScoreLabelLiteral": "Trust Score",
+    "remainingTimeLabelLiteral": "Session Validity",
+    "hoursUnitLiteral": "h",
+    "daysUnitLiteral": "d",
+    "minutesUnitLiteral": "m",
+    "logoutButtonLabelLiteral": "Sign Out",
+    "logoutProcessingLabelLiteral": "Signing out...",
+    "logoutAriaLabelLiteral": "Sign out of current portal session",
+    "observatoryShortcutLabelLiteral": "Open Observatory",
+    "correlationTraceLabelLiteral": "SRE Trace"
+  },
+  "tiers": {
+    "citizenProfile": {
+      "badgeLabelLiteral": "Citizen Dashboard",
+      "headlineTitleLiteral": "My Civic Profile",
+      "subtitleDescriptionLiteral": "Review your institutional trust score, fiscal exports, and civic participation channels in Florianópolis.",
+      "primaryActionLabelLiteral": "Explore Observatory",
+      "secondaryActionLabelLiteral": "Report Channel",
+      "seoTitleLiteral": "My Civic Profile",
+      "seoDescriptionLiteral": "Authenticated citizen area in the Floripa Dignidade ecosystem."
+    },
+    "organizationManagement": {
+      "badgeLabelLiteral": "Institutional Management",
+      "headlineTitleLiteral": "Organization Dashboard",
+      "subtitleDescriptionLiteral": "Manage territorial indicators, MROSC accountability records, and affiliated organization workflows.",
+      "primaryActionLabelLiteral": "Audit Public Spending",
+      "secondaryActionLabelLiteral": "Transparency Gazette",
+      "seoTitleLiteral": "Organization Dashboard",
+      "seoDescriptionLiteral": "Operational console for affiliated organizations and managers."
+    },
+    "platformAdministration": {
+      "badgeLabelLiteral": "Global Administration",
+      "headlineTitleLiteral": "Platform Console",
+      "subtitleDescriptionLiteral": "Centralized operational coordination across the civic ecosystem and governance policies.",
+      "primaryActionLabelLiteral": "Fiscal Observatory",
+      "secondaryActionLabelLiteral": "Press Room",
+      "seoTitleLiteral": "Platform Administration",
+      "seoDescriptionLiteral": "Restricted console for global platform governance."
+    },
+    "infrastructureAudit": {
+      "badgeLabelLiteral": "SRE & Security Audit",
+      "headlineTitleLiteral": "Audit Console",
+      "subtitleDescriptionLiteral": "Technical oversight of cryptographic integrity, LGPD compliance, and cloud observability.",
+      "primaryActionLabelLiteral": "Full Observatory",
+      "secondaryActionLabelLiteral": "Active Transparency",
+      "seoTitleLiteral": "SRE Audit Console",
+      "seoDescriptionLiteral": "Restricted console for infrastructure administrative auditors."
+    }
+  }
+}

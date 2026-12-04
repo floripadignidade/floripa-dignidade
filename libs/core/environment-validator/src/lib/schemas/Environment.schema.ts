@@ -4,8 +4,8 @@
  * @description Única Fuente de Verdad (SSOT) para la auditoría y validación estricta de variables
  * de entorno del ecosistema. Implementa aislamiento conforme a la doctrina Cloud-Primary
  * (ADR 0015), canal DDL dedicado para PostgreSQL, transición dual segura hacia
- * `EMERGENCY_SECURITY_TOKEN` y soporte elástico para inferencia cognitiva multi-proveedor
- * (Groq, OpenRouter, Google Gemini y Hugging Face Router).
+ * `EMERGENCY_SECURITY_TOKEN`, soporte elástico para inferencia cognitiva multi-proveedor
+ * (Groq, OpenRouter, Google Gemini y Hugging Face Router) y credenciales opcionales OAuth/OIDC.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 (Confiabilidad) e ISO/IEC 27001.
@@ -24,6 +24,10 @@ import {
   HuggingFaceApiTokenSecretSchema,
   HuggingFaceModelUrlSchema,
   NxCloudAccessSecurityTokenSchema,
+  OAuthClientIdentifierSchema,
+  OAuthClientSecretSchema,
+  OAuthRedirectUniformResourceLocatorSchema,
+  OidcIssuerUniformResourceLocatorSchema,
   OpenRouterApiKeySecretSchema,
   PayloadSecretSchema,
   PostgresUniformResourceLocatorSchema,
@@ -42,6 +46,10 @@ import {
   type THuggingFaceApiTokenSecret,
   type THuggingFaceModelUrl,
   type TNxCloudAccessSecurityToken,
+  type TOAuthClientIdentifier,
+  type TOAuthClientSecret,
+  type TOAuthRedirectUniformResourceLocator,
+  type TOidcIssuerUniformResourceLocator,
   type TOpenRouterApiKeySecret,
   type TPayloadSecret,
   type TPostgresUniformResourceLocator,
@@ -66,6 +74,10 @@ export {
   HuggingFaceApiTokenSecretSchema,
   HuggingFaceModelUrlSchema,
   NxCloudAccessSecurityTokenSchema,
+  OAuthClientIdentifierSchema,
+  OAuthClientSecretSchema,
+  OAuthRedirectUniformResourceLocatorSchema,
+  OidcIssuerUniformResourceLocatorSchema,
   OpenRouterApiKeySecretSchema,
   PayloadSecretSchema,
   PostgresUniformResourceLocatorSchema,
@@ -89,6 +101,10 @@ export type {
   THuggingFaceApiTokenSecret,
   THuggingFaceModelUrl,
   TNxCloudAccessSecurityToken,
+  TOAuthClientIdentifier,
+  TOAuthClientSecret,
+  TOAuthRedirectUniformResourceLocator,
+  TOidcIssuerUniformResourceLocator,
   TOpenRouterApiKeySecret,
   TPayloadSecret,
   TPostgresUniformResourceLocator,
@@ -189,6 +205,36 @@ const BaseEnvironmentSchema = z.object({
     .describe('Modo de ejecución del runtime.'),
   NX_CLOUD_ACCESS_TOKEN: NxCloudAccessSecurityTokenSchema.optional().describe(
     'Token de aceleración Nx Cloud.',
+  ),
+  GOOGLE_OAUTH_CLIENT_ID: OAuthClientIdentifierSchema.optional().describe(
+    'Identificador OAuth opcional para autenticación ciudadana con Google.',
+  ),
+  GOOGLE_OAUTH_CLIENT_SECRET: OAuthClientSecretSchema.optional().describe(
+    'Secreto OAuth opcional para autenticación ciudadana con Google.',
+  ),
+  APPLE_OAUTH_CLIENT_ID: OAuthClientIdentifierSchema.optional().describe(
+    'Identificador Service ID opcional para Sign in with Apple.',
+  ),
+  APPLE_OAUTH_CLIENT_SECRET: OAuthClientSecretSchema.optional().describe(
+    'Secreto OAuth JWT opcional para Sign in with Apple.',
+  ),
+  FACEBOOK_OAUTH_APP_ID: OAuthClientIdentifierSchema.optional().describe(
+    'Identificador de aplicación Meta opcional para Facebook Login.',
+  ),
+  FACEBOOK_OAUTH_APP_SECRET: OAuthClientSecretSchema.optional().describe(
+    'Secreto de aplicación Meta opcional para Facebook Login.',
+  ),
+  GOV_BR_CLIENT_ID: OAuthClientIdentifierSchema.optional().describe(
+    'Identificador de cliente opcional asignado por Login Único gov.br.',
+  ),
+  GOV_BR_CLIENT_SECRET: OAuthClientSecretSchema.optional().describe(
+    'Secreto de cliente opcional asignado por Login Único gov.br.',
+  ),
+  GOV_BR_OIDC_ISSUER_URL: OidcIssuerUniformResourceLocatorSchema.optional().describe(
+    'URL base HTTPS del emisor OIDC de gov.br (homologación o producción).',
+  ),
+  GOV_BR_REDIRECT_URI: OAuthRedirectUniformResourceLocatorSchema.optional().describe(
+    'URL explícita de callback registrada ante Login Único gov.br.',
   ),
 });
 

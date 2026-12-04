@@ -47,7 +47,7 @@ export type {
 } from './lib/primitives/GlobalSearchWidget.schema';
 
 /**
- * @domain 5. CAPTACIÓN CIUDADANA (Newsletter & Conversion)
+ * @domain 5. CAPTACIÓN CIUDADANA Y ACCESO (Newsletter & Auth Contracts)
  */
 export {
   NewsletterSubscriptionFormPropertiesSchema,
@@ -60,6 +60,15 @@ export type {
 
 export { NewsletterSubscriptionFormI18nSchema } from './lib/composition/NewsletterFormI18n.schema';
 export type { INewsletterSubscriptionFormI18n } from './lib/composition/NewsletterFormI18n.schema';
+
+export {
+  PortalAccessModalI18nSchema,
+  PortalAccessModalPropertiesSchema,
+} from './lib/primitives/PortalAccessModal.schema';
+export type {
+  IPortalAccessModalI18n,
+  IPortalAccessModalProperties,
+} from './lib/primitives/PortalAccessModal.schema';
 
 /**
  * @domain 6. ORQUESTACIÓN DE COMPOSICIÓN (Layout & Organisms)

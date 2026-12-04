@@ -1,0 +1,44 @@
+{
+  "reportIdentifier": "bec06417-8095-46bd-9ade-bd8f46df578d",
+  "auditTimestampISO": "2026-12-03T18:37:59.095Z",
+  "correlationIdentifier": "1aae719d-5cb3-491b-9737-0bc47d1ef30c",
+  "executionModeLiteral": "APPLY",
+  "connectionSourceKeyLiteral": "DATABASE_URL",
+  "executionDurationInMillisecondsQuantity": 595,
+  "totalDiscoveredMigrationsQuantity": 4,
+  "appliedMigrationsCollection": [
+    {
+      "migrationFilenameLiteral": "04_citizen_credentials_and_sessions.sql",
+      "checksumSha256Literal": "1689d13cac502f7d181dfdf23781bac70f195bf3f288e8991dda984fa3be8cb5",
+      "executionDurationInMillisecondsQuantity": 128,
+      "statusLiteral": "APPLIED",
+      "appliedAtTimestampISO": "2026-12-03T18:38:00.838Z"
+    }
+  ],
+  "skippedMigrationsCollection": [
+    {
+      "migrationFilenameLiteral": "00_migration_master_schema.sql",
+      "checksumSha256Literal": "31ea9db872a644d1c41181c28ce03d782f21d3969107965fbdc8586ee2b499de",
+      "executionDurationInMillisecondsQuantity": 0,
+      "statusLiteral": "SKIPPED_ALREADY_APPLIED",
+      "appliedAtTimestampISO": "2026-11-17T23:53:15.577Z"
+    },
+    {
+      "migrationFilenameLiteral": "02_ecosystem_operational_ledgers.sql",
+      "checksumSha256Literal": "a847ece2d1be211c1cdad2302b1841d5562d26cb995777c3f19dcab7404db6ae",
+      "executionDurationInMillisecondsQuantity": 0,
+      "statusLiteral": "SKIPPED_ALREADY_APPLIED",
+      "appliedAtTimestampISO": "2026-11-17T23:53:15.577Z"
+    },
+    {
+      "migrationFilenameLiteral": "03_payload_cms_schema.sql",
+      "checksumSha256Literal": "4a5b89e736a07208c26d899c09f6a3e3f945d8e7823b037c567ab8868a656b31",
+      "executionDurationInMillisecondsQuantity": 0,
+      "statusLiteral": "SKIPPED_ALREADY_APPLIED",
+      "appliedAtTimestampISO": "2026-11-18T01:55:35.172Z"
+    }
+  ],
+  "pendingMigrationsCollection": [],
+  "isProvisioningSuccessfulBoolean": true,
+  "actionableSummaryLiteral": "Provisión APPLY completada: 1 aplicadas, 3 omitidas por idempotencia."
+}

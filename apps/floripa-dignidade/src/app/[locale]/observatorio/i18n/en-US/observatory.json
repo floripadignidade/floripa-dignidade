@@ -4,6 +4,19 @@
     "subtitleDescriptionLiteral": "Citizen auditing and real-time transparency for Florianópolis.",
     "exportButtonLabelLiteral": "Export Report"
   },
+  "cognitiveRisk": {
+    "badgePrefixLiteral": "AI-Audited Risk",
+    "lowRiskLabelLiteral": "Low Risk",
+    "moderateRiskLabelLiteral": "Moderate Risk",
+    "elevatedRiskLabelLiteral": "Elevated Risk",
+    "fallbackSummaryLiteral": "Deterministic monitoring active over the loaded fiscal records."
+  },
+  "restrictedAccess": {
+    "badgeLabelLiteral": "Export requires verified session",
+    "headlineTitleLiteral": "Detailed breakdown and CSV export restricted",
+    "descriptionLiteral": "The aggregated metrics above are open for public consultation. To audit itemized public records and download the CSV report under LGPD safeguards, please sign in with a verified citizen account.",
+    "actionLabelLiteral": "Learn about citizen verification"
+  },
   "metrics": {
     "dashboardAriaLabelLiteral": "Fiscal audit indicators dashboard",
     "totalVolumeLabelLiteral": "Audited Volume",
@@ -11,6 +24,30 @@
     "territorialCoverageTemplateLiteral": "{count} territories",
     "algorithmHealthLabelLiteral": "Fiscal Compliance",
     "algorithmHealthSubtitleLiteral": "Active audit"
+  },
+  "filters": {
+    "sectionAriaLabelLiteral": "Observatory multi-criteria filters",
+    "searchLabelLiteral": "Search records",
+    "searchPlaceholderLiteral": "Organization, category, or description...",
+    "secretariatLabelLiteral": "Department / Function",
+    "allSecretariatsLabelLiteral": "All departments",
+    "periodStartLabelLiteral": "Start period",
+    "periodEndLabelLiteral": "End period",
+    "allPeriodsLabelLiteral": "All months",
+    "resetFiltersLabelLiteral": "Reset filters",
+    "resultsSummaryTemplateLiteral": "{shown} of {total} records",
+    "emptyResultsLiteral": "No expenditure records match the selected filters."
+  },
+  "charts": {
+    "sectionAriaLabelLiteral": "Budget execution vector charts",
+    "barChartTitleLiteral": "Execution by Budget Function",
+    "barChartDescriptionLiteral": "Consolidated comparison of allocated BRL amounts.",
+    "barChartCategoryHeaderLiteral": "Function / Department",
+    "barChartValueHeaderLiteral": "Consolidated Value",
+    "trendChartTitleLiteral": "Budget Execution Trend",
+    "trendChartDescriptionLiteral": "Monthly evolution of executed public funds.",
+    "trendChartPeriodHeaderLiteral": "Period",
+    "trendChartValueHeaderLiteral": "Total Executed"
   },
   "table": {
     "tableAriaLabelLiteral": "Municipal budget execution table",

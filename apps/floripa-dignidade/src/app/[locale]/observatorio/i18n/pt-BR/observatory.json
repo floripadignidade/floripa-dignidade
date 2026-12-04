@@ -4,6 +4,19 @@
     "subtitleDescriptionLiteral": "Auditoria cidadã e transparência em tempo real para Florianópolis.",
     "exportButtonLabelLiteral": "Exportar Relatório"
   },
+  "cognitiveRisk": {
+    "badgePrefixLiteral": "Risco Auditado por IA",
+    "lowRiskLabelLiteral": "Baixo Risco",
+    "moderateRiskLabelLiteral": "Risco Moderado",
+    "elevatedRiskLabelLiteral": "Risco Elevado",
+    "fallbackSummaryLiteral": "Monitoramento determinístico ativo sobre as partidas fiscais carregadas."
+  },
+  "restrictedAccess": {
+    "badgeLabelLiteral": "Exportação mediante sessão verificada",
+    "headlineTitleLiteral": "Detalhamento nominal e exportação CSV restritos",
+    "descriptionLiteral": "Os indicadores consolidados acima são de consulta pública irrestrita. Para auditar os lançamentos nominais detalhados e baixar o relatório CSV em conformidade com a LGPD, acesse com uma conta cidadã verificada.",
+    "actionLabelLiteral": "Conhecer verificação cidadã"
+  },
   "metrics": {
     "dashboardAriaLabelLiteral": "Painel de indicadores de auditoria fiscal",
     "totalVolumeLabelLiteral": "Volume Fiscalizado",
@@ -11,6 +24,30 @@
     "territorialCoverageTemplateLiteral": "{count} territórios",
     "algorithmHealthLabelLiteral": "Conformidade Fiscal",
     "algorithmHealthSubtitleLiteral": "Auditoria ativa"
+  },
+  "filters": {
+    "sectionAriaLabelLiteral": "Filtros multicritério do observatório",
+    "searchLabelLiteral": "Buscar partida",
+    "searchPlaceholderLiteral": "Organização, categoria ou descrição...",
+    "secretariatLabelLiteral": "Secretaria / Função",
+    "allSecretariatsLabelLiteral": "Todas as secretarias",
+    "periodStartLabelLiteral": "Período inicial",
+    "periodEndLabelLiteral": "Período final",
+    "allPeriodsLabelLiteral": "Todos os meses",
+    "resetFiltersLabelLiteral": "Limpar filtros",
+    "resultsSummaryTemplateLiteral": "{shown} de {total} registros",
+    "emptyResultsLiteral": "Nenhum lançamento corresponde aos filtros aplicados."
+  },
+  "charts": {
+    "sectionAriaLabelLiteral": "Visualizações gráficas de execução orçamentária",
+    "barChartTitleLiteral": "Execução por Função Orçamentária",
+    "barChartDescriptionLiteral": "Comparativo consolidado de valores alocados em BRL.",
+    "barChartCategoryHeaderLiteral": "Função / Secretaria",
+    "barChartValueHeaderLiteral": "Valor Consolidado",
+    "trendChartTitleLiteral": "Tendência Temporal de Execução",
+    "trendChartDescriptionLiteral": "Evolução mensal dos recursos executados no período.",
+    "trendChartPeriodHeaderLiteral": "Período",
+    "trendChartValueHeaderLiteral": "Total Executado"
   },
   "table": {
     "tableAriaLabelLiteral": "Tabela de execução orçamentária municipal",

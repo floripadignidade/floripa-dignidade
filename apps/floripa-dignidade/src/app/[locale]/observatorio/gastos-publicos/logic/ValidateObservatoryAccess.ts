@@ -2,10 +2,10 @@
  * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/logic/ValidateObservatoryAccess.ts
  * @section Observatory Logic - Security & Session Access Guard (Atom)
  * @description Verifica la cookie de sesión `__Host-fd_portal_session` (`fd_portal_session`
- * en desarrollo local) mediante `VerifyPortalSessionToken`, aplica política Fail-Closed ante
- * tokens manipulados o expirados y delega la evaluación jerárquica RBAC en
- * `EvaluateIdentityAuthorityHierarchy`. Invoca `redirect()` fuera de `try/catch` para
- * preservar la señal `NEXT_REDIRECT` de Next.js App Router.
+ * en desarrollo local) mediante `VerifyPortalSessionToken`, evalúa la matriz de acceso
+ * diferenciada por rol (`IDENTITY_ANONYMOUS` resúmenes públicos; `IDENTITY_REGISTERED`+
+ * exportación CSV/JSON y desglose detallado) y retorna un contexto inmutable. Preserva
+ * `redirect()` fuera de `try/catch` para proteger la señal `NEXT_REDIRECT`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Security Hardening).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010, ISO/IEC 27001 y RFC 6265bis.
@@ -41,10 +41,20 @@ export interface IValidateObservatoryAccessOptions {
   readonly correlationIdentifier?: string;
 }
 
+export interface IObservatoryAccessContext {
+  readonly activeAuthorityRoleLiteral: TIdentityAccessRole;
+  readonly isAuthenticatedSessionBoolean: boolean;
+  readonly canExportForensicDataBoolean: boolean;
+  readonly canViewDetailedBreakdownBoolean: boolean;
+  readonly anonymizedPublicNameLiteral: string | null;
+  readonly correlationIdentifier: CorrelationIdentifier;
+}
+
 interface ISessionAuthorityContext {
   readonly activeAuthorityRoleLiteral: TIdentityAccessRole;
   readonly isSessionTokenInvalidBoolean: boolean;
   readonly isAuthenticatedSessionBoolean: boolean;
+  readonly anonymizedPublicNameLiteral: string | null;
 }
 
 const GUARD_MODULE_IDENTIFIER = ModuleIdentifierSchema.parse('OBSERVATORY_ACCESS_GUARD');
@@ -65,6 +75,7 @@ const resolveSessionAuthorityContextAction = async (
       activeAuthorityRoleLiteral: IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_ANONYMOUS,
       isSessionTokenInvalidBoolean: false,
       isAuthenticatedSessionBoolean: false,
+      anonymizedPublicNameLiteral: null,
     };
   }
 
@@ -76,27 +87,30 @@ const resolveSessionAuthorityContextAction = async (
     return {
       activeAuthorityRoleLiteral: IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_ANONYMOUS,
       isSessionTokenInvalidBoolean: true,
-      isAuthenticatedSessionBoolean: true,
+      isAuthenticatedSessionBoolean: false,
+      anonymizedPublicNameLiteral: null,
     };
   }
 
   return {
     activeAuthorityRoleLiteral: verifiedSessionSnapshot.assignedAuthorityRoleLiteral,
     isSessionTokenInvalidBoolean: false,
-    isAuthenticatedSessionBoolean: true,
+    isAuthenticatedSessionBoolean: verifiedSessionSnapshot.isAuthenticatedBoolean,
+    anonymizedPublicNameLiteral: verifiedSessionSnapshot.anonymizedPublicNameLiteral,
   };
 };
 
 /**
- * Valida la sesión de cookie del portal (cuando existe) y autoriza el acceso al Observatorio.
+ * Valida la sesión del portal y retorna las capacidades permitidas en el Observatorio.
  *
  * @param targetLocaleIdentifier - Código BCP 47 validado de la ruta actual.
  * @param optionsSnapshot - Política opcional de restricción administrativa y correlación.
+ * @returns {Promise<IObservatoryAccessContext>} Contexto inmutable de autorización y capacidades.
  */
 export const ValidateObservatoryAccess = async (
   targetLocaleIdentifier: TSupportedLocale,
   optionsSnapshot: IValidateObservatoryAccessOptions = {},
-): Promise<void> => {
+): Promise<IObservatoryAccessContext> => {
   const correlationIdentifier = ResolveCorrelationIdentifier(optionsSnapshot.correlationIdentifier);
   const shouldRequirePrivilegedRoleBoolean = optionsSnapshot.requirePrivilegedRoleBoolean ?? false;
   const requiredMinimumRoleLiteral = shouldRequirePrivilegedRoleBoolean
@@ -137,6 +151,16 @@ export const ValidateObservatoryAccess = async (
     );
   }
 
+  const isRegisteredOrHigherBoolean =
+    sessionAuthorityContext.isAuthenticatedSessionBoolean &&
+    (await EvaluateIdentityAuthorityHierarchy(
+      {
+        activeRoleLiteral: sessionAuthorityContext.activeAuthorityRoleLiteral,
+        requiredRoleLiteral: IDENTITY_ACCESS_ROLES_COLLECTION.IDENTITY_REGISTERED,
+      },
+      correlationIdentifier,
+    ));
+
   void EmitTelemetrySignal({
     occurrenceTimestampISO: new Date().toISOString(),
     severityLevelLiteral: 'INFO',
@@ -148,7 +172,18 @@ export const ValidateObservatoryAccess = async (
     contextMetadataSnapshot: Object.freeze({
       activeAuthorityRoleLiteral: sessionAuthorityContext.activeAuthorityRoleLiteral,
       isAuthenticatedSessionBoolean: sessionAuthorityContext.isAuthenticatedSessionBoolean,
+      canExportForensicDataBoolean: isRegisteredOrHigherBoolean,
+      canViewDetailedBreakdownBoolean: isRegisteredOrHigherBoolean,
       targetRouteLiteral: OBSERVATORY_ROUTE_LITERAL,
     }),
+  });
+
+  return Object.freeze({
+    activeAuthorityRoleLiteral: sessionAuthorityContext.activeAuthorityRoleLiteral,
+    isAuthenticatedSessionBoolean: sessionAuthorityContext.isAuthenticatedSessionBoolean,
+    canExportForensicDataBoolean: isRegisteredOrHigherBoolean,
+    canViewDetailedBreakdownBoolean: isRegisteredOrHigherBoolean,
+    anonymizedPublicNameLiteral: sessionAuthorityContext.anonymizedPublicNameLiteral,
+    correlationIdentifier,
   });
 };

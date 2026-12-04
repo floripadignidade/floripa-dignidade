@@ -5,8 +5,8 @@
  * @section Transparency Gazette UI - Hero News Carousel Organism (Orchestrator)
  * @description Orquestador de primera plana para el Periódico Cívico de Transparencia
  * Activa. Coordina el hook sensorial `useTransparencyHeroCarousel` (rotación cada 5s,
- * pausa WCAG 2.2 SC 2.2.2 y anuncios WAI-ARIA), delegando el renderizado en los átomos
- * `TransparencyHeroCarouselSlide` y `TransparencyHeroCarouselControls`.
+ * pausa WCAG 2.2 SC 2.2.2, dirección de transición GPU y preferencia de movimiento reducido),
+ * delegando el renderizado en `TransparencyHeroCarouselSlide` y `TransparencyHeroCarouselControls`.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0035).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 y W3C WCAG 2.2 AAA.
@@ -51,6 +51,7 @@ export const TransparencyHeroCarousel: React.FC<ITransparencyHeroCarouselPropert
   const {
     activeSlideIndexNumeric,
     isManuallyPausedBoolean,
+    shouldAnimateSlideMotionBoolean,
     ariaLiveModeLiteral,
     goToNextSlideAction,
     goToPreviousSlideAction,
@@ -87,8 +88,10 @@ export const TransparencyHeroCarousel: React.FC<ITransparencyHeroCarouselPropert
           key={slideItemSnapshot.articleIdentifier}
           slideItemSnapshot={slideItemSnapshot}
           slideIndexNumeric={slideIndexNumeric}
+          activeSlideIndexNumeric={activeSlideIndexNumeric}
           totalSlidesCountQuantity={slidesCollection.length}
           isCurrentSlideActiveBoolean={slideIndexNumeric === activeSlideIndexNumeric}
+          shouldAnimateSlideMotionBoolean={shouldAnimateSlideMotionBoolean}
           carouselDictionary={carouselDictionary}
           activeLocaleLiteral={activeLocaleLiteral}
           statusLabelsDictionary={statusLabelsDictionary}

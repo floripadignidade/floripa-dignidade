@@ -1,10 +1,10 @@
 /**
  * @file apps/content-manager-system/src/app/(app)/page.tsx
- * @section CMS Application Group - Protected Welcome Entry Page
+ * @section CMS Application Group - Protected Governance & SRE Console Entry Page
  * @description Punto de entrada `/` del sistema de gestión de contenidos. Evalúa en tiempo
  * de ejecución en el servidor (`force-dynamic`) la cookie `HttpOnly` de sesión mediante
- * `ResolveCmsSessionSnapshot`, resuelve dinámicamente la URL del Portal Ciudadano desde
- * entorno y aplica control de acceso Fail-Closed antes de mostrar la bienvenida operativa.
+ * `ResolveCmsSessionSnapshot`, carga en paralelo métricas reales de Payload y eventos
+ * recientes de `system_telemetry_logs`, y aplica control de acceso Fail-Closed.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0031).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 27001.
@@ -18,6 +18,9 @@ import React from 'react';
 import { GatherEnvironmentMetadata } from '@floripa-dignidade/environment-validator';
 
 import { ResolveCmsSessionSnapshot } from '../../infrastructure/auth/ResolveCmsSessionSnapshot';
+import { FetchCmsGovernanceMetrics } from '../../infrastructure/governance/FetchCmsGovernanceMetrics';
+import { FetchCmsTelemetryLogs } from '../../infrastructure/telemetry/FetchCmsTelemetryLogs';
+import { CMS_TELEMETRY_PAGE_SIZE_QUANTITY } from '../../infrastructure/telemetry/schemas/CmsTelemetryViewer.schema';
 import { CmsAuthenticatedDashboard } from './components/CmsAuthenticatedDashboard';
 import { CmsRestrictedAccessGate } from './components/CmsRestrictedAccessGate';
 
@@ -43,18 +46,30 @@ const resolvePortalPublicUrlLiteral = (): string => {
 };
 
 /**
- * Orquestador de la página de bienvenida protegida del CMS.
+ * Orquestador de la página protegida de gobernanza y consola SRE del CMS.
  *
- * @returns {Promise<React.ReactElement>} Tablero autenticado o puerta de acceso restringido.
+ * @returns {Promise<React.ReactElement>} Tablero autenticado con datos reales o puerta restringida.
  */
 export default async function CmsWelcomeEntryPage(): Promise<React.ReactElement> {
   const sessionSnapshot = await ResolveCmsSessionSnapshot();
 
   if (sessionSnapshot.sessionStatusLiteral === 'AUTHENTICATED_OPERATOR') {
+    const [governanceMetricsSnapshot, initialTelemetryPageSnapshot] = await Promise.all([
+      FetchCmsGovernanceMetrics(sessionSnapshot.correlationIdentifier),
+      FetchCmsTelemetryLogs({
+        severityFilterLiteral: 'ALL',
+        pageNumberQuantity: 1,
+        pageSizeQuantity: CMS_TELEMETRY_PAGE_SIZE_QUANTITY,
+        correlationIdentifierFallback: sessionSnapshot.correlationIdentifier,
+      }),
+    ]);
+
     return (
       <CmsAuthenticatedDashboard
         sessionSnapshot={sessionSnapshot}
         portalPublicUrlLiteral={resolvePortalPublicUrlLiteral()}
+        governanceMetricsSnapshot={governanceMetricsSnapshot}
+        initialTelemetryPageSnapshot={initialTelemetryPageSnapshot}
       />
     );
   }

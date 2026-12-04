@@ -38,3 +38,4 @@ test-output
 **/*.tsbuildinfo
 reports/
 apps/floripa-dignidade/src/app/i18n/dictionaries/
+.cache

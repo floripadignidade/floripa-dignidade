@@ -13,11 +13,6 @@
 
 export const TOOLS_MODULE_VERSION = '1.3.7';
 
-/**
- * @deprecated Utilizar `TOOLS_MODULE_VERSION` bajo el estándar OEDP-V18.1.
- */
-export const TOOLS_BUNKER_VERSION = TOOLS_MODULE_VERSION;
-
 export {
   BuildInternationalizationDictionaries,
   InternationalizationDictionaryBuilder,

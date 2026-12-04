@@ -2,9 +2,10 @@
  * @file apps/floripa-dignidade/src/app/[locale]/observatorio/gastos-publicos/page.tsx
  * @section Observatory Page - Public Expenditure Dashboard
  * @description Orquestador Server-Side (`force-dynamic`) del Observatorio de Gastos Públicos.
- * Ejecuta `ValidateObservatoryAccess` fuera de `try/catch` y `TraceExecutionTime` para
- * preservar `NEXT_REDIRECT`, enmascara documentos LGPD una sola vez en servidor y ensambla
- * cabecera exportable CSV, métricas dinámicas y tabla localizada.
+ * Ejecuta `ValidateObservatoryAccess` fuera de `try/catch` y `TraceExecutionTime`, calcula
+ * riesgo cognitivo en vivo con `@floripa-dignidade/health-analysis-engine`, expone métricas
+ * y gráficos SVG agregados al público general y habilita filtros multi-criterio + tabla
+ * nominal + exportación CSV para sesiones verificadas (`IDENTITY_REGISTERED`+) sin filtrar filas.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & LGPD).
  * Normas: BCP 47 (RFC 5646), ISO/IEC 11179, ISO/IEC 25010 y WCAG 2.2 AAA.
@@ -27,6 +28,7 @@ import {
 } from '@floripa-dignidade/data-ingestion-engine';
 import { MaskCitizenIdentity } from '@floripa-dignidade/shared-utility';
 import {
+  type CorrelationIdentifier,
   EmitTelemetrySignal,
   ModuleIdentifierSchema,
   OperationCodeSchema,
@@ -34,15 +36,17 @@ import {
   TraceExecutionTime,
 } from '@floripa-dignidade/telemetry';
 
-import { ExpenditureTable } from './components/ExpenditureTable';
 import type { IExpenditureRowPresentationItem } from './components/ExpenditureTableRow';
-import {
-  type ISanitizedObservatoryExportRecord,
-  ObservatoryInteractiveHeader,
-} from './components/ObservatoryInteractiveHeader';
+import { ObservatoryChartsSection } from './components/ObservatoryChartsSection';
+import { ObservatoryCognitiveRiskBadge } from './components/ObservatoryCognitiveRiskBadge';
+import { ObservatoryInteractiveDashboard } from './components/ObservatoryInteractiveDashboard';
+import { ObservatoryInteractiveHeader } from './components/ObservatoryInteractiveHeader';
 import { ObservatoryMetricsGrid } from './components/ObservatoryMetricsGrid';
+import { ObservatoryRestrictedBreakdownCard } from './components/ObservatoryRestrictedBreakdownCard';
+import { BuildObservatoryChartSeries } from './logic/BuildObservatoryChartSeries';
 import { BuildObservatoryMetadata } from './logic/BuildObservatoryMetadata';
 import { CalculateObservatoryMetrics } from './logic/CalculateObservatoryMetrics';
+import { EvaluateObservatoryCognitiveRisk } from './logic/EvaluateObservatoryCognitiveRisk';
 import { LoadObservatoryDictionary } from './logic/LoadObservatoryDictionary';
 import { ValidateObservatoryAccess } from './logic/ValidateObservatoryAccess';
 
@@ -64,6 +68,27 @@ const certifyBaselineFiscalFallbackAction = (): readonly IPublicExpenditure[] =>
     return parsedRecordResult.success ? [parsedRecordResult.data] : [];
   });
 
+const buildMaskedPresentationRowsAction = async (
+  fiscalRecordsCollection: readonly IPublicExpenditure[],
+  correlationIdentifier: CorrelationIdentifier,
+): Promise<readonly IExpenditureRowPresentationItem[]> =>
+  await Promise.all(
+    fiscalRecordsCollection.map(async (expenditureRecord) => {
+      const maskedDocumentLiteral = await MaskCitizenIdentity(
+        {
+          rawIdentityLiteral: expenditureRecord.providerMetadata.taxIdentificationNumber,
+          maskingStrategyLiteral: 'BRAZILIAN_DOCUMENT',
+        },
+        correlationIdentifier,
+      );
+
+      return Object.freeze({
+        expenditureRecord,
+        maskedDocumentLiteral,
+      });
+    }),
+  );
+
 export const generateMetadata = async ({
   params,
 }: IObservatoryPageProperties): Promise<Metadata> => {
@@ -72,7 +97,7 @@ export const generateMetadata = async ({
 };
 
 /**
- * Orquestador RSC del Observatorio de Gastos Públicos con degradación controlada ante fallos externos.
+ * Orquestador RSC del Observatorio con acceso diferenciado, gráficos SVG e IA en vivo.
  */
 export default async function PublicExpenditureObservatoryPage({
   params,
@@ -85,7 +110,9 @@ export default async function PublicExpenditureObservatoryPage({
     ? localeValidationResult.data
     : DEFAULT_LOCALE_IDENTIFIER;
 
-  await ValidateObservatoryAccess(validatedLocaleLiteral, { correlationIdentifier });
+  const accessContext = await ValidateObservatoryAccess(validatedLocaleLiteral, {
+    correlationIdentifier,
+  });
 
   return await TraceExecutionTime(
     OBSERVATORY_MODULE_IDENTIFIER,
@@ -124,61 +151,71 @@ export default async function PublicExpenditureObservatoryPage({
         fiscalRecordsCollection = certifyBaselineFiscalFallbackAction();
       }
 
-      const maskedRowsCollection: readonly IExpenditureRowPresentationItem[] = await Promise.all(
-        fiscalRecordsCollection.map(async (expenditureRecord) => {
-          const maskedDocumentLiteral = await MaskCitizenIdentity(
-            {
-              rawIdentityLiteral: expenditureRecord.providerMetadata.taxIdentificationNumber,
-              maskingStrategyLiteral: 'BRAZILIAN_DOCUMENT',
-            },
-            correlationIdentifier,
-          );
-
-          return Object.freeze({
-            expenditureRecord,
-            maskedDocumentLiteral,
-          });
-        }),
+      const metricsSnapshot = CalculateObservatoryMetrics(fiscalRecordsCollection);
+      const cognitiveRiskSnapshot = await EvaluateObservatoryCognitiveRisk(
+        metricsSnapshot,
+        fiscalRecordsCollection,
+        validatedLocaleLiteral,
+        dictionarySnapshot.cognitiveRisk.fallbackSummaryLiteral,
+        correlationIdentifier,
       );
 
-      const sanitizedExportRecordsCollection: readonly ISanitizedObservatoryExportRecord[] =
-        maskedRowsCollection.map(({ expenditureRecord, maskedDocumentLiteral }) =>
-          Object.freeze({
-            organizationNameLiteral: expenditureRecord.providerMetadata.legalNameLiteral,
-            maskedDocumentLiteral,
-            expenditureCategoryLiteral: expenditureRecord.functionalCategory.functionNameLiteral,
-            territoryIdentifierLiteral: expenditureRecord.targetTerritoryIdentifier,
-            allocatedAmountNumeric: expenditureRecord.totalExecutedAmountNumeric,
-            anomalyScoreNumeric: expenditureRecord.auditMetadata.lastAnomalyScoreNumeric,
-            referencePeriodLiteral: expenditureRecord.auditMetadata.extractionTimestampISO.slice(
-              0,
-              7,
-            ),
-          }),
+      if (accessContext.canViewDetailedBreakdownBoolean) {
+        const maskedRowsCollection = await buildMaskedPresentationRowsAction(
+          fiscalRecordsCollection,
+          correlationIdentifier,
         );
 
-      const metricsSnapshot = CalculateObservatoryMetrics(fiscalRecordsCollection);
+        return (
+          <div className="container-standard py-12">
+            <ObservatoryInteractiveDashboard
+              rowsCollection={maskedRowsCollection}
+              localeIdentifier={validatedLocaleLiteral}
+              dictionarySnapshot={dictionarySnapshot}
+              cognitiveRiskSnapshot={cognitiveRiskSnapshot}
+              canExportForensicDataBoolean={accessContext.canExportForensicDataBoolean}
+            />
+          </div>
+        );
+      }
+
+      const aggregatedChartsSnapshot = BuildObservatoryChartSeries(fiscalRecordsCollection);
 
       return (
-        <div className="container-standard space-y-12 py-12">
-          <ObservatoryInteractiveHeader
-            headlineTitleLiteral={dictionarySnapshot.hero.headlineTitleLiteral}
-            subtitleDescriptionLiteral={dictionarySnapshot.hero.subtitleDescriptionLiteral}
-            exportButtonLabelLiteral={dictionarySnapshot.hero.exportButtonLabelLiteral}
-            csvColumns={dictionarySnapshot.table.csvColumns}
-            sanitizedRecordsCollection={sanitizedExportRecordsCollection}
-            localeIdentifier={validatedLocaleLiteral}
-          />
+        <div className="container-standard space-y-10 py-12">
+          <div className="space-y-4">
+            <ObservatoryInteractiveHeader
+              headlineTitleLiteral={dictionarySnapshot.hero.headlineTitleLiteral}
+              subtitleDescriptionLiteral={dictionarySnapshot.hero.subtitleDescriptionLiteral}
+              exportButtonLabelLiteral={dictionarySnapshot.hero.exportButtonLabelLiteral}
+              csvColumns={dictionarySnapshot.table.csvColumns}
+              sanitizedRecordsCollection={[]}
+              localeIdentifier={validatedLocaleLiteral}
+              canExportForensicDataBoolean={false}
+              restrictedExportHintLiteral={dictionarySnapshot.restrictedAccess.badgeLabelLiteral}
+            />
+
+            <ObservatoryCognitiveRiskBadge
+              riskSnapshot={cognitiveRiskSnapshot}
+              riskLabels={dictionarySnapshot.cognitiveRisk}
+            />
+          </div>
 
           <ObservatoryMetricsGrid
             metricsSnapshot={metricsSnapshot}
             metricsLabels={dictionarySnapshot.metrics}
           />
 
-          <ExpenditureTable
-            rowsCollection={maskedRowsCollection}
+          <ObservatoryChartsSection
+            categoryBarsCollection={aggregatedChartsSnapshot.categoryBarsCollection}
+            monthlyTrendPointsCollection={aggregatedChartsSnapshot.monthlyTrendPointsCollection}
+            chartsLabels={dictionarySnapshot.charts}
+            emptyNoticeLiteral={dictionarySnapshot.filters.emptyResultsLiteral}
+          />
+
+          <ObservatoryRestrictedBreakdownCard
             localeIdentifier={validatedLocaleLiteral}
-            tableLabels={dictionarySnapshot.table}
+            restrictedAccessLabels={dictionarySnapshot.restrictedAccess}
           />
         </div>
       );

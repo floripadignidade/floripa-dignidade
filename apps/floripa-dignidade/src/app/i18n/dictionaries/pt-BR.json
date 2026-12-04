@@ -34,6 +34,62 @@
       }
     }
   },
+  "apps/floripa-dignidade/_shared/dashboards": {
+    "dashboards": {
+      "common": {
+        "activeIdentityLabelLiteral": "Identidade Ativa",
+        "assignedRoleLabelLiteral": "Perfil Institucional",
+        "trustScoreLabelLiteral": "Índice de Confiança",
+        "remainingTimeLabelLiteral": "Vigência da Sessão",
+        "hoursUnitLiteral": "h",
+        "daysUnitLiteral": "d",
+        "minutesUnitLiteral": "min",
+        "logoutButtonLabelLiteral": "Encerrar Sessão",
+        "logoutProcessingLabelLiteral": "Encerrando...",
+        "logoutAriaLabelLiteral": "Encerrar sessão cidadã atual",
+        "observatoryShortcutLabelLiteral": "Abrir Observatório",
+        "correlationTraceLabelLiteral": "Rastro SRE"
+      },
+      "tiers": {
+        "citizenProfile": {
+          "badgeLabelLiteral": "Painel do Cidadão",
+          "headlineTitleLiteral": "Meu Perfil Cívico",
+          "subtitleDescriptionLiteral": "Acompanhe seu nível de confiança institucional, exportações fiscais e canais de participação em Florianópolis.",
+          "primaryActionLabelLiteral": "Explorar Observatório",
+          "secondaryActionLabelLiteral": "Canal de Denúncia",
+          "seoTitleLiteral": "Meu Perfil Cívico",
+          "seoDescriptionLiteral": "Área autenticada do cidadão no ecossistema Floripa Dignidade."
+        },
+        "organizationManagement": {
+          "badgeLabelLiteral": "Gestão Institucional",
+          "headlineTitleLiteral": "Painel da Organização",
+          "subtitleDescriptionLiteral": "Gerencie indicadores territoriais, prestação de contas MROSC e operações da organização vinculada.",
+          "primaryActionLabelLiteral": "Auditar Gastos Públicos",
+          "secondaryActionLabelLiteral": "Periódico de Transparência",
+          "seoTitleLiteral": "Painel da Organização",
+          "seoDescriptionLiteral": "Console operacional para organizações e gestores locais."
+        },
+        "platformAdministration": {
+          "badgeLabelLiteral": "Administração Global",
+          "headlineTitleLiteral": "Console da Plataforma",
+          "subtitleDescriptionLiteral": "Coordenação operacional centralizada do ecossistema cívico e políticas de governança.",
+          "primaryActionLabelLiteral": "Observatório Fiscal",
+          "secondaryActionLabelLiteral": "Sala de Imprensa",
+          "seoTitleLiteral": "Administração da Plataforma",
+          "seoDescriptionLiteral": "Console restrito de governança global da plataforma."
+        },
+        "infrastructureAudit": {
+          "badgeLabelLiteral": "Auditoria SRE & Segurança",
+          "headlineTitleLiteral": "Console de Auditoria",
+          "subtitleDescriptionLiteral": "Supervisão técnica de integridade criptográfica, conformidade LGPD e observabilidade em nuvem.",
+          "primaryActionLabelLiteral": "Observatório Completo",
+          "secondaryActionLabelLiteral": "Transparência Ativa",
+          "seoTitleLiteral": "Console de Auditoria SRE",
+          "seoDescriptionLiteral": "Console restrito para auditores administrativos de infraestrutura."
+        }
+      }
+    }
+  },
   "apps/floripa-dignidade/denuncia": {
     "denuncia": {
       "hero": {
@@ -232,6 +288,19 @@
         "subtitleDescriptionLiteral": "Auditoria cidadã e transparência em tempo real para Florianópolis.",
         "exportButtonLabelLiteral": "Exportar Relatório"
       },
+      "cognitiveRisk": {
+        "badgePrefixLiteral": "Risco Auditado por IA",
+        "lowRiskLabelLiteral": "Baixo Risco",
+        "moderateRiskLabelLiteral": "Risco Moderado",
+        "elevatedRiskLabelLiteral": "Risco Elevado",
+        "fallbackSummaryLiteral": "Monitoramento determinístico ativo sobre as partidas fiscais carregadas."
+      },
+      "restrictedAccess": {
+        "badgeLabelLiteral": "Exportação mediante sessão verificada",
+        "headlineTitleLiteral": "Detalhamento nominal e exportação CSV restritos",
+        "descriptionLiteral": "Os indicadores consolidados acima são de consulta pública irrestrita. Para auditar os lançamentos nominais detalhados e baixar o relatório CSV em conformidade com a LGPD, acesse com uma conta cidadã verificada.",
+        "actionLabelLiteral": "Conhecer verificação cidadã"
+      },
       "metrics": {
         "dashboardAriaLabelLiteral": "Painel de indicadores de auditoria fiscal",
         "totalVolumeLabelLiteral": "Volume Fiscalizado",
@@ -239,6 +308,30 @@
         "territorialCoverageTemplateLiteral": "{count} territórios",
         "algorithmHealthLabelLiteral": "Conformidade Fiscal",
         "algorithmHealthSubtitleLiteral": "Auditoria ativa"
+      },
+      "filters": {
+        "sectionAriaLabelLiteral": "Filtros multicritério do observatório",
+        "searchLabelLiteral": "Buscar partida",
+        "searchPlaceholderLiteral": "Organização, categoria ou descrição...",
+        "secretariatLabelLiteral": "Secretaria / Função",
+        "allSecretariatsLabelLiteral": "Todas as secretarias",
+        "periodStartLabelLiteral": "Período inicial",
+        "periodEndLabelLiteral": "Período final",
+        "allPeriodsLabelLiteral": "Todos os meses",
+        "resetFiltersLabelLiteral": "Limpar filtros",
+        "resultsSummaryTemplateLiteral": "{shown} de {total} registros",
+        "emptyResultsLiteral": "Nenhum lançamento corresponde aos filtros aplicados."
+      },
+      "charts": {
+        "sectionAriaLabelLiteral": "Visualizações gráficas de execução orçamentária",
+        "barChartTitleLiteral": "Execução por Função Orçamentária",
+        "barChartDescriptionLiteral": "Comparativo consolidado de valores alocados em BRL.",
+        "barChartCategoryHeaderLiteral": "Função / Secretaria",
+        "barChartValueHeaderLiteral": "Valor Consolidado",
+        "trendChartTitleLiteral": "Tendência Temporal de Execução",
+        "trendChartDescriptionLiteral": "Evolução mensal dos recursos executados no período.",
+        "trendChartPeriodHeaderLiteral": "Período",
+        "trendChartValueHeaderLiteral": "Total Executado"
       },
       "table": {
         "tableAriaLabelLiteral": "Tabela de execução orçamentária municipal",
@@ -360,7 +453,9 @@
             "publishedDateIsoLiteral": "2026-11-12",
             "sourceReferenceLiteral": "Portal da Transparência PMF • Termos 2026",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
-            "targetActionPathLiteral": "/observatorio/gastos-publicos"
+            "targetActionPathLiteral": "/observatorio/gastos-publicos",
+            "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+            "coverImageAltLiteral": "Capa editorial institucional sobre auditoria de acolhimento e segurança alimentar em Florianópolis"
           },
           {
             "articleIdentifier": "sau-consultorio-rua-2026",
@@ -371,7 +466,9 @@
             "publishedDateIsoLiteral": "2026-11-09",
             "sourceReferenceLiteral": "Boletim Técnico SMS • Atenção Primária",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
-            "targetActionPathLiteral": "/observatorio/gastos-publicos"
+            "targetActionPathLiteral": "/observatorio/gastos-publicos",
+            "coverImageUrlLiteral": "/editorial/hero-consultorio-rua-2026.webp",
+            "coverImageAltLiteral": "Capa editorial institucional sobre atendimento itinerante de saúde e atenção primária"
           },
           {
             "articleIdentifier": "inf-agua-pontos-criticos-2026",
@@ -382,7 +479,9 @@
             "publishedDateIsoLiteral": "2026-11-02",
             "sourceReferenceLiteral": "Diagnóstico Territorial • Floripa Dignidade",
             "verificationStatusLiteral": "CRITICAL_ALERT",
-            "targetActionPathLiteral": "/denuncia"
+            "targetActionPathLiteral": "/denuncia",
+            "coverImageUrlLiteral": "/editorial/hero-agua-saneamento-2026.webp",
+            "coverImageAltLiteral": "Capa editorial institucional sobre pontos públicos de água potável e saneamento básico"
           }
         ]
       },
@@ -404,7 +503,9 @@
           "publishedDateIsoLiteral": "2026-11-12",
           "sourceReferenceLiteral": "Portal da Transparência PMF • Termos 2026",
           "verificationStatusLiteral": "VERIFIED_AUDIT",
-          "targetActionPathLiteral": "/observatorio/gastos-publicos"
+          "targetActionPathLiteral": "/observatorio/gastos-publicos",
+          "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+          "coverImageAltLiteral": "Capa editorial institucional sobre auditoria de acolhimento e segurança alimentar em Florianópolis"
         }
       },
       "statusLabels": {
@@ -854,7 +955,8 @@
         "donateCallToAction": "Apoiar Causa",
         "searchPlaceholder": "Buscar no observatório...",
         "mobileMenuToggle": "Alternar menu",
-        "reportEmergencyLabel": "Denúncia Urgente"
+        "reportEmergencyLabel": "Denúncia Urgente",
+        "authModalTriggerLabel": "Entrar / Unir-se"
       }
     },
     "newsletterForm": {

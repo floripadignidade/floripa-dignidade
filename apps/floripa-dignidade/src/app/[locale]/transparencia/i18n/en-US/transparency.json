@@ -30,7 +30,9 @@
         "publishedDateIsoLiteral": "2026-11-12",
         "sourceReferenceLiteral": "PMF Transparency Portal • Terms 2026",
         "verificationStatusLiteral": "VERIFIED_AUDIT",
-        "targetActionPathLiteral": "/observatorio/gastos-publicos"
+        "targetActionPathLiteral": "/observatorio/gastos-publicos",
+        "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+        "coverImageAltLiteral": "Institutional editorial cover illustrating municipal shelter and food security audit in Florianópolis"
       },
       {
         "articleIdentifier": "sau-consultorio-rua-2026",
@@ -41,7 +43,9 @@
         "publishedDateIsoLiteral": "2026-11-09",
         "sourceReferenceLiteral": "SMS Technical Bulletin • Primary Care",
         "verificationStatusLiteral": "VERIFIED_AUDIT",
-        "targetActionPathLiteral": "/observatorio/gastos-publicos"
+        "targetActionPathLiteral": "/observatorio/gastos-publicos",
+        "coverImageUrlLiteral": "/editorial/hero-consultorio-rua-2026.webp",
+        "coverImageAltLiteral": "Institutional editorial cover illustrating mobile street healthcare and primary care"
       },
       {
         "articleIdentifier": "inf-agua-pontos-criticos-2026",
@@ -52,7 +56,9 @@
         "publishedDateIsoLiteral": "2026-11-02",
         "sourceReferenceLiteral": "Territorial Diagnosis • Floripa Dignidade",
         "verificationStatusLiteral": "CRITICAL_ALERT",
-        "targetActionPathLiteral": "/denuncia"
+        "targetActionPathLiteral": "/denuncia",
+        "coverImageUrlLiteral": "/editorial/hero-agua-saneamento-2026.webp",
+        "coverImageAltLiteral": "Institutional editorial cover illustrating public drinking water stations and sanitation"
       }
     ]
   },
@@ -74,7 +80,9 @@
       "publishedDateIsoLiteral": "2026-11-12",
       "sourceReferenceLiteral": "PMF Transparency Portal • Terms 2026",
       "verificationStatusLiteral": "VERIFIED_AUDIT",
-      "targetActionPathLiteral": "/observatorio/gastos-publicos"
+      "targetActionPathLiteral": "/observatorio/gastos-publicos",
+      "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+      "coverImageAltLiteral": "Institutional editorial cover illustrating municipal shelter and food security audit in Florianópolis"
     }
   },
   "statusLabels": {

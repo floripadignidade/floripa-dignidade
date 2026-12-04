@@ -2,8 +2,9 @@
  * @file apps/floripa-dignidade/src/app/[locale]/observatorio/i18n/ObservatoryI18n.schema.ts
  * @section Observatory Contracts - Linguistic Integrity Schema (SSOT)
  * @description Contrato Zod inmutable para validar los diccionarios localizados del
- * Observatorio de Gastos Públicos (`FOLDER_PER_LOCALE`), cubriendo cabecera, métricas,
- * columnas, insignias de riesgo, exportación CSV y metadatos SEO.
+ * Observatorio de Gastos Públicos (`FOLDER_PER_LOCALE`), cubriendo cabecera, indicador
+ * cognitivo en vivo, métricas, filtros multi-criterio, gráficos SVG, columnas,
+ * insignias de riesgo, exportación CSV, acceso diferenciado y metadatos SEO.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & ADR 0030).
  * Normas: BCP 47 (RFC 5646), ISO/IEC 11179 e ISO/IEC 25010.
@@ -29,6 +30,23 @@ export const ObservatoryI18nSchema = z
         exportButtonLabelLiteral: createLiteralSchema('Etiqueta del botón de exportación CSV.'),
       })
       .readonly(),
+    cognitiveRisk: z
+      .object({
+        badgePrefixLiteral: createLiteralSchema('Prefijo del indicador auditado por IA.'),
+        lowRiskLabelLiteral: createLiteralSchema('Etiqueta para riesgo fiscal bajo.'),
+        moderateRiskLabelLiteral: createLiteralSchema('Etiqueta para riesgo fiscal moderado.'),
+        elevatedRiskLabelLiteral: createLiteralSchema('Etiqueta para riesgo fiscal elevado.'),
+        fallbackSummaryLiteral: createLiteralSchema('Resumen determinista de respaldo sin red.'),
+      })
+      .readonly(),
+    restrictedAccess: z
+      .object({
+        badgeLabelLiteral: createLiteralSchema('Insignia de exportación restringida.'),
+        headlineTitleLiteral: createLiteralSchema('Título del aviso de desglose restringido.'),
+        descriptionLiteral: createLiteralSchema('Explicación amigable de acceso diferenciado.'),
+        actionLabelLiteral: createLiteralSchema('Etiqueta de enlace hacia perfil/acceso.'),
+      })
+      .readonly(),
     metrics: z
       .object({
         dashboardAriaLabelLiteral: createLiteralSchema('Etiqueta ARIA de la grilla de métricas.'),
@@ -37,6 +55,38 @@ export const ObservatoryI18nSchema = z
         territorialCoverageTemplateLiteral: createLiteralSchema('Plantilla con {count}.'),
         algorithmHealthLabelLiteral: createLiteralSchema('Etiqueta de conformidad fiscal.'),
         algorithmHealthSubtitleLiteral: createLiteralSchema('Subtítulo de estado de auditoría.'),
+      })
+      .readonly(),
+    filters: z
+      .object({
+        sectionAriaLabelLiteral: createLiteralSchema('Etiqueta ARIA del panel de filtros.'),
+        searchLabelLiteral: createLiteralSchema('Etiqueta del buscador de partidas.'),
+        searchPlaceholderLiteral: createLiteralSchema('Placeholder del buscador.'),
+        secretariatLabelLiteral: createLiteralSchema('Etiqueta selector de secretarías.'),
+        allSecretariatsLabelLiteral: createLiteralSchema('Opción todas las secretarías.'),
+        periodStartLabelLiteral: createLiteralSchema('Etiqueta mes inicial.'),
+        periodEndLabelLiteral: createLiteralSchema('Etiqueta mes final.'),
+        allPeriodsLabelLiteral: createLiteralSchema('Opción todos los períodos.'),
+        resetFiltersLabelLiteral: createLiteralSchema('Botón limpiar filtros.'),
+        resultsSummaryTemplateLiteral: createLiteralSchema(
+          'Plantilla de conteo {shown} / {total}.',
+        ),
+        emptyResultsLiteral: createLiteralSchema('Aviso cuando no hay partidas coincidentes.'),
+      })
+      .readonly(),
+    charts: z
+      .object({
+        sectionAriaLabelLiteral: createLiteralSchema('Etiqueta ARIA de visualizaciones SVG.'),
+        barChartTitleLiteral: createLiteralSchema('Título del gráfico de barras por categoría.'),
+        barChartDescriptionLiteral: createLiteralSchema(
+          'Descripción accesible del gráfico de barras.',
+        ),
+        barChartCategoryHeaderLiteral: createLiteralSchema('Columna categoría en tabla oculta.'),
+        barChartValueHeaderLiteral: createLiteralSchema('Columna valor en tabla oculta.'),
+        trendChartTitleLiteral: createLiteralSchema('Título de línea de tendencia temporal.'),
+        trendChartDescriptionLiteral: createLiteralSchema('Descripción accesible de tendencia.'),
+        trendChartPeriodHeaderLiteral: createLiteralSchema('Columna período en tabla oculta.'),
+        trendChartValueHeaderLiteral: createLiteralSchema('Columna valor en tabla oculta.'),
       })
       .readonly(),
     table: z

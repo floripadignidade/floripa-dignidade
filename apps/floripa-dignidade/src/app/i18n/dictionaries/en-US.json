@@ -34,6 +34,62 @@
       }
     }
   },
+  "apps/floripa-dignidade/_shared/dashboards": {
+    "dashboards": {
+      "common": {
+        "activeIdentityLabelLiteral": "Active Identity",
+        "assignedRoleLabelLiteral": "Institutional Role",
+        "trustScoreLabelLiteral": "Trust Score",
+        "remainingTimeLabelLiteral": "Session Validity",
+        "hoursUnitLiteral": "h",
+        "daysUnitLiteral": "d",
+        "minutesUnitLiteral": "m",
+        "logoutButtonLabelLiteral": "Sign Out",
+        "logoutProcessingLabelLiteral": "Signing out...",
+        "logoutAriaLabelLiteral": "Sign out of current portal session",
+        "observatoryShortcutLabelLiteral": "Open Observatory",
+        "correlationTraceLabelLiteral": "SRE Trace"
+      },
+      "tiers": {
+        "citizenProfile": {
+          "badgeLabelLiteral": "Citizen Dashboard",
+          "headlineTitleLiteral": "My Civic Profile",
+          "subtitleDescriptionLiteral": "Review your institutional trust score, fiscal exports, and civic participation channels in Florianópolis.",
+          "primaryActionLabelLiteral": "Explore Observatory",
+          "secondaryActionLabelLiteral": "Report Channel",
+          "seoTitleLiteral": "My Civic Profile",
+          "seoDescriptionLiteral": "Authenticated citizen area in the Floripa Dignidade ecosystem."
+        },
+        "organizationManagement": {
+          "badgeLabelLiteral": "Institutional Management",
+          "headlineTitleLiteral": "Organization Dashboard",
+          "subtitleDescriptionLiteral": "Manage territorial indicators, MROSC accountability records, and affiliated organization workflows.",
+          "primaryActionLabelLiteral": "Audit Public Spending",
+          "secondaryActionLabelLiteral": "Transparency Gazette",
+          "seoTitleLiteral": "Organization Dashboard",
+          "seoDescriptionLiteral": "Operational console for affiliated organizations and managers."
+        },
+        "platformAdministration": {
+          "badgeLabelLiteral": "Global Administration",
+          "headlineTitleLiteral": "Platform Console",
+          "subtitleDescriptionLiteral": "Centralized operational coordination across the civic ecosystem and governance policies.",
+          "primaryActionLabelLiteral": "Fiscal Observatory",
+          "secondaryActionLabelLiteral": "Press Room",
+          "seoTitleLiteral": "Platform Administration",
+          "seoDescriptionLiteral": "Restricted console for global platform governance."
+        },
+        "infrastructureAudit": {
+          "badgeLabelLiteral": "SRE & Security Audit",
+          "headlineTitleLiteral": "Audit Console",
+          "subtitleDescriptionLiteral": "Technical oversight of cryptographic integrity, LGPD compliance, and cloud observability.",
+          "primaryActionLabelLiteral": "Full Observatory",
+          "secondaryActionLabelLiteral": "Active Transparency",
+          "seoTitleLiteral": "SRE Audit Console",
+          "seoDescriptionLiteral": "Restricted console for infrastructure administrative auditors."
+        }
+      }
+    }
+  },
   "apps/floripa-dignidade/denuncia": {
     "denuncia": {
       "hero": {
@@ -232,6 +288,19 @@
         "subtitleDescriptionLiteral": "Citizen auditing and real-time transparency for Florianópolis.",
         "exportButtonLabelLiteral": "Export Report"
       },
+      "cognitiveRisk": {
+        "badgePrefixLiteral": "AI-Audited Risk",
+        "lowRiskLabelLiteral": "Low Risk",
+        "moderateRiskLabelLiteral": "Moderate Risk",
+        "elevatedRiskLabelLiteral": "Elevated Risk",
+        "fallbackSummaryLiteral": "Deterministic monitoring active over the loaded fiscal records."
+      },
+      "restrictedAccess": {
+        "badgeLabelLiteral": "Export requires verified session",
+        "headlineTitleLiteral": "Detailed breakdown and CSV export restricted",
+        "descriptionLiteral": "The aggregated metrics above are open for public consultation. To audit itemized public records and download the CSV report under LGPD safeguards, please sign in with a verified citizen account.",
+        "actionLabelLiteral": "Learn about citizen verification"
+      },
       "metrics": {
         "dashboardAriaLabelLiteral": "Fiscal audit indicators dashboard",
         "totalVolumeLabelLiteral": "Audited Volume",
@@ -239,6 +308,30 @@
         "territorialCoverageTemplateLiteral": "{count} territories",
         "algorithmHealthLabelLiteral": "Fiscal Compliance",
         "algorithmHealthSubtitleLiteral": "Active audit"
+      },
+      "filters": {
+        "sectionAriaLabelLiteral": "Observatory multi-criteria filters",
+        "searchLabelLiteral": "Search records",
+        "searchPlaceholderLiteral": "Organization, category, or description...",
+        "secretariatLabelLiteral": "Department / Function",
+        "allSecretariatsLabelLiteral": "All departments",
+        "periodStartLabelLiteral": "Start period",
+        "periodEndLabelLiteral": "End period",
+        "allPeriodsLabelLiteral": "All months",
+        "resetFiltersLabelLiteral": "Reset filters",
+        "resultsSummaryTemplateLiteral": "{shown} of {total} records",
+        "emptyResultsLiteral": "No expenditure records match the selected filters."
+      },
+      "charts": {
+        "sectionAriaLabelLiteral": "Budget execution vector charts",
+        "barChartTitleLiteral": "Execution by Budget Function",
+        "barChartDescriptionLiteral": "Consolidated comparison of allocated BRL amounts.",
+        "barChartCategoryHeaderLiteral": "Function / Department",
+        "barChartValueHeaderLiteral": "Consolidated Value",
+        "trendChartTitleLiteral": "Budget Execution Trend",
+        "trendChartDescriptionLiteral": "Monthly evolution of executed public funds.",
+        "trendChartPeriodHeaderLiteral": "Period",
+        "trendChartValueHeaderLiteral": "Total Executed"
       },
       "table": {
         "tableAriaLabelLiteral": "Municipal budget execution table",
@@ -360,7 +453,9 @@
             "publishedDateIsoLiteral": "2026-11-12",
             "sourceReferenceLiteral": "PMF Transparency Portal • Terms 2026",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
-            "targetActionPathLiteral": "/observatorio/gastos-publicos"
+            "targetActionPathLiteral": "/observatorio/gastos-publicos",
+            "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+            "coverImageAltLiteral": "Institutional editorial cover illustrating municipal shelter and food security audit in Florianópolis"
           },
           {
             "articleIdentifier": "sau-consultorio-rua-2026",
@@ -371,7 +466,9 @@
             "publishedDateIsoLiteral": "2026-11-09",
             "sourceReferenceLiteral": "SMS Technical Bulletin • Primary Care",
             "verificationStatusLiteral": "VERIFIED_AUDIT",
-            "targetActionPathLiteral": "/observatorio/gastos-publicos"
+            "targetActionPathLiteral": "/observatorio/gastos-publicos",
+            "coverImageUrlLiteral": "/editorial/hero-consultorio-rua-2026.webp",
+            "coverImageAltLiteral": "Institutional editorial cover illustrating mobile street healthcare and primary care"
           },
           {
             "articleIdentifier": "inf-agua-pontos-criticos-2026",
@@ -382,7 +479,9 @@
             "publishedDateIsoLiteral": "2026-11-02",
             "sourceReferenceLiteral": "Territorial Diagnosis • Floripa Dignidade",
             "verificationStatusLiteral": "CRITICAL_ALERT",
-            "targetActionPathLiteral": "/denuncia"
+            "targetActionPathLiteral": "/denuncia",
+            "coverImageUrlLiteral": "/editorial/hero-agua-saneamento-2026.webp",
+            "coverImageAltLiteral": "Institutional editorial cover illustrating public drinking water stations and sanitation"
           }
         ]
       },
@@ -404,7 +503,9 @@
           "publishedDateIsoLiteral": "2026-11-12",
           "sourceReferenceLiteral": "PMF Transparency Portal • Terms 2026",
           "verificationStatusLiteral": "VERIFIED_AUDIT",
-          "targetActionPathLiteral": "/observatorio/gastos-publicos"
+          "targetActionPathLiteral": "/observatorio/gastos-publicos",
+          "coverImageUrlLiteral": "/editorial/hero-passarela-acolhimento-2026.webp",
+          "coverImageAltLiteral": "Institutional editorial cover illustrating municipal shelter and food security audit in Florianópolis"
         }
       },
       "statusLabels": {
@@ -854,7 +955,8 @@
         "donateCallToAction": "Support Cause",
         "searchPlaceholder": "Search observatory...",
         "mobileMenuToggle": "Toggle menu",
-        "reportEmergencyLabel": "Urgent Report"
+        "reportEmergencyLabel": "Urgent Report",
+        "authModalTriggerLabel": "Sign In / Join"
       }
     },
     "newsletterForm": {

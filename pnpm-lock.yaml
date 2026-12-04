@@ -346,6 +346,9 @@ importers:
       '@floripa-dignidade/exceptions':
         specifier: workspace:*
         version: link:../../libs/core/exceptions
+      '@floripa-dignidade/health-analysis-engine':
+        specifier: workspace:*
+        version: link:../../libs/engines/health-analysis
       '@floripa-dignidade/identity':
         specifier: workspace:*
         version: link:../../libs/modules/identity
@@ -1054,6 +1057,12 @@ importers:
       '@floripa-dignidade/shared-state-store':
         specifier: workspace:*
         version: link:../libs/shared/state-store
+      '@floripa-dignidade/shared-ui-contracts':
+        specifier: workspace:*
+        version: link:../libs/shared/ui-contracts
+      '@floripa-dignidade/shared-ui-foundry':
+        specifier: workspace:*
+        version: link:../libs/shared/ui-foundry
       '@floripa-dignidade/telemetry':
         specifier: workspace:*
         version: link:../libs/core/telemetry

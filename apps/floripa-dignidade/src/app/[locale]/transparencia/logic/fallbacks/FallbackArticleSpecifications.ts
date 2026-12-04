@@ -2,7 +2,7 @@
  * @file apps/floripa-dignidade/src/app/[locale]/transparencia/logic/fallbacks/FallbackArticleSpecifications.ts
  * @section Transparency Gazette - In-Memory Fallback Specifications (Atom)
  * @description Constantes estructurales inmutables compartidas por los respaldos de idiomas
- * (fechas ISO, identificadores técnicos y rutas) para evitar duplicación de literales.
+ * (fechas ISO, identificadores técnicos, rutas y portadas WebP) para evitar duplicación de literales.
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & Clean Paths).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa) e ISO/IEC 25010.
@@ -19,6 +19,7 @@ export interface IFallbackArticleSpecificationItem {
   readonly publishedDateIsoLiteral: string;
   readonly verificationStatusLiteral: TEditorialVerificationStatus;
   readonly targetActionPathLiteral: string;
+  readonly coverImageUrlLiteral?: string;
 }
 
 /**
@@ -34,6 +35,7 @@ export const FALLBACK_ARTICLE_SPECIFICATIONS: Readonly<
     publishedDateIsoLiteral: '2026-11-12',
     verificationStatusLiteral: 'VERIFIED_AUDIT',
     targetActionPathLiteral: '/observatorio/gastos-publicos',
+    coverImageUrlLiteral: '/editorial/hero-passarela-acolhimento-2026.webp',
   },
   social: {
     articleIdentifier: 'soc-acolhimento-inverno-2026',
@@ -48,6 +50,7 @@ export const FALLBACK_ARTICLE_SPECIFICATIONS: Readonly<
     publishedDateIsoLiteral: '2026-11-09',
     verificationStatusLiteral: 'VERIFIED_AUDIT',
     targetActionPathLiteral: '/observatorio/gastos-publicos',
+    coverImageUrlLiteral: '/editorial/hero-consultorio-rua-2026.webp',
   },
   infrastructure: {
     articleIdentifier: 'inf-agua-pontos-criticos-2026',
@@ -55,5 +58,6 @@ export const FALLBACK_ARTICLE_SPECIFICATIONS: Readonly<
     publishedDateIsoLiteral: '2026-11-02',
     verificationStatusLiteral: 'CRITICAL_ALERT',
     targetActionPathLiteral: '/denuncia',
+    coverImageUrlLiteral: '/editorial/hero-agua-saneamento-2026.webp',
   },
 });

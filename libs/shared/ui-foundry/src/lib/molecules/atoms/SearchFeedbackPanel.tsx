@@ -3,9 +3,9 @@
 /**
  * @file libs/shared/ui-foundry/src/lib/molecules/atoms/SearchFeedbackPanel.tsx
  * @section UI Foundry - Search Feedback & Results Panel (Atom)
- * @description Panel desplegable accesible (`role="region"`, `aria-live="polite"`)
- * que muestra el estado de consulta en vivo contra `/api/search` y renderiza enlaces
- * navegables hacia resultados del portal con área táctil mínima WCAG 2.2 (`>= 44 px`).
+ * @description Panel desplegable accesible (`role="listbox"`, `aria-live="polite"`)
+ * que agrupa los resultados por categoría de entidad, resalta coincidencias con
+ * contraste WCAG 2.2 AAA y sincroniza la selección activa de teclado (`ArrowUp`/`ArrowDown`/`Enter`).
  *
  * Protocolo OEDP-V18.1 - Reference Architecture (Source-First & WCAG 2.2 AAA).
  * Normas: ISO/IEC 11179 (Nomenclatura Prosa), ISO/IEC 25010 e ISO/IEC 40500.
@@ -17,78 +17,38 @@
 import Link from 'next/link';
 import React from 'react';
 
-export interface ISearchFeedbackResultItem {
-  readonly entryIdentifier: string;
-  readonly entityCategoryLiteral: string;
-  readonly titleLiteral: string;
-  readonly summarySnippetLiteral: string;
-  readonly targetRoutePathLiteral: string;
-}
+import {
+  groupSearchResultsByCategoryAction,
+  type ISearchFeedbackResultItem,
+  resolveEmptySearchLabelLiteral,
+} from '../logic/SearchWidgetPresentationHelpers';
+import { SearchResultHighlightText } from './SearchResultHighlightText';
+
+export type { ISearchFeedbackResultItem };
 
 export interface ISearchFeedbackPanelProperties {
+  readonly listboxElementIdentifier: string;
   readonly isVisibleBoolean: boolean;
   readonly isLoadingBoolean: boolean;
   readonly queryLiteral: string;
   readonly searchingFeedbackLabelLiteral: string;
   readonly activeLocaleIdentifier?: string;
+  readonly activeResultIndexNumeric: number;
   readonly resultsCollection: readonly ISearchFeedbackResultItem[];
   readonly onResultSelectedAction?: () => void;
 }
-
-const DEFAULT_EMPTY_SEARCH_MESSAGE_LITERAL = 'Nenhum resultado encontrado para esta busca.';
-
-const EMPTY_SEARCH_MESSAGES_BY_BASE_LANGUAGE: ReadonlyMap<string, string> = new Map<string, string>(
-  [
-    ['pt', DEFAULT_EMPTY_SEARCH_MESSAGE_LITERAL],
-    ['es', 'No se encontraron resultados para esta búsqueda.'],
-    ['en', 'No matching results found for this search.'],
-  ],
-);
-
-const resolveEmptySearchLabelLiteral = (activeLocaleIdentifier: string): string => {
-  const baseLanguageLiteral = activeLocaleIdentifier.split('-')[0]?.toLowerCase() ?? 'pt';
-  return (
-    EMPTY_SEARCH_MESSAGES_BY_BASE_LANGUAGE.get(baseLanguageLiteral) ??
-    DEFAULT_EMPTY_SEARCH_MESSAGE_LITERAL
-  );
-};
-
-interface ISearchResultsListProperties {
-  readonly resultsCollection: readonly ISearchFeedbackResultItem[];
-  readonly onResultSelectedAction?: () => void;
-}
-
-const SearchResultsList: React.FC<ISearchResultsListProperties> = ({
-  resultsCollection,
-  onResultSelectedAction,
-}) => (
-  <ul className="space-y-1">
-    {resultsCollection.map((resultItem) => (
-      <li key={resultItem.entryIdentifier}>
-        <Link
-          href={{ pathname: resultItem.targetRoutePathLiteral }}
-          onClick={onResultSelectedAction}
-          className="flex min-h-[44px] flex-col justify-center rounded-md px-3 py-2 text-left transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-        >
-          <span className="text-xs font-bold text-navy-900">{resultItem.titleLiteral}</span>
-          <span className="line-clamp-1 text-xs text-slate-600">
-            {resultItem.summarySnippetLiteral}
-          </span>
-        </Link>
-      </li>
-    ))}
-  </ul>
-);
 
 /**
- * Panel flotante accesible de retroalimentación y resultados de búsqueda instantánea.
+ * Panel flotante accesible de resultados clasificados por entidad y navegación por teclado.
  */
 export const SearchFeedbackPanel: React.FC<ISearchFeedbackPanelProperties> = ({
+  listboxElementIdentifier,
   isVisibleBoolean,
   isLoadingBoolean,
   queryLiteral,
   searchingFeedbackLabelLiteral,
   activeLocaleIdentifier = 'pt-BR',
+  activeResultIndexNumeric,
   resultsCollection,
   onResultSelectedAction,
 }) => {
@@ -96,25 +56,79 @@ export const SearchFeedbackPanel: React.FC<ISearchFeedbackPanelProperties> = ({
     return null;
   }
 
+  const groupedSectionsCollection = groupSearchResultsByCategoryAction(
+    resultsCollection,
+    activeLocaleIdentifier,
+  );
+
   return (
     <div
-      role="region"
+      id={listboxElementIdentifier}
+      role="listbox"
       aria-live="polite"
-      className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-xl"
+      className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-xl"
     >
       {isLoadingBoolean ? (
         <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-navy-900">
           {searchingFeedbackLabelLiteral}
         </div>
-      ) : resultsCollection.length === 0 ? (
+      ) : groupedSectionsCollection.length === 0 ? (
         <p className="px-3 py-2 text-xs text-slate-600">
           {resolveEmptySearchLabelLiteral(activeLocaleIdentifier)}
         </p>
       ) : (
-        <SearchResultsList
-          resultsCollection={resultsCollection}
-          {...(onResultSelectedAction !== undefined && { onResultSelectedAction })}
-        />
+        <div className="space-y-2">
+          {groupedSectionsCollection.map((sectionSnapshot) => (
+            <div
+              key={sectionSnapshot.entityCategoryLiteral}
+              role="group"
+              aria-label={sectionSnapshot.headingLabelLiteral}
+            >
+              <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                {sectionSnapshot.headingLabelLiteral}
+              </p>
+              <ul className="space-y-1">
+                {sectionSnapshot.itemsCollection.map(({ itemSnapshot, flatIndexNumeric }) => {
+                  const isOptionSelectedBoolean = flatIndexNumeric === activeResultIndexNumeric;
+                  const optionElementIdentifier = `${listboxElementIdentifier}-option-${flatIndexNumeric}`;
+
+                  return (
+                    <li
+                      key={itemSnapshot.entryIdentifier}
+                      id={optionElementIdentifier}
+                      role="option"
+                      aria-selected={isOptionSelectedBoolean}
+                    >
+                      <Link
+                        href={{ pathname: itemSnapshot.targetRoutePathLiteral }}
+                        data-search-option-index={flatIndexNumeric}
+                        onClick={onResultSelectedAction}
+                        className={`flex min-h-[44px] flex-col justify-center rounded-md px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                          isOptionSelectedBoolean
+                            ? 'bg-amber-50 ring-2 ring-amber-500'
+                            : 'hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="text-xs font-bold text-navy-900">
+                          <SearchResultHighlightText
+                            textLiteral={itemSnapshot.titleLiteral}
+                            queryLiteral={queryLiteral}
+                          />
+                        </span>
+                        <span className="line-clamp-1 text-xs text-slate-600">
+                          <SearchResultHighlightText
+                            textLiteral={itemSnapshot.summarySnippetLiteral}
+                            queryLiteral={queryLiteral}
+                          />
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
