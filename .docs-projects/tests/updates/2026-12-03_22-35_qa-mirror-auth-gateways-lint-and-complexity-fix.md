@@ -17,3 +17,5 @@
      `resolveCredentialGetResponseAction`, `applyCredentialPatchResponseAction`,
      `handleAuthCredentialsRequestAction` y `createInMemorySupabaseFetchMockAction` (complejidad
      `21` $\rightarrow$ `<= 5` por función).
+
+     ---
